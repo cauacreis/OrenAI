@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OrenAI — Apresentação 4º Período (Fases 01 e 02)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0B132B;
+      --card-bg: #131F37;
+      --border-blue: #2563EB;
+      --border-muted: #1E293B;
+      --cyan: #38BDF8;
+      --emerald: #10B981;
+      --amber: #F59E0B;
+      --rose: #F43F5E;
+      --white: #FFFFFF;
+      --text: #CBD5E1;
+      --muted: #94A3B8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #060A17;
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    /* Top Toolbar */
+    .top-bar {
+      height: 48px;
+      background: rgba(11, 19, 43, 0.95);
+      border-bottom: 1px solid var(--border-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      z-index: 100;
+    }
+    .logo-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--white);
+      letter-spacing: -0.02em;
+    }
+    .logo-badge span {
+      background: linear-gradient(135deg, var(--cyan), var(--border-blue));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .nav-tools {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .slide-counter {
+      font-size: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--muted);
+      background: rgba(30, 41, 59, 0.6);
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-muted);
+    }
+    .btn {
+      background: var(--card-bg);
+      border: 1px solid var(--border-muted);
+      color: var(--white);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover {
+      background: var(--border-blue);
+      border-color: var(--border-blue);
+    }
+    .btn-active {
+      background: var(--border-blue);
+      border-color: var(--border-blue);
+    }
+    
+    /* Slide Viewport */
+    .deck-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 24px;
+      position: relative;
+    }
+    .slide-frame {
+      width: 100%;
+      max-width: 1333px;
+      aspect-ratio: 16 / 9;
+      max-height: calc(100vh - 80px);
+      background: var(--bg);
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+    .slide-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    
+    /* Slide Notes Drawer */
+    .notes-drawer {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--cyan);
+      padding: 18px 28px;
+      transform: translateY(100%);
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 50;
+      max-height: 45%;
+      overflow-y: auto;
+    }
+    .notes-drawer.open {
+      transform: translateY(0);
+    }
+    .notes-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+    .notes-body {
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: #F8FAFC;
+    }
+    
+    /* Bottom Navigation Bar */
+    .bottom-bar {
+      height: 32px;
+      background: #040711;
+      border-top: 1px solid var(--border-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .dots {
+      display: flex;
+      gap: 6px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--border-muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .dot.active {
+      background: var(--cyan);
+      transform: scale(1.2);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Toolbar -->
+  <div class="top-bar">
+    <div class="logo-badge">
+      <span>ORENAI</span> • Apresentação Executiva 4º Período (Fases 01 & 02)
+    </div>
+    <div class="nav-tools">
+      <div class="slide-counter" id="counter">Slide 1 de 10</div>
+      <button class="btn" onclick="prevSlide()">◀ Anterior</button>
+      <button class="btn" onclick="nextSlide()">Próximo ▶</button>
+      <button class="btn" id="notesBtn" onclick="toggleNotes()">🎙️ Roteiro do Apresentador</button>
+      <button class="btn" onclick="toggleFullScreen()">⛶ Tela Cheia</button>
+      <a href="Apresentacao_OrenAI_Fase01_Fase02_4Periodo.pdf" class="btn" download>📥 Baixar PDF</a>
+      <a href="Apresentacao_OrenAI_Fase01_Fase02_4Periodo.pptx" class="btn" download>📊 Baixar PPTX</a>
+    </div>
+  </div>
+
+  <!-- Deck Viewport -->
+  <div class="deck-container">
+    <div class="slide-frame" id="slideFrame">
+      <img id="slideImg" src="../assets/slides/slide_01.png" alt="Slide">
+      
+      <!-- Notes Drawer -->
+      <div class="notes-drawer" id="notesDrawer">
+        <div class="notes-header">
+          <span id="notesSpeaker">Apresentador: Cauã Felype (00:00 - 02:30)</span>
+          <span style="cursor: pointer; color: var(--rose);" onclick="toggleNotes()">✕ Fechar</span>
+        </div>
+        <div class="notes-body" id="notesText"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Bar -->
+  <div class="bottom-bar">
+    <div>Use as teclas <b>[←]</b> e <b>[→]</b> do teclado para navegar | Pressione <b>[N]</b> para abrir o roteiro</div>
+    <div class="dots" id="dotsContainer"></div>
+    <div>UniEvangélica • Engenharia de Software 2026</div>
+  </div>
+
+  <script>
+    const slidesData = [
+      {
+        num: 1,
+        img: "../assets/slides/slide_01.png",
+        speaker: "Cauã Felype — 00:00 às 00:45 (Abertura e Equipe)",
+        notes: "Boa noite a todos os professores e membros da banca. Eu sou o Cauã Felype, e junto aos meus colegas Roger Prado, Gabryel Rodrigues e Rafael Farias, temos a honra de apresentar a evolução técnica do projeto OrenAI no 4º período de Engenharia de Software da UniEvangélica. Neste semestre, o foco esteve concentrado em duas etapas decisivas: na Fase 01, formalizamos a especificação da Arquitetura Multi-Agentes com Mixture of Experts e modelagem relacional de dados; e na Fase 02, executamos a validação prática através de 4 Provas de Conceito com dados geológicos reais, testes laboratoriais e métricas quantitativas de desempenho."
+      },
+      {
+        num: 2,
+        img: "../assets/slides/slide_02.png",
+        speaker: "Cauã Felype — 00:45 às 01:35 (O Problema e Proposta OrenAI)",
+        notes: "Para entender a OrenAI, é preciso olhar para a dor mais severa da mineração mundial: o setor gasta mais de 12 bilhões de dólares ao ano na fase de exploração, mas 99% dos furos de sondagem são estéreis — encontram apenas rocha sem valor comercial. Cada furo desse custa mais de 100 mil dólares e semanas de operação. A OrenAI foi desenhada exatamente para atacar essa sangria financeira. É crucial esclarecer o que o software faz e o que não faz: a OrenAI NÃO opera sondas de perfuração, NÃO extrai rocha e NÃO substitui o geólogo. O software entra na fase de pesquisa mineral, no gabinete, utilizando inteligência preditiva para apontar onde perfurar com embasamento matemático e explicabilidade científica total, mantendo a soberania de aprovação nas mãos do especialista humano."
+      },
+      {
+        num: 3,
+        img: "../assets/slides/slide_03.png",
+        speaker: "Cauã Felype — 01:35 às 02:30 (Fase 01: Arquitetura MAS & MoE)",
+        notes: "Na Fase 01, formalizamos a arquitetura de solução do sistema utilizando uma Arquitetura Multi-Agentes baseada no padrão Mixture of Experts (MoE). Como vemos no diagrama, o fluxo inicia-se com o geólogo enviando dados geoquímicos. O Agente Gestor Orquestrador realiza a classificação semântica de intenções e roteia a demanda para o subagente especialista correspondente. Cada especialista opera isolado em seu próprio contêiner Docker. Isso cumpre a nossa Regra de Ouro Arquitetural: pesos de depósitos de ouro nunca se misturam com depósitos de cobre, preservando a física de cada mineralização. Além disso, os agentes só são inicializados sob demanda, economizando mais de 70% em custo de nuvem. Passo agora a palavra para o Roger, que apresentará a modelagem de dados e nossa primeira prova de conceito técnica."
+      },
+      {
+        num: 4,
+        img: "../assets/slides/slide_04.png",
+        speaker: "Roger Prado — 02:30 às 03:30 (Fase 01: DER 3FN & PostGIS 3D)",
+        notes: "Obrigado, Cauã. Para sustentar esse ecossistema analítico, projetamos o modelo de dados em Terceira Forma Normal (3FN) no PostgreSQL 16. Como podemos ver no diagrama relacional, o sistema organiza sete entidades core com integridade referencial estrita e uma entidade de extensão espacial: o Alvo_Mineral_3D. Utilizamos coordenadas tridimensionais PointZ indexadas via R-Tree através do PostGIS 3.4. Isso permite consultas espaciais volumétricas instantâneas em subsuperfície. Para resolver o desafio de laudos de diferentes mineradoras e laboratórios químicos, adotamos colunas tipadas em JSONB, o que garante flexibilidade sem necessidade de migrações estruturais contínuas. Além disso, estabelecemos a estratégia de Data Bootstrap, treinando o sistema com bases governamentais abertas da ANM e do Serviço Geológico do Brasil."
+      },
+      {
+        num: 5,
+        img: "../assets/slides/slide_05.png",
+        speaker: "Roger Prado — 03:30 às 04:45 (Fase 02: PoC 01 Ingestão & Censura)",
+        notes: "Entrando na Fase 02, o foco absoluto foi a experimentação técnica prática. Na PoC 01, testamos a ingestão de dados. Em campanhas de mineração reais, os dados laboratoriais frequentemente vêm com valores abaixo do Limite de Detecção laboratorial, expressos como strings — por exemplo, menor que 0.01 ppm. Se você injeta isso diretamente num algoritmo matemático, o sistema trava. Desenvolvemos um pipeline em Python com Pydantic v2 e Pandas utilizando 1.000 amostras reais da base governamental USGS Data Series 801. O pipeline tratou 142 valores censurados aplicando a substituição determinística por LD/2 e normalizou 100% das coordenadas cartográficas em apenas 118 milissegundos, com taxa de 8.470 linhas por segundo. Como limitação, identificamos que laudos brasileiros antigos utilizam codificação Latin-1, o que motivou a decisão de adotar detecção automática com chardet. Passo a palavra agora ao Gabryel, que detalhará nosso motor preditivo e explicabilidade."
+      },
+      {
+        num: 6,
+        img: "../assets/slides/slide_06.png",
+        speaker: "Gabryel Rodrigues — 04:45 às 06:05 (Fase 02: PoC 02 MAPDA)",
+        notes: "Obrigado, Roger. Na PoC 02, avaliamos o motor analítico do MAPDA. O grande desafio estatístico na geologia é separar o ruído natural da rocha da assinatura de enriquecimento mineral real. Testamos a combinação de elementos-guia pathfinders, como ouro, arsênio e antimônio, utilizando o algoritmo Isolation Forest com normalização robusta a outliers (RobustScaler). O modelo treinou e processou o lote de 1.000 amostras em 312 milissegundos, alcançando uma métrica ROC-AUC de 0,91. Mas o aprendizado de engenharia mais relevante foi identificar que modelos puramente tabulares geram falsos positivos litológicos em rochas máficas naturally ricas em ferro. Esse aprendizado empírico ratificou a nossa decisão de projeto: o MAPDA em produção não pode ser apenas tabular; ele operará em conjunto com redes convolucionais que enxergam falhamentos estruturais em imagens de satélite."
+      },
+      {
+        num: 7,
+        img: "../assets/slides/slide_07.png",
+        speaker: "Gabryel Rodrigues — 06:05 às 07:30 (Fase 02: PoC 03 Benchmark XAI)",
+        notes: "Nenhum relatório de IA é aprovado em comitês executivos se for uma caixa-preta. Na PoC 03, comparamos experimentalmente dois métodos de explicabilidade da biblioteca SHAP: o KernelSHAP genérico contra o TreeSHAP otimizado para árvores. Os números da Tabela 7 comprovam uma disparidade brutal: o TreeSHAP calculou a explicabilidade exata em 85 milissegundos por alvo, contra 2,4 segundos do KernelSHAP. Isso representa uma aceleração de 28 vezes e uma economia de 60% de memória RAM. Essa evidência prática selou a nossa decisão de engenharia: padronizar todos os modelos tabulares da OrenAI em árvores com XGBoost e LightGBM. Isso garante que, quando o geólogo clicar num alvo no navegador, a decomposição percentual dos fatores químicos apareça instantaneamente na tela. Passo agora a palavra ao Rafael para apresentar a visualização 3D e a conclusão."
+      },
+      {
+        num: 8,
+        img: "../assets/slides/slide_08.png",
+        speaker: "Rafael Farias — 07:30 às 08:45 (Fase 02: PoC 04 Three.js 3D & HITL)",
+        notes: "Obrigado, Gabryel. Um dos diferenciais primordiais da OrenAI está na interface com o usuário. A interpretação 2D de superfície é insuficiente para enxergar o depósito em profundidade. Na PoC 04, provamos a viabilidade de construir um visualizador 3D em Three.js rodando diretamente no navegador via WebGL, sem requerer instalação de softwares caros e pesados. Construímos a cena com controle orbital, profundidade no eixo Z negativo e elipsoides translúcidos que simulam a geometria do corpo mineralizado, atingindo 60 frames por segundo estáveis com até 10.000 pontos. O ciclo de decisão Human-in-the-Loop responde em menos de 16 milissegundos ao clique de aprovação ou rejeição. O aprendizado crítico de engenharia aqui foi que malhas individuais criam gargalos na GPU para volumes maiores que 25 mil pontos; por isso, definimos a adoção de InstancedMesh e BufferGeometry para suportar mais de 100 mil amostras na versão definitiva."
+      },
+      {
+        num: 9,
+        img: "../assets/slides/slide_09.png",
+        speaker: "Rafael Farias — 08:45 às 09:30 (Fase 02: Síntese de Validação)",
+        notes: "O slide 9 apresenta o nosso Quadro Consolidado de Experimentações da Fase 02, correspondente à Figura 4 do documento formal. Como a banca pode observar, a equipe não se limitou a descrever tecnologias em abstrato: mitigamos metodicamente os quatro maiores riscos técnicos do software. Validamos a ingestão de dados censurados com altíssimo throughput, comprovamos o poder preditivo do MAPDA com ROC-AUC de 0,91, reduzimos o tempo de explicabilidade de minutos para milissegundos com o TreeSHAP e garantimos a renderização tridimensional fluida a 60 FPS com integração do fluxo soberano Human-in-the-Loop."
+      },
+      {
+        num: 10,
+        img: "../assets/slides/slide_10.png",
+        speaker: "Rafael Farias — 09:30 às 10:00 (Conclusão & Roadmap 5º Período)",
+        notes: "Para concluir, este 4º período representou a transição definitiva da OrenAI de uma proposta conceitual para um projeto de engenharia com viabilidade empiricamente comprovada. Na Fase 01 estruturamos a arquitetura MAS e a modelagem relacional em 3FN com PostGIS tridimensional; na Fase 02, eliminamos todas as incertezas técnicas críticas com quatro provas de conceito práticas e métricas sólidas. Entramos no 5º período prontos para a implementação integrada da solução: empacotando os contêineres Docker dos agentes, subindo a API assíncrona com FastAPI e integrando o frontend React com Three.js e o ciclo fechado de Active Learning. Agradecemos imensamente aos nossos orientadores, Professor Renato Luan e Professor Jeferson Silva, e nos colocamos à inteira disposição da banca para considerações e perguntas. Muito obrigado!"
+      }
+    ];
+
+    let currentIndex = 0;
+
+    function renderSlide(index) {
+      if (index < 0) index = 0;
+      if (index >= slidesData.length) index = slidesData.length - 1;
+      currentIndex = index;
+
+      const data = slidesData[currentIndex];
+      document.getElementById('slideImg').src = data.img;
+      document.getElementById('counter').innerText = `Slide ${data.num} de ${slidesData.length}`;
+      document.getElementById('notesSpeaker').innerText = data.speaker;
+      document.getElementById('notesText').innerText = data.notes;
+
+      // Update dots
+      const dots = document.querySelectorAll('.dot');
+      dots.forEach((dot, idx) => {
+        dot.classList.toggle('active', idx === currentIndex);
+      });
+    }
+
+    function nextSlide() {
+      if (currentIndex < slidesData.length - 1) {
+        renderSlide(currentIndex + 1);
+      }
+    }
+
+    function prevSlide() {
+      if (currentIndex > 0) {
+        renderSlide(currentIndex - 1);
+      }
+    }
+
+    function toggleNotes() {
+      const drawer = document.getElementById('notesDrawer');
+      const btn = document.getElementById('notesBtn');
+      drawer.classList.toggle('open');
+      btn.classList.toggle('btn-active');
+    }
+
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      }
+    }
+
+    // Keyboard navigation
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        nextSlide();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        prevSlide();
+      } else if (e.key === 'n' || e.key === 'N') {
+        toggleNotes();
+      } else if (e.key === 'f' || e.key === 'F') {
+        toggleFullScreen();
+      }
+    });
+
+    // Create dots
+    const dotsContainer = document.getElementById('dotsContainer');
+    slidesData.forEach((_, idx) => {
+      const dot = document.createElement('div');
+      dot.className = 'dot' + (idx === 0 ? ' active' : '');
+      dot.onclick = () => renderSlide(idx);
+      dotsContainer.appendChild(dot);
+    });
+
+    // Init
+    renderSlide(0);
+  </script>
+</body>
+</html>

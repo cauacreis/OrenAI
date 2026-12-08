@@ -1,373 +1,4553 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OrenAI — Apresentação 4º Período (Fases 01 e 02)</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>OrenAI — Apresentação Executiva 4º Período (Fases 01 &amp; 02)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet"/>
   <style>
-    :root {
-      --bg: #0B132B;
-      --card-bg: #131F37;
-      --border-blue: #2563EB;
-      --border-muted: #1E293B;
-      --cyan: #38BDF8;
-      --emerald: #10B981;
-      --amber: #F59E0B;
-      --rose: #F43F5E;
-      --white: #FFFFFF;
-      --text: #CBD5E1;
-      --muted: #94A3B8;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: #060A17;
-      color: var(--text);
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      overflow: hidden;
-      height: 100vh;
-      width: 100vw;
-      display: flex;
-      flex-direction: column;
-    }
-    
-    /* Top Toolbar */
-    .top-bar {
-      height: 48px;
-      background: rgba(11, 19, 43, 0.95);
-      border-bottom: 1px solid var(--border-muted);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 24px;
-      z-index: 100;
-    }
-    .logo-badge {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 800;
-      font-size: 14px;
-      color: var(--white);
-      letter-spacing: -0.02em;
-    }
-    .logo-badge span {
-      background: linear-gradient(135deg, var(--cyan), var(--border-blue));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .nav-tools {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .slide-counter {
-      font-size: 12px;
-      font-family: 'JetBrains Mono', monospace;
-      color: var(--muted);
-      background: rgba(30, 41, 59, 0.6);
-      padding: 4px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--border-muted);
-    }
-    .btn {
-      background: var(--card-bg);
-      border: 1px solid var(--border-muted);
-      color: var(--white);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 5px 12px;
-      border-radius: 6px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.15s ease;
-    }
-    .btn:hover {
-      background: var(--border-blue);
-      border-color: var(--border-blue);
-    }
-    .btn-active {
-      background: var(--border-blue);
-      border-color: var(--border-blue);
-    }
-    
-    /* Slide Viewport */
-    .deck-container {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px 24px;
-      position: relative;
-    }
-    .slide-frame {
-      width: 100%;
-      max-width: 1333px;
-      aspect-ratio: 16 / 9;
-      max-height: calc(100vh - 80px);
-      background: var(--bg);
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
-      display: flex;
-      flex-direction: column;
-      position: relative;
-      overflow: hidden;
-    }
-    .slide-frame img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-    
-    /* Slide Notes Drawer */
-    .notes-drawer {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: rgba(15, 23, 42, 0.96);
-      backdrop-filter: blur(12px);
-      border-top: 1px solid var(--cyan);
-      padding: 18px 28px;
-      transform: translateY(100%);
-      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-      z-index: 50;
-      max-height: 45%;
-      overflow-y: auto;
-    }
-    .notes-drawer.open {
-      transform: translateY(0);
-    }
-    .notes-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: var(--cyan);
-    }
-    .notes-body {
-      font-size: 13.5px;
-      line-height: 1.6;
-      color: #F8FAFC;
-    }
-    
-    /* Bottom Navigation Bar */
-    .bottom-bar {
-      height: 32px;
-      background: #040711;
-      border-top: 1px solid var(--border-muted);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 24px;
-      font-size: 11px;
-      color: var(--muted);
-    }
-    .dots {
-      display: flex;
-      gap: 6px;
-    }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--border-muted);
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-    .dot.active {
-      background: var(--cyan);
-      transform: scale(1.2);
-    }
-  </style>
+:root {
+  --font-display: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Dark Mineral Luxury Bookends (Slides 01, 02, 10) */
+  --bg-obsidian: #080B10;
+  --dark-ink: #F4F6F9;
+  --dark-muted: #9BA6B8;
+
+  /* Light Editorial High-Contrast Core (Slides 03..09) */
+  --bg-stone: #F1EFE8;
+  --light-ink: #14171A;
+  --light-body: #3A3F45;
+  --light-muted: #656B72;
+
+  /* Semantic Mineral Accents */
+  --teal-bright: #2DD4BF;
+  --teal-ink: #0F766E;
+  --gold-bright: #FBBF24;
+  --copper-bright: #FB923C;
+  --copper-ink: #B45309;
+  --cobalt-ink: #1D4ED8;
+  --sky-bright: #38BDF8;
+  --crimson-bright: #FB7185;
+  --crimson-ink: #B91C1C;
+  --violet-ink: #6D28D9;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #06080D;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+  font-variant-numeric: tabular-nums;
+}
+
+.deck-stage {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 45%, #111622 0%, #05070B 100%);
+}
+
+.deck-viewport {
+  width: 1920px;
+  height: 1080px;
+  position: relative;
+  overflow: hidden;
+  transform-origin: center center;
+  box-shadow: 0 36px 90px rgba(0, 0, 0, 0.78);
+  flex-shrink: 0;
+}
+
+/* =========================================================================
+   SLIDE BASE & DUAL HYBRID THEMES
+   ========================================================================= */
+.slide {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+  padding: 36px 54px 28px 54px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.slide.active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  z-index: 5;
+}
+
+.theme-dark {
+  background-color: var(--bg-obsidian);
+  background-image:
+    linear-gradient(to right, rgba(255,255,255,0.022) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,0.022) 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 0%, rgba(20, 184, 166, 0.08) 0%, transparent 65%);
+  background-size: 56px 56px, 56px 56px, 100% 100%;
+  color: var(--dark-ink);
+}
+
+.theme-light {
+  background-color: var(--bg-stone);
+  background-image:
+    linear-gradient(to right, rgba(20,23,26,0.026) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20,23,26,0.026) 1px, transparent 1px),
+    radial-gradient(ellipse at 15% 0%, rgba(15, 118, 110, 0.055) 0%, transparent 55%),
+    radial-gradient(ellipse at 90% 100%, rgba(180, 83, 9, 0.05) 0%, transparent 55%);
+  background-size: 48px 48px, 48px 48px, 100% 100%, 100% 100%;
+  color: var(--light-ink);
+}
+
+.glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(120px);
+  pointer-events: none;
+  z-index: 0;
+}
+.glow-gold    { background: radial-gradient(circle, rgba(245, 158, 11, 0.22) 0%, transparent 72%); }
+.glow-teal    { background: radial-gradient(circle, rgba(20, 184, 166, 0.20) 0%, transparent 72%); }
+.glow-crimson { background: radial-gradient(circle, rgba(225, 29, 72, 0.20) 0%, transparent 72%); }
+
+.flex-1 {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* =========================================================================
+   DOUBLE-BEZEL ARCHITECTURAL CARDS (DARK & LIGHT)
+   ========================================================================= */
+.bzl-dark {
+  position: relative;
+  z-index: 2;
+  padding: 5px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.032);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.bzl-dark-core {
+  flex: 1;
+  min-height: 0;
+  border-radius: 15px;
+  background: linear-gradient(180deg, rgba(19, 25, 36, 0.94) 0%, rgba(11, 15, 23, 0.97) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 14px 32px rgba(0, 0, 0, 0.45);
+}
+
+.bzl-light {
+  position: relative;
+  z-index: 2;
+  padding: 5px;
+  border-radius: 20px;
+  background: #E5E2D8;
+  border: 1px solid #D3CEC1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.bzl-light-core {
+  flex: 1;
+  min-height: 0;
+  border-radius: 15px;
+  background: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  box-shadow: 0 6px 18px rgba(20, 23, 26, 0.05), 0 1px 2px rgba(20, 23, 26, 0.04);
+}
+
+/* =========================================================================
+   TYPOGRAPHY & COLOR TOKENS
+   ========================================================================= */
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.024em;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  padding: 2px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+pre code {
+  white-space: pre;
+}
+
+.theme-dark code {
+  background: rgba(255, 255, 255, 0.08);
+  color: #7DD3FC;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+}
+
+.theme-light code {
+  background: #F3F1EA;
+  color: #0F534E;
+  border: 1px solid #DDD8CB;
+  font-weight: 600;
+}
+
+.mono { font-family: var(--font-mono); }
+.bold { font-weight: 700; }
+
+.grad-mineral {
+  background: linear-gradient(135deg, #2DD4BF 0%, #FBBF24 52%, #FB923C 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.text-teal-bright    { color: var(--teal-bright); }
+.text-gold-bright    { color: var(--gold-bright); }
+.text-copper-bright  { color: var(--copper-bright); }
+.text-sky-bright     { color: var(--sky-bright); }
+.text-crimson-bright { color: var(--crimson-bright); }
+.text-white          { color: #FFFFFF; }
+
+.text-teal-ink    { color: var(--teal-ink); }
+.text-cobalt-ink  { color: var(--cobalt-ink); }
+.text-copper-ink  { color: var(--copper-ink); }
+.text-crimson-ink { color: var(--crimson-ink); }
+.text-violet-ink  { color: var(--violet-ink); }
+.text-muted-ink   { color: var(--light-muted); }
+
+/* =========================================================================
+   HEADER & FOOTER CHROME (UNIFIED DARK & LIGHT)
+   ========================================================================= */
+.s-header {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding-bottom: 13px;
+  flex-shrink: 0;
+}
+.hdr-dark  { border-bottom: 1px solid rgba(255, 255, 255, 0.09); }
+.hdr-light { border-bottom: 1px solid #D6D2C6; }
+
+.s-hdr-left { display: flex; flex-direction: column; gap: 5px; max-width: 1390px; }
+.s-eyebrow  { display: flex; align-items: center; gap: 10px; }
+
+.s-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+.s-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+.pill-teal     { background: rgba(20, 184, 166, 0.15); color: #5EEAD4; border: 1px solid rgba(20, 184, 166, 0.36); }
+.pill-gold     { background: rgba(245, 158, 11, 0.16); color: #FCD34D; border: 1px solid rgba(245, 158, 11, 0.38); }
+.pill-crimson  { background: rgba(225, 29, 72, 0.18);  color: #FDA4AF; border: 1px solid rgba(244, 63, 94, 0.40); }
+
+.pill-teal-l   { background: #DCF2EE; color: #0F625B; border: 1px solid #A9DFD6; }
+.pill-cobalt-l { background: #E0EAFF; color: #1E40AF; border: 1px solid #B7CEFF; }
+.pill-copper-l { background: #FDEBD6; color: #9A3412; border: 1px solid #F6C898; }
+
+.s-sep { font-size: 12px; opacity: 0.45; }
+.s-ctx {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+}
+.hdr-dark .s-ctx  { color: #8B97AA; }
+.hdr-light .s-ctx { color: #676D74; }
+
+.s-title {
+  font-size: 37px;
+  font-weight: 700;
+  line-height: 1.12;
+}
+.hdr-dark .s-title  { color: #F8FAFC; }
+.hdr-light .s-title { color: #14171A; }
+
+.s-sub {
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.hdr-dark .s-sub  { color: #9BA6B8; }
+.hdr-light .s-sub { color: #525860; }
+
+.s-hdr-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.s-speaker {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 7px 15px 7px 9px;
+  border-radius: 999px;
+}
+.hdr-dark .s-speaker {
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+}
+.hdr-light .s-speaker {
+  background: #FFFFFF;
+  border: 1px solid #D5D0C3;
+  box-shadow: 0 2px 6px rgba(20, 23, 26, 0.04);
+}
+
+.s-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.s-spk-info { display: flex; flex-direction: column; line-height: 1.22; }
+.s-spk-info strong { font-size: 13.5px; font-weight: 700; }
+.hdr-dark .s-spk-info strong  { color: #F8FAFC; }
+.hdr-light .s-spk-info strong { color: #14171A; }
+
+.s-spk-info span {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.hdr-dark .s-spk-info span  { color: #5EEAD4; }
+.hdr-light .s-spk-info span { color: #0F766E; }
+
+.s-page {
+  font-family: var(--font-mono);
+  padding: 8px 14px;
+  border-radius: 12px;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.hdr-dark .s-page {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #94A3B8;
+}
+.hdr-light .s-page {
+  background: #E6E3DA;
+  border: 1px solid #D3CEC1;
+  color: #5C6269;
+}
+.s-page b { font-size: 18px; font-weight: 700; }
+.hdr-dark .s-page b  { color: #FFFFFF; }
+.hdr-light .s-page b { color: #14171A; }
+.s-page span { font-size: 12.5px; }
+
+/* Footer */
+.s-footer {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 10px;
+  flex-shrink: 0;
+}
+.ftr-dark  { border-top: 1px solid rgba(255, 255, 255, 0.08); color: #8B97AA; }
+.ftr-light { border-top: 1px solid #D6D2C6; color: #5F656C; }
+
+.ftr-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.ftr-dark .ftr-brand strong  { color: #F1F5F9; font-weight: 700; }
+.ftr-light .ftr-brand strong { color: #14171A; font-weight: 700; }
+.ftr-gem {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #14B8A6, #F59E0B);
+}
+.ftr-div { opacity: 0.45; }
+
+.ftr-track { display: flex; align-items: center; gap: 8px; }
+.ftr-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.ftr-step b { font-family: var(--font-mono); font-size: 11px; }
+
+.ftr-dark .ftr-step {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  color: #6E7B8F;
+}
+.ftr-dark .ftr-step.is-done { color: #94A3B8; }
+.ftr-dark .ftr-step.is-active {
+  background: rgba(20, 184, 166, 0.16);
+  border-color: rgba(20, 184, 166, 0.42);
+  color: #5EEAD4;
+}
+
+.ftr-light .ftr-step {
+  background: #E6E3DA;
+  border: 1px solid #D5D0C4;
+  color: #7A8087;
+}
+.ftr-light .ftr-step.is-done {
+  background: #ECEAE2;
+  color: #494F56;
+}
+.ftr-light .ftr-step.is-active {
+  background: #0F766E;
+  border-color: #0F766E;
+  color: #FFFFFF;
+}
+
+/* =========================================================================
+   SLIDE 01 — HERO COVER + FLOATING LIVE MVP + TEAM & ADVISORS
+   ========================================================================= */
+.s1-hero-grid {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1.12fr 0.88fr;
+  gap: 38px;
+  align-items: stretch;
+}
+
+.s1-left {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 22px;
+}
+
+.s1-badges { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+.s1-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.s1-logo-box {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 2px solid rgba(251, 191, 36, 0.45);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.s1-logo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.s1-brand-txt { display: flex; flex-direction: column; gap: 2px; }
+.s1-wordmark {
+  font-family: var(--font-display);
+  font-size: 38px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #FFFFFF;
+  line-height: 1;
+}
+.s1-wordmark span { color: var(--gold-bright); }
+.s1-tagline {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #5EEAD4;
+}
+
+.s1-headline {
+  font-size: 62px;
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.032em;
+  color: #FFFFFF;
+}
+
+.s1-lead {
+  font-size: 19px;
+  line-height: 1.54;
+  color: #C3CCD9;
+  max-width: 930px;
+}
+.s1-lead strong { color: #FFFFFF; font-weight: 700; }
+
+.s1-kpi-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px 26px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.095);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.s1-kpi { display: flex; flex-direction: column; gap: 4px; }
+.s1-kpi .k-val {
+  font-family: var(--font-display);
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.s1-kpi .k-lbl {
+  font-size: 13px;
+  font-weight: 500;
+  color: #9BA6B8;
+}
+.s1-kpi-sep {
+  width: 1px;
+  height: 44px;
+  background: rgba(255, 255, 255, 0.10);
+}
+
+.s1-right { display: flex; flex-direction: column; min-height: 0; }
+.s1-showcase-shell { flex: 1; }
+.s1-showcase-core {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 16px;
+  gap: 12px;
+}
+.s1-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.live-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #5EEAD4;
+  background: rgba(20, 184, 166, 0.14);
+  border: 1px solid rgba(20, 184, 166, 0.34);
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2DD4BF;
+  box-shadow: 0 0 10px #2DD4BF;
+}
+.mono-tag {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: #FCD34D;
+  background: rgba(245, 158, 11, 0.13);
+  border: 1px solid rgba(245, 158, 11, 0.32);
+  padding: 4px 11px;
+  border-radius: 8px;
+}
+
+.s1-mineral-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+}
+.s1-mineral-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 38%;
+  filter: brightness(1.08) contrast(1.06);
+}
+.s1-mineral-vignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(8,11,16,0.08) 0%, rgba(8,11,16,0.35) 50%, rgba(8,11,16,0.92) 100%);
+}
+
+.s1-mvp-float {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(12, 17, 26, 0.88);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(45, 212, 191, 0.38);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
+}
+.s1-mvp-thumb {
+  width: 245px;
+  height: 140px;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: #F5F3EE;
+  flex-shrink: 0;
+}
+.s1-mvp-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.s1-mvp-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.mvp-kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: #2DD4BF;
+}
+.s1-mvp-meta strong {
+  font-family: var(--font-display);
+  font-size: 19px;
+  color: #FFFFFF;
+}
+.s1-mvp-meta span:last-child {
+  font-size: 13.5px;
+  line-height: 1.42;
+  color: #CBD5E1;
+}
+
+.s1-bottom {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.s1-team-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+.s1-member {
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.m-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.m-ava {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+.m-slot {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: #94A3B8;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.s1-member strong { font-size: 17.5px; color: #FFFFFF; }
+.m-role { font-size: 13px; font-weight: 600; }
+.m-mat  { font-family: var(--font-mono); font-size: 11.5px; color: #7E8B9F; }
+
+.s1-advisors-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 11px 20px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  font-size: 13.5px;
+  color: #CBD5E1;
+}
+.adv-left, .adv-right { display: flex; align-items: center; gap: 12px; }
+.adv-left strong { color: #FFFFFF; }
+.adv-left em { font-style: normal; color: #94A3B8; font-size: 12.5px; }
+.adv-pill {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(245, 158, 11, 0.16);
+  color: #FCD34D;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+.time-pill {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(20, 184, 166, 0.16);
+  color: #5EEAD4;
+  border: 1px solid rgba(20, 184, 166, 0.36);
+}
+
+/* =========================================================================
+   SLIDE 02 — PROBLEM & SCOPE BOUNDARY (DARK MINERAL, ZERO VOID)
+   ========================================================================= */
+.s2-grid {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 0.43fr 0.57fr;
+  gap: 22px;
+}
+
+.s2-left {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  min-height: 0;
+}
+
+.s2-photo-shell { flex: 1; }
+.s2-photo-core {
+  position: relative;
+  overflow: hidden;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.s2-drill-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  /* Brightened & contrasted so the nocturnal drilling rig is clearly visible on classroom projectors */
+  filter: brightness(1.75) contrast(1.12) saturate(1.18);
+  z-index: 0;
+}
+.s2-drill-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(8,11,16,0.28) 0%, rgba(8,11,16,0.38) 45%, rgba(8,11,16,0.93) 100%);
+  z-index: 1;
+}
+.s2-photo-top, .s2-big-stat { position: relative; z-index: 2; }
+.s2-photo-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mono-tag-dark {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #E2E8F0;
+  background: rgba(8, 11, 16, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
+  padding: 4px 10px;
+  border-radius: 7px;
+}
+.risk-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #FDA4AF;
+  background: rgba(159, 18, 57, 0.75);
+  border: 1px solid rgba(251, 113, 133, 0.45);
+  padding: 4px 10px;
+  border-radius: 7px;
+}
+
+.s2-big-stat {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.s2-99 {
+  font-family: var(--font-display);
+  font-size: 74px;
+  font-weight: 700;
+  line-height: 0.92;
+  color: #FB7185;
+  text-shadow: 0 6px 24px rgba(225, 29, 72, 0.45);
+  flex-shrink: 0;
+}
+.s2-99 span { font-size: 42px; }
+.s2-99-txt strong {
+  display: block;
+  font-size: 20px;
+  color: #FFFFFF;
+  margin-bottom: 4px;
+}
+.s2-99-txt p {
+  font-size: 14px;
+  line-height: 1.42;
+  color: #D7DFE9;
+}
+
+.s2-metrics-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+.s2-stat-card {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.border-crimson-glow {
+  border-color: rgba(251, 113, 133, 0.34);
+}
+.st-kicker {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #94A3B8;
+}
+.st-num {
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.08;
+}
+.st-num small { font-size: 18px; font-weight: 600; opacity: 0.85; }
+.s2-stat-card p { font-size: 13.5px; line-height: 1.4; color: #BAC4D4; }
+
+.s2-blackbox-card {
+  padding: 15px 18px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.s2-bb-thumb {
+  width: 98px;
+  height: 98px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  flex-shrink: 0;
+  filter: brightness(1.22) contrast(1.08);
+}
+.bb-kicker {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #FBBF24;
+  margin-bottom: 3px;
+}
+.s2-blackbox-card strong {
+  display: block;
+  font-size: 17.5px;
+  color: #FFFFFF;
+  margin-bottom: 4px;
+}
+.s2-blackbox-card p {
+  font-size: 13.5px;
+  line-height: 1.42;
+  color: #C2CBD8;
+}
+
+.s2-right {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+}
+.s2-does-shell { flex: 1.32; }
+.s2-does-core {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border-color: rgba(45, 212, 191, 0.25);
+}
+.zone-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.zone-pill {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 5px 13px;
+  border-radius: 999px;
+}
+.zone-teal    { background: rgba(20, 184, 166, 0.16); color: #5EEAD4; border: 1px solid rgba(20, 184, 166, 0.38); }
+.zone-crimson { background: rgba(225, 29, 72, 0.16);  color: #FDA4AF; border: 1px solid rgba(244, 63, 94, 0.38); }
+.zone-gold    { background: rgba(245, 158, 11, 0.16); color: #FCD34D; border: 1px solid rgba(245, 158, 11, 0.38); }
+
+.mono-muted {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #8E9BAE;
+}
+
+.s2-pillars-3 {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.s2-pillar {
+  padding: 20px 18px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.p-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+}
+.p-teal { background: rgba(20, 184, 166, 0.18); color: #5EEAD4; border: 1px solid rgba(20, 184, 166, 0.4); }
+.p-gold { background: rgba(245, 158, 11, 0.18); color: #FCD34D; border: 1px solid rgba(245, 158, 11, 0.4); }
+.p-sky  { background: rgba(56, 189, 248, 0.18); color: #7DD3FC; border: 1px solid rgba(56, 189, 248, 0.4); }
+
+.s2-pillar h3 { font-size: 19.5px; font-weight: 700; color: #FFFFFF; line-height: 1.24; }
+.s2-pillar p  { font-size: 14.5px; line-height: 1.5; color: #C5CFDC; }
+.s2-pillar p strong { color: #FFFFFF; }
+.p-foot {
+  margin-top: auto;
+  padding-top: 11px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: #5EEAD4;
+}
+
+.s2-not-shell { flex: 0.92; }
+.s2-not-core {
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-color: rgba(251, 113, 133, 0.25);
+}
+.s2-not-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.not-box {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: rgba(225, 29, 72, 0.06);
+  border: 1px solid rgba(251, 113, 133, 0.20);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+.not-box-hitl {
+  background: rgba(245, 158, 11, 0.08);
+  border-color: rgba(251, 191, 36, 0.34);
+}
+.not-tag {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #FDA4AF;
+}
+.not-box strong { font-size: 18px; color: #FFFFFF; }
+.not-box p      { font-size: 13.8px; line-height: 1.44; color: #CBD5E1; }
+
+/* =========================================================================
+   LIGHT EDITORIAL SHARED KPI ROW & CANVAS TOPBAR (SLIDES 03..09)
+   ========================================================================= */
+.l-kpi-row4 {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  flex-shrink: 0;
+}
+.l-kpi-card {
+  padding: 13px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.lk-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #686E76;
+}
+.lk-val {
+  font-family: var(--font-display);
+  font-size: 31px;
+  font-weight: 700;
+  line-height: 1.08;
+}
+.lk-val small { font-size: 16px; font-weight: 600; opacity: 0.85; }
+.lk-sub { font-size: 12.8px; color: #4E545C; font-weight: 500; }
+
+.canvas-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 11px;
+  border-bottom: 1px solid #E5E1D7;
+  flex-shrink: 0;
+}
+.canvas-topbar.compact-bar { padding-bottom: 9px; }
+.ct-left { display: flex; align-items: center; gap: 11px; }
+.ct-left strong { font-size: 15.5px; font-weight: 700; color: #14171A; }
+
+.ct-badge {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #ECE9E0;
+  color: #373D44;
+  border: 1px solid #D5D0C3;
+  flex-shrink: 0;
+}
+.badge-teal-solid   { background: #0F766E; color: #FFFFFF; border-color: #0F766E; }
+.badge-copper-solid { background: #C25E00; color: #FFFFFF; border-color: #C25E00; }
+
+.ct-legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4A5058;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.ct-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.lg-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.bg-cobalt-dot { background: #2563EB; }
+.bg-copper-dot { background: #D97706; }
+.bg-teal-dot   { background: #0F766E; }
+.bg-violet-dot { background: #7C3AED; }
+
+/* =========================================================================
+   SLIDE 03 — NATIVE PROJECTOR-SCALE 7-STAGE MAS + MoE DIAGRAM
+   ========================================================================= */
+.mas-canvas {
+  padding: 18px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mas-flow-top {
+  flex: 1.08;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 0.94fr 38px 0.96fr 38px 1.62fr 38px 0.98fr;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.mas-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mas-arrow svg { width: 38px; height: 22px; }
+
+.mas-node {
+  border-radius: 14px;
+  padding: 15px 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  background: #FAF9F5;
+  border: 1.5px solid #D8D3C6;
+}
+.node-cobalt { border-top: 4px solid #2563EB; background: linear-gradient(180deg, #F3F7FF 0%, #FFFFFF 55%); }
+.node-teal   { border-top: 4px solid #0F766E; background: linear-gradient(180deg, #EFFAF8 0%, #FFFFFF 55%); }
+.node-copper { border-top: 4px solid #D97706; background: linear-gradient(180deg, #FFF8EE 0%, #FFFFFF 55%); }
+.node-violet { border-top: 4px solid #7C3AED; background: linear-gradient(180deg, #F6F2FF 0%, #FFFFFF 55%); }
+
+.mn-hdr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mn-num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #14171A;
+  color: #FFFFFF;
+}
+.bg-copper-solid { background: #C25E00 !important; color: #FFFFFF !important; }
+.bg-cobalt-solid { background: #1D4ED8 !important; color: #FFFFFF !important; }
+.bg-teal-solid   { background: #0F766E !important; color: #FFFFFF !important; }
+.bg-violet-solid { background: #6D28D9 !important; color: #FFFFFF !important; }
+
+.mn-tag {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #5C636B;
+}
+
+.mas-node h3 { font-size: 19px; font-weight: 700; color: #14171A; }
+.mas-node ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 2px;
+}
+.mas-node li {
+  position: relative;
+  padding-left: 14px;
+  font-size: 14px;
+  line-height: 1.38;
+  color: #363B42;
+}
+.mas-node li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #0F766E;
+}
+
+/* Stage 03 Docker MoE Cluster */
+.mas-moe-cluster {
+  border-radius: 14px;
+  padding: 13px 16px;
+  background: linear-gradient(180deg, #FFF7EC 0%, #FCFBF8 100%);
+  border: 2px solid #E5A962;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+.moe-cluster-hdr {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.moe-cluster-hdr strong { font-size: 16px; color: #14171A; }
+.golden-rule-pill {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  color: #92400E;
+  border: 1px solid #F59E0B;
+}
+
+.moe-silos-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 7px;
+  flex: 1;
+}
+.moe-silo {
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: #FFFFFF;
+  border: 1px solid #DDD6C8;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.silo-active { border-left: 4px solid #C25E00; background: #FFFDF9; }
+.silo-gold   { border-left: 4px solid #D97706; background: #FFFDF9; }
+.silo-muted  { border-left: 4px solid #94A3B8; background: #F5F4F0; opacity: 0.85; }
+
+.silo-top { display: flex; align-items: center; gap: 9px; }
+.silo-top b { font-size: 14.5px; color: #14171A; }
+.moe-silo > span { font-size: 12.8px; color: #4B5158; font-weight: 500; }
+
+.chem-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+.chem-cu { background: #FDEBD6; color: #9A3412; border: 1px solid #F5B87A; }
+.chem-au { background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; }
+.chem-li { background: #E2E8F0; color: #475569; border: 1px solid #CBD5E1; }
+
+/* Turn bar between top and bottom row */
+.mas-turn-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 10px;
+  background: #F4F2EB;
+  border: 1px dashed #CBC5B7;
+  flex-shrink: 0;
+}
+.fb-loop-pill {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: #6D28D9;
+}
+.turn-down-ind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: #0F766E;
+}
+
+/* Bottom Row: Stages 07 <- 06 <- 05 */
+.mas-flow-bot {
+  flex: 0.92;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 0.96fr 186px 1.15fr 146px 0.96fr;
+  align-items: stretch;
+  gap: 8px;
+}
+.mas-node-wide {
+  border-radius: 14px;
+  padding: 15px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #FFFFFF;
+  border: 1.5px solid #D8D3C6;
+}
+.node-hitl-center {
+  border: 2px solid #0F766E;
+  background: linear-gradient(180deg, #ECFAF7 0%, #FFFFFF 65%);
+  box-shadow: 0 8px 20px rgba(15, 118, 110, 0.08);
+}
+.mas-node-wide h3 { font-size: 18.5px; font-weight: 700; color: #14171A; }
+.mas-node-wide p  { font-size: 14px; line-height: 1.46; color: #393F46; }
+
+.route-back {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #EDE9FE;
+  color: #5B21B6;
+}
+
+.mas-arrow-decision {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.mas-arrow-decision svg { width: 78px; height: 22px; }
+.dec-pill {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.dec-rej { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
+.dec-apr { margin-left: auto; background: #D1FAE5; color: #065F46; border: 1px solid #6EE7B7; }
+.dec-xai { background: #DCF2EE; color: #0F625B; border: 1px solid #99DFD3; }
+
+/* =========================================================================
+   SLIDE 04 — NATIVE 3FN ER SCHEMA + POSTGIS 3D POINTZ
+   ========================================================================= */
+.s4-layout {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 0.675fr 0.325fr;
+  gap: 20px;
+}
+
+.s4-der-shell { min-height: 0; }
+.s4-der-core {
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.key-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  min-width: 30px;
+  padding: 2px 5px;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+.kb-pk { background: #FEF3C7; color: #92400E; border: 1px solid #F59E0B; }
+.kb-fk { background: #DBEAFE; color: #1E40AF; border: 1px solid #93C5FD; }
+.kb-uq { background: #E2E8F0; color: #334155; border: 1px solid #CBD5E1; }
+.kb-js { background: #FDEBD6; color: #9A3412; border: 1px solid #F5B87A; }
+.kb-sp { background: #CCFBF1; color: #0F766E; border: 1px solid #5EEAD4; }
+
+.key-dot {
+  width: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.key-dot::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #94A3B8;
+}
+
+.er-row {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 44px 1fr 44px 1.06fr 44px 1.06fr;
+  align-items: stretch;
+}
+
+.er-rel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.er-rel span {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #4A5058;
+}
+.er-line {
+  width: 100%;
+  height: 2px;
+  background: #8B939E;
+  position: relative;
+}
+
+.er-table {
+  border-radius: 12px;
+  border: 1.5px solid #D5D0C3;
+  background: #FFFFFF;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 4px 12px rgba(20, 23, 26, 0.04);
+}
+.er-th {
+  padding: 9px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  color: #FFFFFF;
+}
+.er-th span  { font-size: 13px; font-weight: 700; letter-spacing: 0.03em; }
+.er-th small { font-size: 10.5px; opacity: 0.9; font-weight: 600; }
+
+.er-cobalt .er-th        { background: #1E40AF; }
+.er-copper .er-th        { background: #B45309; }
+.er-crimson .er-th       { background: #9F1239; }
+.er-slate .er-th         { background: #334155; }
+.er-violet .er-th        { background: #5B21B6; }
+.er-teal-featured        { border: 2px solid #0F766E; box-shadow: 0 8px 20px rgba(15, 118, 110, 0.14); }
+.er-teal-featured .er-th { background: #0F766E; }
+
+.er-tr {
+  flex: 1;
+  padding: 6px 11px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-top: 1px solid #EFECE4;
+  font-size: 12.8px;
+}
+.er-tr b {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: #14171A;
+  font-size: 12.5px;
+}
+.er-tr i {
+  margin-left: auto;
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #636A72;
+}
+
+.er-vbridge {
+  display: grid;
+  grid-template-columns: 1fr 44px 1fr 44px 1.06fr 44px 1.06fr;
+  align-items: center;
+  padding: 4px 0;
+}
+.evb-item {
+  grid-column: span 1;
+  display: flex;
+  justify-content: center;
+}
+.evb-item:nth-child(1) { grid-column: 1; }
+.evb-item:nth-child(2) { grid-column: 3; }
+.evb-item:nth-child(3) { grid-column: 5; }
+.evb-item:nth-child(4) { grid-column: 7; }
+
+.evb-item span {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #EFECE3;
+  color: #444A52;
+  border: 1px solid #D5D0C3;
+}
+.evb-spatial span {
+  background: #DCF2EE;
+  color: #0F625B;
+  border-color: #8CD9CC;
+}
+
+.s4-side {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  min-height: 0;
+}
+.s4-card {
+  padding: 17px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+.sc-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.sc-pill {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.pill-teal-soft    { background: #DCF2EE; color: #0F625B; border: 1px solid #A7DFD5; }
+.pill-copper-soft  { background: #FDEBD6; color: #9A3412; border: 1px solid #F6C898; }
+.pill-cobalt-soft  { background: #E0EAFF; color: #1E40AF; border: 1px solid #B7CEFF; }
+.pill-crimson-soft { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
+
+.sc-code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #5E646C;
+}
+.s4-card h3 { font-size: 19px; font-weight: 700; color: #14171A; line-height: 1.24; }
+.s4-card p  { font-size: 14.2px; line-height: 1.48; color: #3D434B; }
+
+.sql-mini {
+  margin-top: 4px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: #131820;
+  border: 1px solid #283140;
+}
+.sql-mini code {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  color: #5EEAD4 !important;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.border-l-copper  { border-left: 5px solid #D97706 !important; }
+.border-l-teal    { border-left: 5px solid #0F766E !important; }
+.border-l-crimson { border-left: 5px solid #DC2626 !important; }
+
+/* =========================================================================
+   SLIDE 05 — PoC 01: INGESTION, <LD SANITIZER & REAL MVP UPLOAD MODULE
+   ========================================================================= */
+.s5-body {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 0.52fr 0.48fr;
+  gap: 20px;
+}
+
+.s5-left, .s5-right {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+}
+
+.code-window {
+  border-radius: 15px;
+  background: #10151E;
+  border: 1px solid #232C3B;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.cw-bar {
+  padding: 10px 16px;
+  background: #18202D;
+  border-bottom: 1px solid #263042;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cw-dots { display: flex; gap: 6px; }
+.cw-dots i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+.cw-dots i:nth-child(1) { background: #F87171; }
+.cw-dots i:nth-child(2) { background: #FBBF24; }
+.cw-dots i:nth-child(3) { background: #34D399; }
+.cw-title {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: #CBD5E1;
+}
+.cw-tag {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #5EEAD4;
+  background: rgba(20, 184, 166, 0.16);
+  padding: 2px 9px;
+  border-radius: 6px;
+}
+.cw-pre {
+  padding: 16px 20px;
+  font-family: var(--font-mono);
+  font-size: 14.2px;
+  line-height: 1.56;
+  color: #E2E8F0;
+  overflow: hidden;
+}
+.cw-pre code {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  color: inherit !important;
+  font-weight: 500 !important;
+}
+.ck { color: #C084FC; font-weight: 700; }
+.cn { color: #38BDF8; font-weight: 700; }
+.ct { color: #5EEAD4; }
+.cv { color: #FBBF24; }
+.cs { color: #86EFAC; }
+.cd { color: #FB923C; }
+.cf { color: #60A5FA; font-weight: 700; }
+.cc { color: #64748B; }
+
+.s5-transform-card {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+.sc-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #5B616A;
+}
+.tf-pipeline {
+  display: grid;
+  grid-template-columns: 1fr 110px 1.15fr;
+  align-items: center;
+  gap: 10px;
+}
+.tf-box {
+  padding: 13px 15px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tf-raw   { background: #FEF2F2; border: 1px solid #FECACA; }
+.tf-clean { background: #ECFDF5; border: 1px solid #A7F3D0; }
+
+.tf-lbl {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #4B5563;
+}
+.tf-box code {
+  font-size: 14px;
+  width: fit-content;
+}
+.tf-err { font-size: 12.5px; font-weight: 700; color: #B91C1C; }
+.tf-ok  { font-size: 12.5px; font-weight: 700; color: #0F766E; }
+
+.tf-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.tf-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #DCF2EE;
+  color: #0F625B;
+  border: 1px solid #99DFD3;
+  white-space: nowrap;
+}
+
+.s5-mvp-shell { flex: 1.25; }
+.s5-mvp-card {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mvp-card-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.s5-mvp-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 205px 1fr;
+  gap: 18px;
+  align-items: stretch;
+}
+.s5-mvp-shot {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #D6D1C4;
+  background: #F5F3EE;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.s5-mvp-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.s5-mvp-notes {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+.s5-mvp-notes strong {
+  font-family: var(--font-display);
+  font-size: 21px;
+  color: #14171A;
+}
+.s5-mvp-notes p {
+  font-size: 15px;
+  line-height: 1.54;
+  color: #3A3F45;
+}
+.mini-tags {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mini-tags span {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 8px;
+  background: #F1EFE8;
+  color: #0F625B;
+  border: 1px solid #D5D0C3;
+}
+
+.s5-bottom-2col {
+  flex: 0.88;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.s5-decision-card {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+.s5-decision-card .sc-pill { width: fit-content; }
+.s5-decision-card h3 { font-size: 18px; font-weight: 700; color: #14171A; line-height: 1.25; }
+.s5-decision-card p  { font-size: 13.8px; line-height: 1.46; color: #3E444C; }
+
+/* =========================================================================
+   SLIDE 06 — PoC 02: MAPDA ROC-AUC 0.91 + REAL MVP DASHBOARD + HALO SVG
+   ========================================================================= */
+.s6-grid {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 0.505fr 0.495fr;
+  gap: 20px;
+}
+
+.s6-left {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  min-height: 0;
+}
+
+.s6-mvp-top { flex: 1.66; min-height: 0; }
+.s6-mvp-core {
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.s6-mvp-imgwrap {
+  flex: 1;
+  min-height: 0;
+  border-radius: 11px;
+  overflow: hidden;
+  border: 1px solid #DAD5C8;
+  background: #F5F3EE;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.s6-mvp-imgwrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.s6-charts-row {
+  flex: 0.78;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+.s6-chart-card {
+  padding: 13px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+}
+.ch-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.ch-hdr strong { font-size: 15px; font-weight: 700; color: #14171A; }
+.ch-pill {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.s6-svg { width: 100%; height: auto; max-height: 185px; }
+
+.s6-right {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+.s6-mini-kpis {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  flex-shrink: 0;
+}
+.mini-k {
+  padding: 13px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.mini-k span {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  color: #666C74;
+}
+.mini-k strong {
+  font-family: var(--font-display);
+  font-size: 29px;
+  font-weight: 700;
+  line-height: 1.08;
+}
+.mini-k strong small { font-size: 14.5px; font-weight: 600; }
+.mini-k > small { font-size: 12px; color: #5C626A; font-weight: 500; }
+
+.chem-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+}
+.cpill {
+  font-size: 13px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  font-weight: 500;
+}
+.cpill-au { background: #FEF8E6; color: #78350F; border: 1px solid #F7DF9C; }
+.cpill-cu { background: #FFF2E5; color: #7C2D12; border: 1px solid #F7C99E; }
+
+/* =========================================================================
+   SLIDE 07 — PoC 03: CUMULATIVE SHAP WATERFALL + TABLE 7 BENCHMARK
+   ========================================================================= */
+.s7-grid {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 0.495fr 0.505fr;
+  gap: 20px;
+}
+
+.s7-left-shell { min-height: 0; }
+.s7-waterfall-card {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+.wf-desc {
+  font-size: 15px;
+  line-height: 1.5;
+  color: #393F46;
+}
+.wf-svg-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.wf-svg { width: 100%; height: auto; max-height: 430px; }
+
+.wf-footer-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 15px;
+  border-radius: 11px;
+  background: #F4F2EB;
+  border: 1px solid #DAD5C7;
+  font-size: 13.5px;
+  color: #363C43;
+}
+.wf-badge {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #0F766E;
+  color: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.s7-right {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+}
+
+.s7-race-card {
+  padding: 18px 22px;
+  display: grid;
+  grid-template-columns: 255px 1fr;
+  align-items: center;
+  gap: 22px;
+}
+.race-kpis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.rk-item { display: flex; flex-direction: column; gap: 2px; }
+.rk-big {
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+}
+.rk-lbl { font-size: 12.5px; font-weight: 600; color: #565C64; }
+.rk-div { width: 1px; height: 48px; background: #DCD7CA; }
+
+.race-bars { display: flex; flex-direction: column; gap: 13px; }
+.rb-row { display: flex; flex-direction: column; gap: 5px; }
+.rb-meta { display: flex; justify-content: space-between; font-size: 13.5px; }
+.rb-track {
+  width: 100%;
+  height: 13px;
+  border-radius: 999px;
+  background: #ECE9E0;
+  overflow: hidden;
+}
+.rb-fill { height: 100%; border-radius: 999px; }
+.rb-teal    { background: linear-gradient(90deg, #0F766E, #14B8A6); min-width: 18px; }
+.rb-crimson { background: linear-gradient(90deg, #DC2626, #F87171); }
+
+.s7-table-card {
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.l-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid #DCD7CA;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.l-table th {
+  background: #F4F2EB;
+  padding: 12px 15px;
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #464C54;
+  border-bottom: 1px solid #DCD7CA;
+}
+.l-table td {
+  padding: 14px 15px;
+  font-size: 14.5px;
+  color: #1F242B;
+  border-bottom: 1px solid #EFECE4;
+  background: #FFFFFF;
+}
+.l-table tr:last-child td { border-bottom: none; }
+
+.tbl-pill {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.tp-bad  { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
+.tp-good { background: #DCF2EE; color: #0F625B; border: 1px solid #8CD9CC; }
+
+.s7-decision-strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #ECFAF7 0%, #F7FAF9 100%);
+  border: 1.5px solid #99DFD3;
+  font-size: 14.2px;
+  line-height: 1.48;
+  color: #1E293B;
+}
+.ds-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #0F766E;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+
+/* =========================================================================
+   SLIDE 08 — PoC 04: REAL THREE.JS 3D SUBSURFACE MVP + HITL TABLE
+   ========================================================================= */
+.s8-grid {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 0.535fr 0.465fr;
+  gap: 20px;
+}
+
+.s8-left {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+.s8-mvp3d-shell { flex: 1.62; min-height: 0; }
+.s8-mvp3d-core, .s8-hitl-core {
+  padding: 13px 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.fps-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #DCF2EE;
+  color: #0F625B;
+  border: 1px solid #8CD9CC;
+}
+
+.s8-img-3d, .s8-img-hitl {
+  flex: 1;
+  min-height: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #DAD5C8;
+  background: #F5F3EE;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.s8-img-3d img, .s8-img-hitl img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.s8-hitl-shell { flex: 0.80; min-height: 0; }
+
+.s8-right {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+.s8-kpi3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+/* =========================================================================
+   SLIDE 09 — FULL-WIDTH 2x2 CONSOLIDATED MATRIX + VERDICT BAR
+   ========================================================================= */
+.s9-matrix {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 18px;
+}
+
+.s9-quad {
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+.q-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.q-title-grp { display: flex; align-items: center; gap: 11px; }
+.q-code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 7px;
+}
+.q-title-grp h3 { font-size: 20px; font-weight: 700; color: #14171A; }
+.q-status {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #DCF2EE;
+  color: #0F625B;
+  border: 1px solid #99DFD3;
+}
+
+.q-metric-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  padding: 11px 15px;
+  border-radius: 11px;
+}
+.qm-cobalt { background: #EFF5FF; border: 1px solid #C7DBFF; }
+.qm-copper { background: #FFF6EB; border: 1px solid #F7D6AF; }
+.qm-teal   { background: #ECFAF7; border: 1px solid #AEE6DC; }
+.qm-violet { background: #F5F1FF; border: 1px solid #D7C8FF; }
+
+.qm-lbl {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #5E646C;
+  margin-bottom: 2px;
+}
+.q-metric-bar strong {
+  font-family: var(--font-display);
+  font-size: 17.5px;
+  font-weight: 700;
+  color: #14171A;
+}
+
+.q-two-rows {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.q-row {
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: #FAF9F5;
+  border: 1px solid #E5E1D7;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.qr-tag {
+  width: fit-content;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 5px;
+}
+.tag-warn { background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
+.tag-ok   { background: #DCF2EE; color: #0F625B; border: 1px solid #99DFD3; }
+.q-row p  { font-size: 13.5px; line-height: 1.42; color: #383E45; }
+
+.s9-verdict {
+  padding: 14px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  background: linear-gradient(90deg, #ECFAF7 0%, #FFFFFF 55%);
+  border-color: #99DFD3;
+}
+.sv-left { display: flex; align-items: center; gap: 14px; }
+.sv-check {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 10px;
+  background: #0F766E;
+  color: #FFFFFF !important;
+}
+.sv-left strong { display: block; font-size: 16px; color: #14171A; }
+.sv-left span   { font-size: 13.5px; color: #4A5058; }
+
+.sv-chain {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+.sv-chain > span {
+  padding: 6px 11px;
+  border-radius: 8px;
+  background: #F3F1EA;
+  border: 1px solid #D5D0C3;
+  color: #14171A;
+}
+.sv-chain i { font-style: normal; color: #0F766E; font-weight: 700; }
+
+/* =========================================================================
+   SLIDE 10 — DARK MINERAL CLOSING BOOKEND: MATURITY & 5th PERIOD ROADMAP
+   ========================================================================= */
+.s10-top3 {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  flex-shrink: 0;
+}
+.s10-achieve {
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ac-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.ac-pill {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.s10-achieve h3 { font-size: 20px; font-weight: 700; color: #FFFFFF; }
+.s10-achieve p  { font-size: 14.2px; line-height: 1.48; color: #C5CFDC; }
+
+.s10-achieve-img {
+  position: relative;
+  overflow: hidden;
+  justify-content: flex-end;
+}
+.s10-hitl-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 28%;
+  filter: brightness(1.18) contrast(1.06);
+  z-index: 0;
+}
+.s10-hitl-ov {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(8,11,16,0.92) 0%, rgba(8,11,16,0.78) 60%, rgba(8,11,16,0.48) 100%);
+  z-index: 1;
+}
+.s10-hitl-txt {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.s10-hitl-txt .ac-pill { width: fit-content; }
+
+.s10-roadmap-box {
+  padding: 22px 26px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+.s10-steps4 {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+}
+.rm-card {
+  padding: 20px 20px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.rm-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rm-num {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.rm-teal   { background: rgba(20, 184, 166, 0.18); color: #5EEAD4; border: 1px solid rgba(20, 184, 166, 0.42); }
+.rm-sky    { background: rgba(56, 189, 248, 0.18); color: #7DD3FC; border: 1px solid rgba(56, 189, 248, 0.42); }
+.rm-gold   { background: rgba(245, 158, 11, 0.18); color: #FCD34D; border: 1px solid rgba(245, 158, 11, 0.42); }
+.rm-copper { background: rgba(234, 88, 12, 0.18);  color: #FDBA74; border: 1px solid rgba(234, 88, 12, 0.42); }
+
+.rm-line {
+  flex: 1;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(255,255,255,0.24), rgba(255,255,255,0.03));
+}
+.rm-card h4 { font-size: 20px; font-weight: 700; color: #FFFFFF; }
+
+.rm-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rm-list li {
+  position: relative;
+  padding-left: 16px;
+  font-size: 14.5px;
+  line-height: 1.46;
+  color: #C7D1DF;
+}
+.rm-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2DD4BF;
+}
+
+.rm-foot {
+  margin-top: auto;
+  padding-top: 13px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.rm-foot span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: #7C899E;
+}
+.rm-foot code {
+  width: fit-content;
+  font-size: 12.5px;
+}
+
+.s10-thanks {
+  padding: 15px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  border-color: rgba(45, 212, 191, 0.32);
+}
+.thx-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 15px;
+  color: #E2E8F0;
+}
+.thx-left strong { color: #FFFFFF; }
+.thx-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: #FFFFFF;
+  padding: 4px;
+  object-fit: contain;
+}
+.thx-right { display: flex; align-items: center; gap: 12px; }
+.repo-chip {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  color: #7DD3FC;
+  border: 1px solid rgba(56, 189, 248, 0.34);
+}
+.qa-chip {
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(20, 184, 166, 0.18);
+  color: #5EEAD4;
+  border: 1px solid rgba(20, 184, 166, 0.42);
+}
+
+/* =========================================================================
+   FLOATING INTERACTIVE PRESENTER HUD & SPEAKER NOTES DRAWER
+   ========================================================================= */
+.hud-controls {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(10, 14, 22, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(14px);
+  padding: 7px 14px;
+  border-radius: 999px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+  opacity: 0.22;
+  transition: opacity 0.25s ease;
+}
+.hud-controls:hover { opacity: 1; }
+
+.hud-btn {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #E2E8F0;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.18s;
+}
+.hud-btn:hover { background: rgba(20, 184, 166, 0.25); border-color: #2DD4BF; }
+.hud-timer {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: #FBBF24;
+  padding: 0 8px;
+}
+
+.notes-drawer {
+  position: fixed;
+  right: 20px;
+  bottom: 70px;
+  width: 470px;
+  max-height: 370px;
+  background: rgba(10, 14, 22, 0.96);
+  border: 1px solid rgba(45, 212, 191, 0.38);
+  backdrop-filter: blur(18px);
+  border-radius: 18px;
+  padding: 18px 22px;
+  z-index: 998;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.82);
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+}
+.notes-drawer.open { display: flex; }
+.notes-drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: #5EEAD4;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+  padding-bottom: 8px;
+}
+.notes-drawer-body {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #E2E8F0;
+  white-space: pre-line;
+  overflow-y: auto;
+}
+
+/* =========================================================================
+   EXPORT & PRINT MODES (4K PNG & VECTOR PDF)
+   ========================================================================= */
+body.export-mode {
+  width: 1920px !important;
+  height: 1080px !important;
+}
+body.export-mode .deck-stage {
+  width: 1920px !important;
+  height: 1080px !important;
+  background: none !important;
+}
+body.export-mode .deck-viewport {
+  transform: none !important;
+  box-shadow: none !important;
+}
+body.export-mode .slide {
+  transition: none !important;
+}
+body.export-mode .hud-controls,
+body.export-mode .notes-drawer {
+  display: none !important;
+}
+
+@media print {
+  @page {
+    size: 1920px 1080px;
+    margin: 0;
+  }
+  html, body {
+    width: 1920px !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #080B10 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .deck-stage, .deck-viewport {
+    position: static !important;
+    width: 1920px !important;
+    height: auto !important;
+    transform: none !important;
+    display: block !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+  .slide {
+    position: relative !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+    transition: none !important;
+    width: 1920px !important;
+    height: 1080px !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .slide:not(:last-child) {
+    page-break-after: always;
+    break-after: page;
+  }
+  .hud-controls, .notes-drawer {
+    display: none !important;
+  }
+}
+</style>
 </head>
 <body>
-
-  <!-- Top Toolbar -->
-  <div class="top-bar">
-    <div class="logo-badge">
-      <span>ORENAI</span> • Apresentação Executiva 4º Período (Fases 01 & 02)
-    </div>
-    <div class="nav-tools">
-      <div class="slide-counter" id="counter">Slide 1 de 10</div>
-      <button class="btn" onclick="prevSlide()">◀ Anterior</button>
-      <button class="btn" onclick="nextSlide()">Próximo ▶</button>
-      <button class="btn" id="notesBtn" onclick="toggleNotes()">🎙️ Roteiro do Apresentador</button>
-      <button class="btn" onclick="toggleFullScreen()">⛶ Tela Cheia</button>
-      <a href="Apresentacao_OrenAI_Fase01_Fase02_4Periodo.pdf" class="btn" download>📥 Baixar PDF</a>
-      <a href="Apresentacao_OrenAI_Fase01_Fase02_4Periodo.pptx" class="btn" download>📊 Baixar PPTX</a>
-    </div>
-  </div>
-
-  <!-- Deck Viewport -->
-  <div class="deck-container">
-    <div class="slide-frame" id="slideFrame">
-      <img id="slideImg" src="../assets/slides/slide_01.png" alt="Slide">
+  <div class="deck-stage">
+    <div class="deck-viewport" id="deckViewport">
       
-      <!-- Notes Drawer -->
-      <div class="notes-drawer" id="notesDrawer">
-        <div class="notes-header">
-          <span id="notesSpeaker">Apresentador: Cauã Felype (00:00 - 02:30)</span>
-          <span style="cursor: pointer; color: var(--rose);" onclick="toggleNotes()">✕ Fechar</span>
+    <section class="slide theme-dark active" id="slide-01">
+      <div class="glow glow-gold" style="width:760px;height:760px;top:-210px;right:-120px;"></div>
+      <div class="glow glow-teal" style="width:680px;height:680px;bottom:-220px;left:-140px;"></div>
+
+      <div class="s1-hero-grid">
+        <!-- Left Hero Editorial -->
+        <div class="s1-left">
+          <div class="s1-badges">
+            <span class="s-pill pill-teal"><span class="s-dot"></span>PROJETO INTEGRADOR IV • 4º PERÍODO</span>
+            <span class="s-pill pill-gold"><span class="s-dot"></span>FASE 01 &amp; FASE 02 • 2026</span>
+          </div>
+
+          <div class="s1-brand-row">
+            <div class="s1-logo-box">
+              <img src="../assets/slides/orenai-logo.png" alt="OrenAI Logo" />
+            </div>
+            <div class="s1-brand-txt">
+              <span class="s1-wordmark">Oren<span>AI</span></span>
+              <span class="s1-tagline">MINERAL PROSPECTIVITY INTELLIGENCE</span>
+            </div>
+          </div>
+
+          <h1 class="s1-headline">
+            Mapeamento Preditivo de<br/>
+            <span class="grad-mineral">Prospectividade Mineral</span>
+          </h1>
+
+          <p class="s1-lead">
+            Arquitetura Multi-Agentes com <strong>Mixture of Experts (MoE)</strong>, banco geoespacial <strong>PostGIS 3D</strong> e <strong>4 Provas de Conceito empíricas</strong> integradas em MVP real com explicabilidade <strong>TreeSHAP</strong> e visualização <strong>Three.js</strong>.
+          </p>
+
+          <div class="s1-kpi-strip">
+            <div class="s1-kpi">
+              <span class="k-val text-teal-bright">MAS + MoE</span>
+              <span class="k-lbl">Silos Docker sob demanda</span>
+            </div>
+            <div class="s1-kpi-sep"></div>
+            <div class="s1-kpi">
+              <span class="k-val text-gold-bright">0,91 AUC</span>
+              <span class="k-lbl">Motor preditivo MAPDA</span>
+            </div>
+            <div class="s1-kpi-sep"></div>
+            <div class="s1-kpi">
+              <span class="k-val text-copper-bright">28× Speedup</span>
+              <span class="k-lbl">TreeSHAP (85 ms / alvo)</span>
+            </div>
+            <div class="s1-kpi-sep"></div>
+            <div class="s1-kpi">
+              <span class="k-val text-sky-bright">60 FPS 3D</span>
+              <span class="k-lbl">MVP WebGL + Fluxo HITL</span>
+            </div>
+          </div>
         </div>
-        <div class="notes-body" id="notesText"></div>
+
+        <!-- Right Visual Showcase: Mineral Scan + Floating Live MVP Card -->
+        <div class="s1-right">
+          <div class="bzl-dark s1-showcase-shell">
+            <div class="bzl-dark-core s1-showcase-core">
+              <div class="s1-topbar">
+                <span class="live-chip"><span class="live-dot"></span>ORENAI MAPDA ENGINE • EPSG:4326 PointZ</span>
+                <span class="mono-tag">Cu-Mo-Fe • Au-As-Sb</span>
+              </div>
+              <div class="s1-mineral-stage">
+                <img src="../assets/slides/slide_05_target_minerals.png" alt="Minérios Alvo Cobre e Ouro" class="s1-mineral-img" />
+                <div class="s1-mineral-vignette"></div>
+
+                <!-- Floating Real MVP Preview Overlay -->
+                <div class="s1-mvp-float">
+                  <div class="s1-mvp-thumb">
+                    <img src="../assets/slides/mvp_subsurface_clean.png" alt="MVP Real OrenAI 3D" />
+                  </div>
+                  <div class="s1-mvp-meta">
+                    <span class="mvp-kicker">MVP FUNCIONAL VALIDADO</span>
+                    <strong>MAPDA Subsurface 3D &amp; HITL</strong>
+                    <span>Malha hexagonal WebGL + elipsoides de teor e fila de revisão humana</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
+
+      <!-- Team & Advisors Bottom Architecture -->
+      <div class="s1-bottom">
+        <div class="s1-team-grid">
+          <div class="bzl-dark">
+            <div class="bzl-dark-core s1-member">
+              <div class="m-top">
+                <span class="m-ava" style="background:linear-gradient(135deg,#0D9488,#115E59);">CF</span>
+                <span class="m-slot">Slides 01–03 • 00:00–02:30</span>
+              </div>
+              <strong>Cauã Felype</strong>
+              <span class="m-role text-teal-bright">Líder Técnico &amp; Arquiteto MAS</span>
+              <span class="m-mat">Matrícula: 2510189</span>
+            </div>
+          </div>
+
+          <div class="bzl-dark">
+            <div class="bzl-dark-core s1-member">
+              <div class="m-top">
+                <span class="m-ava" style="background:linear-gradient(135deg,#2563EB,#1E40AF);">RP</span>
+                <span class="m-slot">Slides 04–05 • 02:30–04:45</span>
+              </div>
+              <strong>Roger Prado</strong>
+              <span class="m-role text-sky-bright">Eng. de Dados &amp; Modelagem PostGIS</span>
+              <span class="m-mat">Matrícula: 25121516</span>
+            </div>
+          </div>
+
+          <div class="bzl-dark">
+            <div class="bzl-dark-core s1-member">
+              <div class="m-top">
+                <span class="m-ava" style="background:linear-gradient(135deg,#D97706,#92400E);">GR</span>
+                <span class="m-slot">Slides 06–07 • 04:45–07:30</span>
+              </div>
+              <strong>Gabryel Rodrigues</strong>
+              <span class="m-role text-gold-bright">Eng. de Machine Learning &amp; XAI</span>
+              <span class="m-mat">Matrícula: 2510200</span>
+            </div>
+          </div>
+
+          <div class="bzl-dark">
+            <div class="bzl-dark-core s1-member">
+              <div class="m-top">
+                <span class="m-ava" style="background:linear-gradient(135deg,#EA580C,#9A3412);">RF</span>
+                <span class="m-slot">Slides 08–10 • 07:30–10:00</span>
+              </div>
+              <strong>Rafael Farias</strong>
+              <span class="m-role text-copper-bright">Eng. de Frontend &amp; Three.js 3D</span>
+              <span class="m-mat">Matrícula: 2510314</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="s1-advisors-bar">
+          <div class="adv-left">
+            <span class="adv-pill">ORIENTAÇÃO DOCENTE</span>
+            <span><strong>Prof. Me. Renato Luan de Sousa Araújo</strong> <em>(Orientador Principal)</em></span>
+            <span class="ftr-div">•</span>
+            <span><strong>Prof. Me. Jeferson Silva Araújo</strong> <em>(Orientador Secundário)</em></span>
+          </div>
+          <div class="adv-right">
+            <span>Bacharelado em Engenharia de Software • UniEvangélica Campus Anápolis</span>
+            <span class="time-pill">Banca • 10 Minutos</span>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+
+    <section class="slide theme-dark" id="slide-02">
+      <div class="glow glow-crimson" style="width:680px;height:680px;top:-140px;left:-120px;"></div>
+      <div class="glow glow-teal" style="width:640px;height:640px;bottom:-180px;right:-100px;"></div>
+
+      
+    <header class="s-header hdr-dark">
+      <div class="s-hdr-left">
+        <div class="s-eyebrow">
+          <span class="s-pill pill-crimson"><span class="s-dot"></span>CONTEXTO DE NEGÓCIO & FRONTEIRA DE ESCOPO</span>
+          <span class="s-sep">•</span>
+          <span class="s-ctx">ORENAI • ENGENHARIA DE SOFTWARE 4º PERÍODO</span>
+        </div>
+        <h1 class="s-title">A Sangria dos <span class='text-crimson-bright'>99% de Furos Secos</span> na Mineração</h1>
+        <p class="s-sub">Por que campanhas greenfield queimam bilhões em rocha estéril e onde a OrenAI atua com rigor matemático</p>
+      </div>
+      <div class="s-hdr-right">
+        <div class="s-speaker">
+          <div class="s-avatar" style="background:linear-gradient(135deg,#E11D48,#9F1239);">CF</div>
+          <div class="s-spk-info">
+            <strong>Cauã Felype</strong>
+            <span>00:45 – 01:35</span>
+          </div>
+        </div>
+        <div class="s-page"><b>02</b><span>/ 10</span></div>
+      </div>
+    </header>
+    
+
+      <div class="s2-grid">
+        <!-- Left Column: Illuminated Drill Rig + Financial Pain + Black-Box Rejection -->
+        <div class="s2-left">
+          <div class="bzl-dark s2-photo-shell">
+            <div class="bzl-dark-core s2-photo-core">
+              <img src="../assets/slides/slide_01_drill_cost.png" alt="Sonda de Perfuração Mineral" class="s2-drill-img" />
+              <div class="s2-drill-overlay"></div>
+              <div class="s2-photo-top">
+                <span class="mono-tag-dark">FONTE: MINEX CONSULTING &amp; S&amp;P GLOBAL</span>
+                <span class="risk-tag">ALVO GREENFIELD</span>
+              </div>
+              <div class="s2-big-stat">
+                <div class="s2-99">99<span>%</span></div>
+                <div class="s2-99-txt">
+                  <strong>Taxa Global de Furos Estéreis</strong>
+                  <p>Apenas 1 em cada 100 sondagens testemunhadas intercepta mineralização economicamente viável.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="s2-metrics-row">
+            <div class="bzl-dark">
+              <div class="bzl-dark-core s2-stat-card">
+                <span class="st-kicker">DISPÊNDIO EXPLORATÓRIO GLOBAL</span>
+                <div class="st-num text-white">US$ 12 <small>bi/ano</small></div>
+                <p>Alocados sob alta incerteza geológica em prospecção mineral.</p>
+              </div>
+            </div>
+            <div class="bzl-dark">
+              <div class="bzl-dark-core s2-stat-card border-crimson-glow">
+                <span class="st-kicker text-crimson-bright">CUSTO UNITÁRIO PERDIDO</span>
+                <div class="st-num text-gold-bright">+US$ 100 <small>mil</small></div>
+                <p>Drenados a cada furo seco em semanas de sonda mobilizada.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="bzl-dark">
+            <div class="bzl-dark-core s2-blackbox-card">
+              <img src="../assets/slides/slide_02_blackbox_ai.png" alt="IA Caixa Preta" class="s2-bb-thumb" />
+              <div>
+                <span class="bb-kicker">POR QUE A IA CONVENCIONAL FALHA NO SETOR?</span>
+                <strong>Rejeição Executiva à "IA Caixa-Preta"</strong>
+                <p>Diretorias e geólogos-chefes vetam softwares opacos que apontam coordenadas sem explicação físico-química auditável.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: 3 Rich Vertical Pillars (DOES) + 3 Crisp Guardrails (DOES NOT) -->
+        <div class="s2-right">
+          <div class="bzl-dark s2-does-shell">
+            <div class="bzl-dark-core s2-does-core">
+              <div class="zone-hdr">
+                <span class="zone-pill zone-teal">✓ O QUE A ORENAI FAZ — INTELIGÊNCIA DE GABINETE (PRÉ-SONDAGEM)</span>
+                <span class="mono-muted">SaaS B2B Analítico</span>
+              </div>
+
+              <div class="s2-pillars-3">
+                <div class="s2-pillar">
+                  <div class="p-icon p-teal">01</div>
+                  <h3>Triagem Preditiva Pré-Perfuração</h3>
+                  <p>Atua <strong>antes de mobilizar sondas</strong>, descartando zonas estéreis e priorizando alvos de alta probabilidade.</p>
+                  <div class="p-foot">Redução direta de furos secos</div>
+                </div>
+
+                <div class="s2-pillar">
+                  <div class="p-icon p-gold">02</div>
+                  <h3>Fusão Geoquímica &amp; Estrutural</h3>
+                  <p>Cruza elementos farejadores (<em>pathfinders</em>) em múltiplos silos especialistas por bem mineral (MoE).</p>
+                  <div class="p-foot">ROC-AUC 0,91 validado (PoC 02)</div>
+                </div>
+
+                <div class="s2-pillar">
+                  <div class="p-icon p-sky">03</div>
+                  <h3>Auditoria Científica Transparente</h3>
+                  <p>Decompõe via <strong>TreeSHAP</strong> o peso exato de cada elemento químico em visualização 3D interativa.</p>
+                  <div class="p-foot">Defensável em comitê executivo</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bzl-dark s2-not-shell">
+            <div class="bzl-dark-core s2-not-core">
+              <div class="zone-hdr">
+                <span class="zone-pill zone-crimson">✕ FRONTEIRA DE ESCOPO — O QUE A ORENAI NÃO FAZ</span>
+                <span class="mono-muted">Governança &amp; Soberania Humana</span>
+              </div>
+
+              <div class="s2-not-grid">
+                <div class="not-box">
+                  <span class="not-tag">OPERAÇÃO DE CAMPO</span>
+                  <strong>Não Perfura Solo</strong>
+                  <p>Não opera sondas diamantadas nem maquinário pesado.</p>
+                </div>
+                <div class="not-box">
+                  <span class="not-tag">LAVRA &amp; USINA</span>
+                  <strong>Não Extrai Minério</strong>
+                  <p>Não executa detonação, britagem ou metalurgia.</p>
+                </div>
+                <div class="not-box not-box-hitl">
+                  <span class="not-tag text-gold-bright">REGRA SOBERANA (HITL)</span>
+                  <strong class="text-gold-bright">Não Substitui o Geólogo</strong>
+                  <p>A decisão final de aprovar ou rejeitar alvos é 100% humana.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      
+    <footer class="s-footer ftr-dark">
+      <div class="ftr-brand">
+        <span class="ftr-gem"></span>
+        <strong>OrenAI</strong>
+        <span class="ftr-div">•</span>
+        <span>Inteligência Preditiva de Prospectividade Mineral</span>
+        <span class="ftr-div">•</span>
+        <span class="ftr-uni">UniEvangélica — Campus Anápolis (2026)</span>
+      </div>
+      <div class="ftr-track"><div class="ftr-step is-active"><b>01</b><span>Contexto & Escopo</span></div><div class="ftr-step "><b>02</b><span>Fase 01 • Arquitetura & PostGIS</span></div><div class="ftr-step "><b>03</b><span>Fase 02 • 4 PoCs & MVP Real</span></div><div class="ftr-step "><b>04</b><span>Síntese & Roadmap 5ºP</span></div></div>
+    </footer>
+    
+    </section>
+    
+
+    <section class="slide theme-light" id="slide-03">
+      
+    <header class="s-header hdr-light">
+      <div class="s-hdr-left">
+        <div class="s-eyebrow">
+          <span class="s-pill pill-teal-l"><span class="s-dot"></span>FASE 01 • ARQUITETURA DE SOLUÇÃO TECNOLÓGICA</span>
+          <span class="s-sep">•</span>
+          <span class="s-ctx">ORENAI • ENGENHARIA DE SOFTWARE 4º PERÍODO</span>
+        </div>
+        <h1 class="s-title">Arquitetura Multi-Agentes (MAS) &amp; <span class='text-teal-ink'>Mixture of Experts</span></h1>
+        <p class="s-sub">Orquestração semântica sob demanda, silos Docker herméticos por commodity e ciclo fechado de Active Learning</p>
+      </div>
+      <div class="s-hdr-right">
+        <div class="s-speaker">
+          <div class="s-avatar" style="background:linear-gradient(135deg,#0F766E,#115E59);">CF</div>
+          <div class="s-spk-info">
+            <strong>Cauã Felype</strong>
+            <span>01:35 – 02:30</span>
+          </div>
+        </div>
+        <div class="s-page"><b>03</b><span>/ 10</span></div>
+      </div>
+    </header>
+    
+
+      <!-- Top 4 Architectural Metrics -->
+      <div class="l-kpi-row4">
+        <div class="bzl-light">
+          <div class="bzl-light-core l-kpi-card">
+            <span class="lk-eyebrow">EFICIÊNCIA COMPUTACIONAL AWS</span>
+            <div class="lk-val text-teal-ink">&gt; 70% <small>economia</small></div>
+            <span class="lk-sub">Spin-up / Shutdown sob demanda por requisição</span>
+          </div>
+        </div>
+        <div class="bzl-light">
+          <div class="bzl-light-core l-kpi-card">
+            <span class="lk-eyebrow">REGRA DE OURO ARQUITETURAL</span>
+            <div class="lk-val text-cobalt-ink">100% <small>isolamento</small></div>
+            <span class="lk-sub">Pesos de Ouro jamais contaminam modelos de Cobre</span>
+          </div>
+        </div>
+        <div class="bzl-light">
+          <div class="bzl-light-core l-kpi-card">
+            <span class="lk-eyebrow">GATEWAY COGNITIVO</span>
+            <div class="lk-val text-copper-ink">Zero <small>inferência bruta</small></div>
+            <span class="lk-sub">Orquestrador apenas classifica intenção e roteia carga</span>
+          </div>
+        </div>
+        <div class="bzl-light">
+          <div class="bzl-light-core l-kpi-card">
+            <div class="lk-eyebrow">RETROALIMENTAÇÃO HITL</div>
+            <div class="lk-val text-violet-ink">Ciclo <small>Active Learning</small></div>
+            <span class="lk-sub">Falsos positivos recalibram apenas o especialista alvo</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Stage: Native Projector-Scale 7-Stage MAS/MoE Vector Architecture -->
+      <div class="bzl-light flex-1">
+        <div class="bzl-light-core mas-canvas">
+          <div class="canvas-topbar">
+            <div class="ct-left">
+              <span class="ct-badge">FIGURA 1 • ESPECIFICAÇÃO FORMAL</span>
+              <strong>Topologia Operacional Multi-Agentes, Silos Docker MoE &amp; Soberania Human-in-the-Loop</strong>
+            </div>
+            <div class="ct-legend">
+              <span><i class="lg-dot bg-cobalt-dot"></i>Ingestão &amp; Roteamento</span>
+              <span><i class="lg-dot bg-copper-dot"></i>Silos Docker MoE</span>
+              <span><i class="lg-dot bg-teal-dot"></i>Predição &amp; XAI</span>
+              <span><i class="lg-dot bg-violet-dot"></i>Decisão HITL &amp; Retreino</span>
+            </div>
+          </div>
+
+          <!-- Top Pipeline Row: Stages 01 -> 02 -> 03 (3 Docker Containers) -> 04 -->
+          <div class="mas-flow-top">
+            <!-- Stage 01 -->
+            <div class="mas-node node-cobalt">
+              <div class="mn-hdr">
+                <span class="mn-num">01</span>
+                <span class="mn-tag">CLIENT / FASTAPI</span>
+              </div>
+              <h3>Entrada Geoquímica</h3>
+              <ul>
+                <li>Upload de planilha <code>CSV / XLSX</code></li>
+                <li>Seleção de bacia &amp; commodity</li>
+                <li>Sanitização Pydantic + <code>WGS84</code></li>
+              </ul>
+            </div>
+
+            <div class="mas-arrow">
+              <svg viewBox="0 0 44 24"><path d="M2 12H38M38 12L30 5M38 12L30 19" stroke="#0F766E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+            </div>
+
+            <!-- Stage 02 -->
+            <div class="mas-node node-teal" id="orchestrator-node">
+              <div class="mn-hdr">
+                <span class="mn-num">02</span>
+                <span class="mn-tag">COGNITIVE GATEWAY</span>
+              </div>
+              <h3>Agente Orquestrador</h3>
+              <ul>
+                <li><em>Intent Classification</em> semântica</li>
+                <li>Aciona contêiner especialista</li>
+                <li>Desliga instâncias ociosas</li>
+              </ul>
+            </div>
+
+            <div class="mas-arrow">
+              <svg viewBox="0 0 44 24"><path d="M2 12H38M38 12L30 5M38 12L30 19" stroke="#C26D1F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+            </div>
+
+            <!-- Stage 03: MoE Docker Cluster -->
+            <div class="mas-moe-cluster">
+              <div class="moe-cluster-hdr">
+                <span class="mn-num bg-copper-solid">03</span>
+                <strong>Silos Subagentes Especialistas (Docker MoE)</strong>
+                <span class="golden-rule-pill">★ REGRA DE OURO: PESOS 100% ISOLADOS</span>
+              </div>
+              <div class="moe-silos-grid">
+                <div class="moe-silo silo-active">
+                  <div class="silo-top"><span class="chem-badge chem-cu">Cu</span><b>Subagente Cobre Pórfiro</b></div>
+                  <span>Imagem Docker dedicada • Razões <code>Cu-Mo-Fe</code></span>
+                </div>
+                <div class="moe-silo silo-gold">
+                  <div class="silo-top"><span class="chem-badge chem-au">Au</span><b>Subagente Ouro Orogênico</b></div>
+                  <span>Imagem Docker dedicada • Razões <code>Au-As-Sb</code></span>
+                </div>
+                <div class="moe-silo silo-muted">
+                  <div class="silo-top"><span class="chem-badge chem-li">Li</span><b>Subagente Pegmatito / Lítio</b></div>
+                  <span>Container Standby (0% RAM/CPU em repouso)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="mas-arrow">
+              <svg viewBox="0 0 44 24"><path d="M2 12H38M38 12L30 5M38 12L30 19" stroke="#0F766E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+            </div>
+
+            <!-- Stage 04 -->
+            <div class="mas-node node-copper">
+              <div class="mn-hdr">
+                <span class="mn-num">04</span>
+                <span class="mn-tag">ENSEMBLE ENGINE</span>
+              </div>
+              <h3>Motor MAPDA</h3>
+              <ul>
+                <li><strong>Tabular:</strong> XGBoost + Pathfinders</li>
+                <li><strong>Espacial:</strong> CNN U-Net (Sentinel-2)</li>
+                <li>Score contínuo <code>[0.0 → 1.0]</code></li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Connector Turn from Stage 04 down to Stage 05 -->
+          <div class="mas-turn-bar">
+            <div class="turn-feedback-note">
+              <span class="fb-loop-pill">↺ CICLO FECHADO DE ACTIVE LEARNING: Rejeições humanas calibram pesos sem contaminar outros minerais</span>
+            </div>
+            <div class="turn-down-ind">
+              <span>Vetor de Anomalias Priorizadas</span>
+              <svg width="20" height="22" viewBox="0 0 20 22"><path d="M10 2V18M10 18L4 12M10 18L16 12" stroke="#0F766E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+            </div>
+          </div>
+
+          <!-- Bottom Pipeline Row: Stage 07 <-- Stage 06 <-- Stage 05 -->
+          <div class="mas-flow-bot">
+            <!-- Stage 07: Active Learning -->
+            <div class="mas-node-wide node-violet">
+              <div class="mn-hdr">
+                <span class="mn-num">07</span>
+                <span class="mn-tag">INCREMENTAL RETRAINING</span>
+                <span class="route-back">▲ Retorna ao Subagente [03]</span>
+              </div>
+              <h3>Módulo Active Learning</h3>
+              <p>Captura falsos positivos vetados pelo geólogo + justificativa técnica e agenda ajuste fino incremental de hiperparâmetros apenas no contêiner da commodity ativa.</p>
+            </div>
+
+            <div class="mas-arrow-decision">
+              <span class="dec-pill dec-rej">✕ REJEITADO (Falso Positivo)</span>
+              <svg viewBox="0 0 70 22"><path d="M68 11H6M6 11L14 4M6 11L14 18" stroke="#BE3A26" stroke-width="2.5" stroke-dasharray="5 4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+            </div>
+
+            <!-- Stage 06: Interface HITL -->
+            <div class="mas-node-wide node-hitl-center">
+              <div class="mn-hdr">
+                <span class="mn-num">06</span>
+                <span class="mn-tag">SOBERANIA HUMANA (2D + 3D WEBGL)</span>
+                <span class="dec-pill dec-apr">✓ APROVADO → Laudo SHA-256</span>
+              </div>
+              <h3>Workspace Geológico Human-in-the-Loop</h3>
+              <p>Inspeção orbital em subsuperfície (<strong>Three.js</strong>), mapa de calor 2D e gráfico SHAP em tela. O geólogo detém autoridade exclusiva para aprovar perfuração ou vetar anomalias.</p>
+            </div>
+
+            <div class="mas-arrow-decision">
+              <span class="dec-pill dec-xai">Score + Pesos %</span>
+              <svg viewBox="0 0 70 22"><path d="M68 11H6M6 11L14 4M6 11L14 18" stroke="#0F766E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+            </div>
+
+            <!-- Stage 05: TreeSHAP -->
+            <div class="mas-node-wide node-teal">
+              <div class="mn-hdr">
+                <span class="mn-num">05</span>
+                <span class="mn-tag">AUDITORIA CIENTÍFICA XAI</span>
+              </div>
+              <h3>Decomposição Local TreeSHAP</h3>
+              <p>Calcula valores exatos de Shapley em <strong>85 ms/alvo</strong>, convertendo a predição em atribuição química transparente (ex: <code>Au+As: +42%</code>, <code>Cu/Zn: +18%</code>).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      
+    <footer class="s-footer ftr-light">
+      <div class="ftr-brand">
+        <span class="ftr-gem"></span>
+        <strong>OrenAI</strong>
+        <span class="ftr-div">•</span>
+        <span>Inteligência Preditiva de Prospectividade Mineral</span>
+        <span class="ftr-div">•</span>
+        <span class="ftr-uni">UniEvangélica — Campus Anápolis (2026)</span>
+      </div>
+      <div class="ftr-track"><div class="ftr-step is-done"><b>01</b><span>Contexto & Escopo</span></div><div class="ftr-step is-active"><b>02</b><span>Fase 01 • Arquitetura & PostGIS</span></div><div class="ftr-step "><b>03</b><span>Fase 02 • 4 PoCs & MVP Real</span></div><div class="ftr-step "><b>04</b><span>Síntese & Roadmap 5ºP</span></div></div>
+    </footer>
+    
+    </section>
+    
+
+    <section class="slide theme-light" id="slide-04">
+      
+    <header class="s-header hdr-light">
+      <div class="s-hdr-left">
+        <div class="s-eyebrow">
+          <span class="s-pill pill-cobalt-l"><span class="s-dot"></span>FASE 01 • MODELAGEM LÓGICA & PERSISTÊNCIA GEOESPACIAL</span>
+          <span class="s-sep">•</span>
+          <span class="s-ctx">ORENAI • ENGENHARIA DE SOFTWARE 4º PERÍODO</span>
+        </div>
+        <h1 class="s-title">Esquema Relacional em <span class='text-cobalt-ink'>3FN</span> &amp; Extensão <span class='text-teal-ink'>PostGIS 3D</span></h1>
+        <p class="s-sub">PostgreSQL 16 com integridade CASCADE, geometria volumétrica PointZ (R-Tree GIST) e laudos flexíveis em JSONB</p>
+      </div>
+      <div class="s-hdr-right">
+        <div class="s-speaker">
+          <div class="s-avatar" style="background:linear-gradient(135deg,#1D4ED8,#1E3A8A);">RP</div>
+          <div class="s-spk-info">
+            <strong>Roger Prado</strong>
+            <span>02:30 – 03:30</span>
+          </div>
+        </div>
+        <div class="s-page"><b>04</b><span>/ 10</span></div>
+      </div>
+    </header>
+    
+
+      <div class="s4-layout">
+        <!-- Left 68%: Native Projector-Scale Relational ER Diagram (8 Tables, Crisp Fields) -->
+        <div class="bzl-light s4-der-shell">
+          <div class="bzl-light-core s4-der-core">
+            <div class="canvas-topbar">
+              <div class="ct-left">
+                <span class="ct-badge">FIGURA 2 • DER LÓGICO (POSTGRESQL 16 + POSTGIS 3.4)</span>
+                <strong>7 Entidades Core (3FN) + 1 Extensão Volumétrica 3D</strong>
+              </div>
+              <div class="ct-legend">
+                <span class="key-badge kb-pk">PK</span><small>Primária</small>
+                <span class="key-badge kb-fk">FK</span><small>Estrangeira (CASCADE)</small>
+                <span class="key-badge kb-js">JSONB</span><small>Schema Flexível</small>
+                <span class="key-badge kb-sp">GIST</span><small>Índice 3D R-Tree</small>
+              </div>
+            </div>
+
+            <!-- Row 1 of ER Tables: USUARIO -> PROJETO -> AMOSTRA -> ANALISE_HITL -->
+            <div class="er-row">
+              <div class="er-table er-cobalt">
+                <div class="er-th"><span>USUARIO</span><small>Auth &amp; RBAC</small></div>
+                <div class="er-tr"><span class="key-badge kb-pk">PK</span><b>id_usuario</b><i>UUID</i></div>
+                <div class="er-tr"><span class="key-badge kb-uq">UQ</span><b>email</b><i>VARCHAR(150)</i></div>
+                <div class="er-tr"><span class="key-dot"></span><b>nome</b><i>VARCHAR(120)</i></div>
+                <div class="er-tr"><span class="key-dot"></span><b>senha_hash</b><i>Argon2id</i></div>
+                <div class="er-tr"><span class="key-dot"></span><b>perfil</b><i>ENUM(GEO,GEST)</i></div>
+              </div>
+
+              <div class="er-rel"><span>1 : N</span><div class="er-line"></div></div>
+
+              <div class="er-table er-cobalt">
+                <div class="er-th"><span>PROJETO</span><small>Campanha</small></div>
+                <div class="er-tr"><span class="key-badge kb-pk">PK</span><b>id_projeto</b><i>UUID</i></div>
+                <div class="er-tr"><span class="key-badge kb-fk">FK</span><b>usuario_id</b><i>CASCADE</i></div>
+                <div class="er-tr"><span class="key-dot"></span><b>nome_projeto</b><i>VARCHAR(150)</i></div>
+                <div class="er-tr"><span class="key-dot"></span><b>bacia_alvo</b><i>VARCHAR(120)</i></div>
+                <div class="er-tr"><span class="key-dot"></span><b>commodity</b><i>ENUM(CU,AU,LI)</i></div>
+              </div>
+
+              <div class="er-rel"><span>1 : N</span><div class="er-line"></div></div>
+
+              <div class="er-table er-copper">
+                <div class="er-th"><span>AMOSTRA</span><small>Ensaio Químico</small></div>
+                <div class="er-tr"><span class="key-badge kb-pk">PK</span><b>id_amostra</b><i>UUID</i></div>
+                <div class="er-tr"><span class="key-badge kb-fk">FK</span><b>projeto_id</b><i>CASCADE</i></div>
+                <div class="er-tr"><span class="key-dot"></span><b>lat_wgs84, lon</b><i>FLOAT8 (4326)</i></div>
+                <div class="er-tr"><span class="key-badge kb-js">JS</span><b>teores_ppm</b><i>JSONB (30-60 el)</i></div>
+                <div class="er-tr"><span class="key-dot"></span><b>is_censored</b><i>BOOL (&lt;LD)</i></div>
+              </div>
+
+              <div class="er-rel"><span>1 : N</span><div class="er-line"></div></div>
+
+              <div class="er-table er-crimson">
+                <div class="er-th"><span>ANALISE_HITL</span><small>MAPDA + XAI</small></div>
+                <div class="er-tr"><span class="key-badge kb-pk">PK</span><b>id_analise</b><i>UUID</i></div>
+                <div class="er-tr"><span class="key-badge kb-fk">FK</span><b>amostra_id</b><i>CASCADE</i></div>
+                <div class="er-tr"><span class="key-badge kb-fk">FK</span><b>metodologia_id</b><i>INT (MoE)</i></div>
+                <div class="er-tr"><span class="key-badge kb-js">JS</span><b>fatores_shap</b><i>JSONB (Pesos %)</i></div>
+                <div class="er-tr"><span class="key-dot"></span><b>status_hitl</b><i>APROV / REJ</i></div>
+              </div>
+            </div>
+
+            <!-- Vertical Relationship Connectors Bridge -->
+            <div class="er-vbridge">
+              <div class="evb-item"><span>▼ 1:N (Trilha RN-003)</span></div>
+              <div class="evb-item"><span>▼ 1:N (Laudo RN-002)</span></div>
+              <div class="evb-item"><span>▲ 1:N (Registro MoE)</span></div>
+              <div class="evb-item evb-spatial"><span>▼ 1:1 Volumétrico PostGIS 3D</span></div>
+            </div>
+
+            <!-- Row 2 of ER Tables: LOG_AUDITORIA | RELATORIO | METODOLOGIA_IA | ALVO_MINERAL_3D -->
+            <div class="er-row">
+              <div class="er-table er-slate">
+                <div class="er-th"><span>LOG_AUDITORIA</span><small>RN-003 Sec</small></div>
+                <div class="er-tr"><span class="key-badge kb-pk">PK</span><b>id_log</b><i>BIGSERIAL</i></div>
+                <div class="er-tr"><span class="key-badge kb-fk">FK</span><b>usuario_id</b><i>UUID</i></div>
+                <div class="er-tr"><span class="key-dot"></span><b>acao_executada</b><i>VARCHAR(100)</i></div>
+                <div class="er-tr"><span class="key-badge kb-js">JS</span><b>detalhes_seg</b><i>JSONB</i></div>
+                <div class="er-tr"><span class="key-dot"></span><b>criado_em</b><i>TIMESTAMPTZ</i></div>
+              </div>
+
+              <div class="er-spacer"></div>
+
+              <div class="er-table er-slate">
+                <div class="er-th"><span>RELATORIO</span><small>RN-002 Imutável</small></div>
+                <div class="er-tr"><span class="key-badge kb-pk">PK</span><b>id_relatorio</b><i>UUID</i></div>
+                <div class="er-tr"><span class="key-badge kb-fk">FK</span><b>projeto_id</b><i>CASCADE</i></div>
+                <div class="er-tr"><span class="key-badge kb-uq">UQ</span><b>hash_sha256</b><i>CHAR(64)</i></div>
+                <div class="er-tr"><span class="key-dot"></span><b>resumo_exec</b><i>TEXT</i></div>
+                <div class="er-tr"><span class="key-dot"></span><b>arquivo_pdf_url</b><i>TEXT (URL)</i></div>
+              </div>
+
+              <div class="er-spacer"></div>
+
+              <div class="er-table er-violet">
+                <div class="er-th"><span>METODOLOGIA_IA</span><small>MoE Silo</small></div>
+                <div class="er-tr"><span class="key-badge kb-pk">PK</span><b>id_metodologia</b><i>SERIAL</i></div>
+                <div class="er-tr"><span class="key-dot"></span><b>versao_agente</b><i>VARCHAR(60)</i></div>
+                <div class="er-tr"><span class="key-badge kb-js">JS</span><b>hiperparametros</b><i>JSONB</i></div>
+                <div class="er-tr"><span class="key-dot"></span><b>random_seed</b><i>INT (Reprod.)</i></div>
+                <div class="er-tr"><span class="key-dot"></span><b>roc_auc_val</b><i>NUMERIC(4,3)</i></div>
+              </div>
+
+              <div class="er-spacer"></div>
+
+              <div class="er-table er-teal-featured">
+                <div class="er-th"><span>ALVO_MINERAL_3D</span><small>PostGIS 3.4</small></div>
+                <div class="er-tr"><span class="key-badge kb-pk">PK</span><b>id_alvo</b><i>UUID</i></div>
+                <div class="er-tr"><span class="key-badge kb-fk">FK</span><b>analise_id</b><i>UNIQUE CASCADE</i></div>
+                <div class="er-tr"><span class="key-badge kb-sp">3D</span><b>geom_3d</b><i>PointZ(4326)</i></div>
+                <div class="er-tr"><span class="key-dot"></span><b>cota_prof_z</b><i>FLOAT (-Z m)</i></div>
+                <div class="er-tr"><span class="key-dot"></span><b>vol_elipsoide</b><i>FLOAT (m³)</i></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 32%: 3 High-Impact Architectural Cards + SQL Snippet -->
+        <div class="s4-side">
+          <div class="bzl-light flex-1">
+            <div class="bzl-light-core s4-card">
+              <div class="sc-top">
+                <span class="sc-pill pill-teal-soft">EXTENSÃO VOLUMÉTRICA 3D</span>
+                <span class="sc-code">R-Tree GIST</span>
+              </div>
+              <h3>Consultas de Subsuperfície <code>PointZ</code></h3>
+              <p>Indexa latitude, longitude e cota negativa <code>-Z</code> diretamente no motor espacial para alimentar o visualizador Three.js sem varredura sequencial.</p>
+              <div class="sql-mini">
+                <code>CREATE INDEX idx_alvo_3d ON alvo_mineral_3d USING GIST (geom_3d);</code>
+              </div>
+            </div>
+          </div>
+
+          <div class="bzl-light flex-1">
+            <div class="bzl-light-core s4-card">
+              <div class="sc-top">
+                <span class="sc-pill pill-copper-soft">ARQUITETURA HÍBRIDA</span>
+                <span class="sc-code">3FN + JSONB</span>
+              </div>
+              <h3>Laudos Químicos sem Migração</h3>
+              <p>Cada laboratório entrega baterias distintas (ICP-MS com 30 a 60 elementos). O tipo binário indexável <code>JSONB</code> absorve todos os teores mantendo 3FN estrita no core.</p>
+            </div>
+          </div>
+
+          <div class="bzl-light flex-1">
+            <div class="bzl-light-core s4-card">
+              <div class="sc-top">
+                <span class="sc-pill pill-cobalt-soft">DATA BOOTSTRAP PÚBLICO</span>
+                <span class="sc-code">Cold-Start Zero</span>
+              </div>
+              <h3>Bases Governamentais Abertas</h3>
+              <p>Calibração inicial dos subagentes abastecida pelos catálogos oficiais da <strong>ANM (SIGMINE)</strong>, <strong>CPRM/SGB (GeoSGB)</strong> e <strong>USGS</strong>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      
+    <footer class="s-footer ftr-light">
+      <div class="ftr-brand">
+        <span class="ftr-gem"></span>
+        <strong>OrenAI</strong>
+        <span class="ftr-div">•</span>
+        <span>Inteligência Preditiva de Prospectividade Mineral</span>
+        <span class="ftr-div">•</span>
+        <span class="ftr-uni">UniEvangélica — Campus Anápolis (2026)</span>
+      </div>
+      <div class="ftr-track"><div class="ftr-step is-done"><b>01</b><span>Contexto & Escopo</span></div><div class="ftr-step is-active"><b>02</b><span>Fase 01 • Arquitetura & PostGIS</span></div><div class="ftr-step "><b>03</b><span>Fase 02 • 4 PoCs & MVP Real</span></div><div class="ftr-step "><b>04</b><span>Síntese & Roadmap 5ºP</span></div></div>
+    </footer>
+    
+    </section>
+    
+
+    <section class="slide theme-light" id="slide-05">
+      
+    <header class="s-header hdr-light">
+      <div class="s-hdr-left">
+        <div class="s-eyebrow">
+          <span class="s-pill pill-teal-l"><span class="s-dot"></span>FASE 02 • EXPERIMENTAÇÃO PRÁTICA — POC 01</span>
+          <span class="s-sep">•</span>
+          <span class="s-ctx">ORENAI • ENGENHARIA DE SOFTWARE 4º PERÍODO</span>
+        </div>
+        <h1 class="s-title">PoC 01 — Ingestão Tabular &amp; Sanitização de <span class='text-copper-ink'>Teores Censurados (&lt;LD)</span></h1>
+        <p class="s-sub">Validação empírica com 1.000 amostras reais de solo (USGS DS-801), regra determinística LD/2 e Pydantic v2</p>
+      </div>
+      <div class="s-hdr-right">
+        <div class="s-speaker">
+          <div class="s-avatar" style="background:linear-gradient(135deg,#1D4ED8,#1E3A8A);">RP</div>
+          <div class="s-spk-info">
+            <strong>Roger Prado</strong>
+            <span>03:30 – 04:45</span>
+          </div>
+        </div>
+        <div class="s-page"><b>05</b><span>/ 10</span></div>
+      </div>
+    </header>
+    
+
+      <div class="l-kpi-row4">
+        <div class="bzl-light">
+          <div class="bzl-light-core l-kpi-card">
+            <span class="lk-eyebrow">THROUGHPUT MENSURADO</span>
+            <div class="lk-val text-teal-ink">8.470 <small>linhas/s</small></div>
+            <span class="lk-sub">Parsing + validação tipada + serialização JSONB</span>
+          </div>
+        </div>
+        <div class="bzl-light">
+          <div class="bzl-light-core l-kpi-card">
+            <span class="lk-eyebrow">TEMPO DE EXECUÇÃO (N = 1.000)</span>
+            <div class="lk-val text-cobalt-ink">118 <small>ms</small></div>
+            <span class="lk-sub">Dataset real governamental USGS Data Series 801</span>
+          </div>
+        </div>
+        <div class="bzl-light">
+          <div class="bzl-light-core l-kpi-card">
+            <span class="lk-eyebrow">DADOS CENSURADOS CONVERTIDOS</span>
+            <div class="lk-val text-copper-ink">142 <small>amostras &lt;LD</small></div>
+            <span class="lk-sub">Imputação determinística LD/2 + flag de auditoria</span>
+          </div>
+        </div>
+        <div class="bzl-light">
+          <div class="bzl-light-core l-kpi-card">
+            <span class="lk-eyebrow">INTEGRIDADE CARTOGRÁFICA</span>
+            <div class="lk-val text-teal-ink">100% <small>WGS84</small></div>
+            <span class="lk-sub">Bounding box geográfico EPSG:4326 verificado</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="s5-body">
+        <!-- Left 52%: Tight Dark Code Terminal + Visual Before/After Transformation -->
+        <div class="s5-left">
+          <div class="bzl-light">
+            <div class="code-window">
+              <div class="cw-bar">
+                <div class="cw-dots"><i></i><i></i><i></i></div>
+                <span class="cw-title">poc01_geochem_sanitizer.py — Pydantic v2 + Regra Estatística LD/2</span>
+                <span class="cw-tag">Python 3.11</span>
+              </div>
+              <pre class="cw-pre"><code><span class="ck">class</span> <span class="cn">GeochemSample</span>(BaseModel):
+    sample_id: <span class="ct">str</span>
+    lat: <span class="ct">float</span> = Field(ge=<span class="cv">-90.0</span>, le=<span class="cv">90.0</span>)    <span class="cc"># Envelope WGS84</span>
+    lon: <span class="ct">float</span> = Field(ge=<span class="cv">-180.0</span>, le=<span class="cv">180.0</span>)  <span class="cc"># EPSG:4326</span>
+    au_ppm: <span class="ct">float</span>
+    is_censored: <span class="ct">bool</span> = <span class="cv">False</span>
+
+    <span class="cd">@model_validator</span>(mode=<span class="cs">"before"</span>)
+    <span class="ck">def</span> <span class="cf">convert_detection_limit</span>(cls, raw: <span class="ct">dict</span>) -&gt; <span class="ct">dict</span>:
+        val = <span class="ct">str</span>(raw.get(<span class="cs">"au_ppm"</span>, <span class="cs">""</span>)).strip()
+        <span class="ck">if</span> val.startswith(<span class="cs">"&lt;"</span>):  <span class="cc"># Ex: "&lt;0.01" ppm abaixo do LD</span>
+            raw[<span class="cs">"au_ppm"</span>] = <span class="ct">float</span>(val[<span class="cv">1</span>:].replace(<span class="cs">","</span>, <span class="cs">"."</span>)) / <span class="cv">2.0</span>
+            raw[<span class="cs">"is_censored"</span>] = <span class="cv">True</span>
+        <span class="ck">return</span> raw</code></pre>
+            </div>
+          </div>
+
+          <!-- Visual Transformation Pipeline Strip (Fills bottom cleanly!) -->
+          <div class="bzl-light flex-1">
+            <div class="bzl-light-core s5-transform-card">
+              <span class="sc-eyebrow">TRANSFORMAÇÃO DETERMINÍSTICA DE DADOS REAIS DE LABORATÓRIO</span>
+              <div class="tf-pipeline">
+                <div class="tf-box tf-raw">
+                  <span class="tf-lbl">LAUDO BRUTO CSV (LATIN-1)</span>
+                  <code>au_ppm = "&lt;0,01"</code>
+                  <span class="tf-err">✕ ValueError em ML numérico</span>
+                </div>
+                <div class="tf-mid">
+                  <span class="tf-badge">chardet + LD/2</span>
+                  <svg width="48" height="20" viewBox="0 0 48 20"><path d="M2 10H42M42 10L34 3M42 10L34 17" stroke="#0F766E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+                </div>
+                <div class="tf-box tf-clean">
+                  <span class="tf-lbl">REGISTRO SANITIZADO (JSONB)</span>
+                  <code>{"au_ppm": 0.005, "is_censored": true}</code>
+                  <span class="tf-ok">✓ Pronto para MAPDA &amp; Auditoria</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 48%: Real MVP Upload/Pipeline Status + Empirical Discovery & Engineering Decision -->
+        <div class="s5-right">
+          <div class="bzl-light s5-mvp-shell">
+            <div class="bzl-light-core s5-mvp-card">
+              <div class="mvp-card-hdr">
+                <span class="sc-pill pill-teal-soft">● INTEGRAÇÃO NO MVP REAL ORENAI</span>
+                <span class="sc-code">Módulo de Ingestão Validado</span>
+              </div>
+              <div class="s5-mvp-split">
+                <div class="s5-mvp-shot">
+                  <img src="../assets/slides/mvp_ingestion_zoom.png" alt="Painel Real MVP OrenAI Ingestão CSV" />
+                </div>
+                <div class="s5-mvp-notes">
+                  <strong>Fluxo de Upload no Protótipo</strong>
+                  <p>O módulo <em>CSV geoquímico pronto</em> valida cabeçalhos, calcula o índice de integridade (<code>96%</code>) e libera o pipeline <strong>Ingestão → MAPDA → Relatório</strong>.</p>
+                  <div class="mini-tags">
+                    <span>CSV / JSON</span>
+                    <span>11 Variáveis</span>
+                    <span>WGS84</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="s5-bottom-2col">
+            <div class="bzl-light">
+              <div class="bzl-light-core s5-decision-card border-l-copper">
+                <span class="sc-pill pill-copper-soft">LIMITAÇÃO DESCOBERTA</span>
+                <h3>Quebra de UTF-8 em Laudos Legados</h3>
+                <p>Planilhas históricas de laboratórios brasileiros usam codificação <code>Latin-1 / ISO-8859-1</code>, gerando falha em cabeçalhos acentuados.</p>
+              </div>
+            </div>
+            <div class="bzl-light">
+              <div class="bzl-light-core s5-decision-card border-l-teal">
+                <span class="sc-pill pill-teal-soft">DECISÃO ARQUITETURAL</span>
+                <h3>Inspeção <code>chardet</code> + Coluna <code>JSONB</code></h3>
+                <p>Detecção automática de encoding binário na entrada da API FastAPI e gravação flexível sem migração estrutural.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      
+    <footer class="s-footer ftr-light">
+      <div class="ftr-brand">
+        <span class="ftr-gem"></span>
+        <strong>OrenAI</strong>
+        <span class="ftr-div">•</span>
+        <span>Inteligência Preditiva de Prospectividade Mineral</span>
+        <span class="ftr-div">•</span>
+        <span class="ftr-uni">UniEvangélica — Campus Anápolis (2026)</span>
+      </div>
+      <div class="ftr-track"><div class="ftr-step is-done"><b>01</b><span>Contexto & Escopo</span></div><div class="ftr-step is-done"><b>02</b><span>Fase 01 • Arquitetura & PostGIS</span></div><div class="ftr-step is-active"><b>03</b><span>Fase 02 • 4 PoCs & MVP Real</span></div><div class="ftr-step "><b>04</b><span>Síntese & Roadmap 5ºP</span></div></div>
+    </footer>
+    
+    </section>
+    
+
+    <section class="slide theme-light" id="slide-06">
+      
+    <header class="s-header hdr-light">
+      <div class="s-hdr-left">
+        <div class="s-eyebrow">
+          <span class="s-pill pill-copper-l"><span class="s-dot"></span>FASE 02 • EXPERIMENTAÇÃO PRÁTICA — POC 02</span>
+          <span class="s-sep">•</span>
+          <span class="s-ctx">ORENAI • ENGENHARIA DE SOFTWARE 4º PERÍODO</span>
+        </div>
+        <h1 class="s-title">PoC 02 — Detecção de Anomalias Multivariadas (<span class='text-teal-ink'>Motor MAPDA</span>)</h1>
+        <p class="s-sub">Isolamento de halos minerais com Isolation Forest + RobustScaler sobre elementos pathfinders (ROC-AUC 0,91)</p>
+      </div>
+      <div class="s-hdr-right">
+        <div class="s-speaker">
+          <div class="s-avatar" style="background:linear-gradient(135deg,#D97706,#92400E);">GR</div>
+          <div class="s-spk-info">
+            <strong>Gabryel Rodrigues</strong>
+            <span>04:45 – 06:05</span>
+          </div>
+        </div>
+        <div class="s-page"><b>06</b><span>/ 10</span></div>
+      </div>
+    </header>
+    
+
+      <div class="s6-grid">
+        <!-- Left 55%: Real MVP Prospectivity Dashboard + Scientific ROC & Bimodal Halo SVG Charts -->
+        <div class="s6-left">
+          <!-- Real MVP Dashboard Frame -->
+          <div class="bzl-light s6-mvp-top">
+            <div class="bzl-light-core s6-mvp-core">
+              <div class="canvas-topbar compact-bar">
+                <div class="ct-left">
+                  <span class="ct-badge badge-teal-solid">MVP FUNCIONAL • MAPDA PREVIEW</span>
+                  <strong>Ranking Espacial de Prospectividade, Faixa de Confiança (68%–91%) &amp; Drivers Químicos</strong>
+                </div>
+                <span class="sc-code">geoquimica_demo.csv</span>
+              </div>
+              <div class="s6-mvp-imgwrap">
+                <img src="../assets/slides/mvp_dashboard.png" alt="OrenAI MAPDA Geological Analysis Dashboard" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Two Rich Scientific Charts (Zero Dead Space!) -->
+          <div class="s6-charts-row">
+            <div class="bzl-light">
+              <div class="bzl-light-core s6-chart-card">
+                <div class="ch-hdr">
+                  <strong>Curva ROC Empírica (PoC 02)</strong>
+                  <span class="ch-pill pill-teal-soft">AUC = 0,91 (Meta &gt; 0,85)</span>
+                </div>
+                <svg viewBox="0 0 360 175" class="s6-svg">
+                  <defs>
+                    <linearGradient id="rocAreaL" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#0F766E" stop-opacity="0.28"/>
+                      <stop offset="100%" stop-color="#0F766E" stop-opacity="0.02"/>
+                    </linearGradient>
+                  </defs>
+                  <!-- Grid -->
+                  <rect x="44" y="14" width="296" height="132" rx="6" fill="#F8F7F3" stroke="#DFDBD0"/>
+                  <line x1="44" y1="58" x2="340" y2="58" stroke="#E6E2D8" stroke-dasharray="3 3"/>
+                  <line x1="44" y1="102" x2="340" y2="102" stroke="#E6E2D8" stroke-dasharray="3 3"/>
+                  <line x1="142" y1="14" x2="142" y2="146" stroke="#E6E2D8" stroke-dasharray="3 3"/>
+                  <line x1="241" y1="14" x2="241" y2="146" stroke="#E6E2D8" stroke-dasharray="3 3"/>
+                  <!-- Random Baseline -->
+                  <line x1="44" y1="146" x2="340" y2="14" stroke="#9CA3AF" stroke-width="1.5" stroke-dasharray="5 4"/>
+                  <!-- ROC Area & Curve -->
+                  <path d="M 44 146 C 54 64, 96 27, 340 14 L 340 146 Z" fill="url(#rocAreaL)"/>
+                  <path d="M 44 146 C 54 64, 96 27, 340 14" fill="none" stroke="#0F766E" stroke-width="3.5" stroke-linecap="round"/>
+                  <circle cx="96" cy="39" r="5" fill="#0F766E" stroke="#FFFFFF" stroke-width="2"/>
+                  <rect x="108" y="26" width="128" height="24" rx="6" fill="#0F766E"/>
+                  <text x="172" y="42" fill="#FFFFFF" font-size="11.5" font-weight="700" text-anchor="middle" font-family="JetBrains Mono">ROC-AUC = 0,91</text>
+                  <!-- Axes Labels -->
+                  <text x="38" y="22" fill="#686D6B" font-size="10" text-anchor="end" font-family="JetBrains Mono">1.0</text>
+                  <text x="38" y="84" fill="#686D6B" font-size="10" text-anchor="end" font-family="JetBrains Mono">0.5</text>
+                  <text x="38" y="146" fill="#686D6B" font-size="10" text-anchor="end" font-family="JetBrains Mono">0.0</text>
+                  <text x="192" y="166" fill="#45494A" font-size="11" font-weight="600" text-anchor="middle">Taxa de Falsos Positivos (FPR) → Sensibilidade TPR</text>
+                </svg>
+              </div>
+            </div>
+
+            <div class="bzl-light">
+              <div class="bzl-light-core s6-chart-card">
+                <div class="ch-hdr">
+                  <strong>Isolamento do Halo Anômalo</strong>
+                  <span class="ch-pill pill-copper-soft">Top 3% (Score &gt; 0,82)</span>
+                </div>
+                <svg viewBox="0 0 360 175" class="s6-svg">
+                  <defs>
+                    <linearGradient id="bgDist" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.26"/>
+                      <stop offset="100%" stop-color="#2563EB" stop-opacity="0.03"/>
+                    </linearGradient>
+                    <linearGradient id="haloDist" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#D97706" stop-opacity="0.45"/>
+                      <stop offset="100%" stop-color="#D97706" stop-opacity="0.05"/>
+                    </linearGradient>
+                  </defs>
+                  <rect x="24" y="14" width="316" height="132" rx="6" fill="#F8F7F3" stroke="#DFDBD0"/>
+                  <!-- Background Bell -->
+                  <path d="M 32 146 C 68 146, 92 42, 128 42 C 164 42, 188 146, 232 146 Z" fill="url(#bgDist)"/>
+                  <path d="M 32 146 C 68 146, 92 42, 128 42 C 164 42, 188 146, 232 146" fill="none" stroke="#2563EB" stroke-width="2.8"/>
+                  <!-- Anomaly Halo Bell -->
+                  <path d="M 232 146 C 254 146, 268 74, 286 74 C 304 74, 318 146, 334 146 Z" fill="url(#haloDist)"/>
+                  <path d="M 232 146 C 254 146, 268 74, 286 74 C 304 74, 318 146, 334 146" fill="none" stroke="#D97706" stroke-width="3"/>
+                  <!-- Threshold Cut -->
+                  <line x1="230" y1="18" x2="230" y2="146" stroke="#BE3A26" stroke-width="2" stroke-dasharray="5 3"/>
+                  <rect x="172" y="20" width="116" height="21" rx="5" fill="#FCE8E5" stroke="#F2B6AE"/>
+                  <text x="230" y="34" fill="#991B1B" font-size="10.5" font-weight="700" text-anchor="middle" font-family="JetBrains Mono">Corte Top 3%</text>
+                  <text x="128" y="134" fill="#1E40AF" font-size="10.5" font-weight="700" text-anchor="middle">Background (97%)</text>
+                  <text x="286" y="65" fill="#92400E" font-size="10.5" font-weight="700" text-anchor="middle">Halo Mineral</text>
+                  <text x="182" y="166" fill="#45494A" font-size="11" font-weight="600" text-anchor="middle">Score Contínuo MAPDA (0.0 → 1.0) • Batch 312 ms</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 45%: KPI Tiles + 3 Punchy Engineering Cards -->
+        <div class="s6-right">
+          <div class="s6-mini-kpis">
+            <div class="bzl-light">
+              <div class="bzl-light-core mini-k">
+                <span>PODER DISCRIMINANTE</span>
+                <strong class="text-teal-ink">0,91 <small>ROC-AUC</small></strong>
+              </div>
+            </div>
+            <div class="bzl-light">
+              <div class="bzl-light-core mini-k">
+                <span>LATÊNCIA (1.000 AMOSTRAS)</span>
+                <strong class="text-copper-ink">312 <small>ms (Meta &lt;500)</small></strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="bzl-light flex-1">
+            <div class="bzl-light-core s4-card">
+              <div class="sc-top">
+                <span class="sc-pill pill-teal-soft">ENGENHARIA DE ATRIBUTOS</span>
+                <span class="sc-code">RobustScaler + iForest</span>
+              </div>
+              <h3>Razões de Elementos Farejadores (Pathfinders)</h3>
+              <p>Normalização por mediana e intervalo interquartil (IQR) imune a valores extremos, seguida de <code>IsolationForest(n_estimators=150, contamination=0.03)</code>.</p>
+              <div class="chem-strip">
+                <span class="cpill cpill-au"><b>Ouro:</b> Au • As • Sb (Arsênio / Antimônio)</span>
+                <span class="cpill cpill-cu"><b>Cobre:</b> Cu • Mo • Fe (Molibdênio / Ferro)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bzl-light flex-1">
+            <div class="bzl-light-core s4-card border-l-crimson">
+              <div class="sc-top">
+                <span class="sc-pill pill-crimson-soft">APRENDIZADO CRÍTICO DA POC 02</span>
+                <span class="sc-code">Limitação Tabular</span>
+              </div>
+              <h3>Descoberta dos Falsos Positivos Litológicos</h3>
+              <p>Rochas ígneas máficas naturalmente ricas em Ferro (<code>Fe</code>) e Manganês disparam scores anômalos elevados em análise química isolada, mesmo sem mineralização econômica.</p>
+            </div>
+          </div>
+
+          <div class="bzl-light flex-1">
+            <div class="bzl-light-core s4-card border-l-teal">
+              <div class="sc-top">
+                <span class="sc-pill pill-teal-soft">DECISÃO ARQUITETURAL CONSOLIDADA</span>
+                <span class="sc-code">Stacking Ensemble</span>
+              </div>
+              <h3>Fusão Tabular + Visão Espacial CNN (U-Net)</h3>
+              <p>O motor definitivo combina o score geoquímico tabular com <strong>Redes Convolucionais U-Net</strong> sobre imagens Sentinel-2 (cruzando lineamentos de falhas) antes da revisão HITL.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      
+    <footer class="s-footer ftr-light">
+      <div class="ftr-brand">
+        <span class="ftr-gem"></span>
+        <strong>OrenAI</strong>
+        <span class="ftr-div">•</span>
+        <span>Inteligência Preditiva de Prospectividade Mineral</span>
+        <span class="ftr-div">•</span>
+        <span class="ftr-uni">UniEvangélica — Campus Anápolis (2026)</span>
+      </div>
+      <div class="ftr-track"><div class="ftr-step is-done"><b>01</b><span>Contexto & Escopo</span></div><div class="ftr-step is-done"><b>02</b><span>Fase 01 • Arquitetura & PostGIS</span></div><div class="ftr-step is-active"><b>03</b><span>Fase 02 • 4 PoCs & MVP Real</span></div><div class="ftr-step "><b>04</b><span>Síntese & Roadmap 5ºP</span></div></div>
+    </footer>
+    
+    </section>
+    
+
+    <section class="slide theme-light" id="slide-07">
+      
+    <header class="s-header hdr-light">
+      <div class="s-hdr-left">
+        <div class="s-eyebrow">
+          <span class="s-pill pill-teal-l"><span class="s-dot"></span>FASE 02 • EXPERIMENTAÇÃO PRÁTICA — POC 03</span>
+          <span class="s-sep">•</span>
+          <span class="s-ctx">ORENAI • ENGENHARIA DE SOFTWARE 4º PERÍODO</span>
+        </div>
+        <h1 class="s-title">PoC 03 — Explicabilidade Científica (XAI): <span class='text-teal-ink'>TreeSHAP vs. KernelSHAP</span></h1>
+        <p class="s-sub">Eliminação da caixa-preta via Teoria dos Jogos (Shapley): aceleração empírica de 28× com 60% menos memória RAM</p>
+      </div>
+      <div class="s-hdr-right">
+        <div class="s-speaker">
+          <div class="s-avatar" style="background:linear-gradient(135deg,#D97706,#92400E);">GR</div>
+          <div class="s-spk-info">
+            <strong>Gabryel Rodrigues</strong>
+            <span>06:05 – 07:30</span>
+          </div>
+        </div>
+        <div class="s-page"><b>07</b><span>/ 10</span></div>
+      </div>
+    </header>
+    
+
+      <div class="s7-grid">
+        <!-- Left 49%: True Cumulative SHAP Waterfall Chart (Matching Real MVP Target AM-024!) -->
+        <div class="bzl-light s7-left-shell">
+          <div class="bzl-light-core s7-waterfall-card">
+            <div class="canvas-topbar compact-bar">
+              <div class="ct-left">
+                <span class="ct-badge badge-teal-solid">AUDITORIA LOCAL SHAP</span>
+                <strong>Decomposição Cumulativa — Alvo AM-024 (Crixás Norte)</strong>
+              </div>
+              <span class="sc-code">TreeSHAP • 85 ms</span>
+            </div>
+
+            <p class="wf-desc">
+              Em vez de apontar uma coordenada cega, o módulo XAI parte do <em>background regional</em> (<code>E[f(X)] = 0,22</code>) e quantifica a contribuição exata de cada variável até o score final de <strong>91% (<code>0,91</code>)</strong>:
+            </p>
+
+            <!-- Bespoke Scientific SHAP Waterfall SVG -->
+            <div class="wf-svg-wrap">
+              <svg viewBox="0 0 760 368" class="wf-svg">
+                <!-- Background Plot Frame (shifted right to x=208 so left labels never clip) -->
+                <rect x="208" y="16" width="534" height="292" rx="10" fill="#F8F7F3" stroke="#DFDBD0"/>
+                <!-- Vertical Gridlines -->
+                <line x1="252" y1="16" x2="252" y2="308" stroke="#64748B" stroke-width="1.8"/>
+                <line x1="364" y1="16" x2="364" y2="308" stroke="#E5E0D5" stroke-dasharray="4 4"/>
+                <line x1="476" y1="16" x2="476" y2="308" stroke="#E5E0D5" stroke-dasharray="4 4"/>
+                <line x1="588" y1="16" x2="588" y2="308" stroke="#E5E0D5" stroke-dasharray="4 4"/>
+                <line x1="654" y1="16" x2="654" y2="308" stroke="#0F766E" stroke-width="1.8" stroke-dasharray="4 3"/>
+
+                <!-- Row 1: Au + As (+0.34) : 0.22 -> 0.56 (x: 252 -> 450, width=198) -->
+                <text x="196" y="62" fill="#14171A" font-size="14" font-weight="700" text-anchor="end">Au + As (Coocorrência)</text>
+                <text x="196" y="79" fill="#686D6B" font-size="11.5" text-anchor="end" font-family="JetBrains Mono">Au 0,84 ppm • As 68 ppm</text>
+                <rect x="252" y="44" width="198" height="38" rx="7" fill="#0F766E"/>
+                <text x="351" y="68" fill="#FFFFFF" font-size="13.5" font-weight="700" text-anchor="middle" font-family="JetBrains Mono">+0,34 (+42% peso)</text>
+                <line x1="450" y1="82" x2="450" y2="110" stroke="#94A3B8" stroke-dasharray="3 2"/>
+
+                <!-- Row 2: Cu / Zn (+0.19) : 0.56 -> 0.75 (x: 450 -> 561, width=111) -->
+                <text x="196" y="128" fill="#14171A" font-size="14" font-weight="700" text-anchor="end">Razão Cu / Zn</text>
+                <text x="196" y="145" fill="#686D6B" font-size="11.5" text-anchor="end" font-family="JetBrains Mono">Cu 412 ppm • Assinatura</text>
+                <rect x="450" y="110" width="111" height="38" rx="7" fill="#129C9A"/>
+                <text x="505" y="134" fill="#FFFFFF" font-size="13" font-weight="700" text-anchor="middle" font-family="JetBrains Mono">+0,19 (+18%)</text>
+                <line x1="561" y1="148" x2="561" y2="176" stroke="#94A3B8" stroke-dasharray="3 2"/>
+
+                <!-- Row 3: Halo Fe / Mn (+0.23) : 0.75 -> 0.98 (x: 561 -> 695, width=134) -->
+                <text x="196" y="194" fill="#14171A" font-size="14" font-weight="700" text-anchor="end">Halo Hidrotermal</text>
+                <text x="196" y="211" fill="#686D6B" font-size="11.5" text-anchor="end" font-family="JetBrains Mono">Alteração Fe/Mn + Falha</text>
+                <rect x="561" y="176" width="134" height="38" rx="7" fill="#D97706"/>
+                <text x="628" y="200" fill="#FFFFFF" font-size="13" font-weight="700" text-anchor="middle" font-family="JetBrains Mono">+0,23 (+31%)</text>
+                <line x1="695" y1="214" x2="695" y2="242" stroke="#94A3B8" stroke-dasharray="3 2"/>
+
+                <!-- Row 4: Ruído Espacial (-0.07) : 0.98 -> 0.91 (x: 695 -> 654, width=41 backwards) -->
+                <text x="196" y="260" fill="#14171A" font-size="14" font-weight="700" text-anchor="end">Ruído Espacial</text>
+                <text x="196" y="277" fill="#686D6B" font-size="11.5" text-anchor="end" font-family="JetBrains Mono">Penalização vizinhança</text>
+                <rect x="654" y="242" width="41" height="38" rx="7" fill="#D94B37"/>
+                <text x="644" y="266" fill="#B91C1C" font-size="13" font-weight="700" text-anchor="end" font-family="JetBrains Mono">-0,07 (-9%)</text>
+
+                <!-- Bottom Axis Annotations (Clean spacing, zero overlap) -->
+                <rect x="208" y="320" width="138" height="30" rx="6" fill="#E5E2DA"/>
+                <text x="277" y="339" fill="#1F2937" font-size="12" font-weight="700" text-anchor="middle" font-family="JetBrains Mono">E[f(X)] = 0,22</text>
+
+                <text x="466" y="339" fill="#686D6B" font-size="12" font-weight="600" text-anchor="middle">Soma algébrica Shapley →</text>
+
+                <rect x="588" y="319" width="154" height="32" rx="7" fill="#0F766E"/>
+                <text x="665" y="340" fill="#FFFFFF" font-size="13" font-weight="700" text-anchor="middle" font-family="JetBrains Mono">Score f(x) = 0,91</text>
+              </svg>
+            </div>
+
+            <div class="wf-footer-note">
+              <span class="wf-badge">GOVERNANÇA EXECUTIVA</span>
+              <span>Esses mesmos drivers (<code>Au + As +42%</code>, <code>Cu / Zn +18%</code>, <code>Ruído -9%</code>) alimentam a barra lateral do MVP OrenAI em tempo real.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 51%: Visual Speedup Comparison + Crisp Table 7 + Engineering Standardization -->
+        <div class="s7-right">
+          <!-- Speedup Race Card -->
+          <div class="bzl-light">
+            <div class="bzl-light-core s7-race-card">
+              <div class="race-kpis">
+                <div class="rk-item">
+                  <span class="rk-big text-teal-ink">28×</span>
+                  <span class="rk-lbl">Mais rápido por alvo</span>
+                </div>
+                <div class="rk-div"></div>
+                <div class="rk-item">
+                  <span class="rk-big text-cobalt-ink">-60%</span>
+                  <span class="rk-lbl">Consumo de RAM</span>
+                </div>
+              </div>
+              <div class="race-bars">
+                <div class="rb-row">
+                  <div class="rb-meta"><strong class="text-teal-ink">TreeSHAP (OrenAI)</strong><b class="mono text-teal-ink">85 ms</b></div>
+                  <div class="rb-track"><div class="rb-fill rb-teal" style="width:4.5%;"></div></div>
+                </div>
+                <div class="rb-row">
+                  <div class="rb-meta"><strong class="text-crimson-ink">KernelSHAP (Agnóstico)</strong><b class="mono text-crimson-ink">2.450 ms (~2,5 s)</b></div>
+                  <div class="rb-track"><div class="rb-fill rb-crimson" style="width:100%;"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Table 7 Benchmark Card (Tight, Crisp, Zero Hollow Space!) -->
+          <div class="bzl-light flex-1">
+            <div class="bzl-light-core s7-table-card">
+              <div class="canvas-topbar compact-bar">
+                <div class="ct-left">
+                  <span class="ct-badge">TABELA 7 • DOCUMENTO DE ESPECIFICAÇÃO</span>
+                  <strong>Benchmark Experimental de Explicabilidade (100 Alvos Reais)</strong>
+                </div>
+              </div>
+
+              <table class="l-table">
+                <thead>
+                  <tr>
+                    <th>Métrica Avaliada</th>
+                    <th>KernelSHAP (Agnóstico)</th>
+                    <th>TreeSHAP (Padrão OrenAI)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Latência por Alvo Individual</strong></td>
+                    <td class="mono text-muted-ink">2.450 ms (~2,5 s)</td>
+                    <td class="mono text-teal-ink bold">85 ms (28× mais veloz)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Processamento Lote (100 Alvos)</strong></td>
+                    <td class="mono text-muted-ink">245 s (~4,1 minutos)</td>
+                    <td class="mono text-teal-ink bold">8,5 segundos</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Pico de Alocação de RAM</strong></td>
+                    <td class="mono text-muted-ink">~850 MB (Alto custo)</td>
+                    <td class="mono text-cobalt-ink bold">~340 MB (-60% memória)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Família Algorítmica Base</strong></td>
+                    <td class="text-muted-ink">Agnóstico (Amostragem Monte Carlo)</td>
+                    <td class="text-teal-ink bold">Exato em Árvores (XGBoost / LightGBM)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Viabilidade Síncrona API / Web</strong></td>
+                    <td><span class="tbl-pill tp-bad">✕ Inviável (Timeout HTTP)</span></td>
+                    <td><span class="tbl-pill tp-good">✓ Tempo Real (&lt; 100 ms)</span></td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="s7-decision-strip">
+                <div class="ds-icon">★</div>
+                <div>
+                  <strong>Decisão de Engenharia Consolidada:</strong> Padronização obrigatória do núcleo preditivo tabular em <strong>Gradient Boosted Trees (XGBoost / LightGBM)</strong>, viabilizando auditoria SHAP instantânea ao clicar em qualquer amostra no navegador.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      
+    <footer class="s-footer ftr-light">
+      <div class="ftr-brand">
+        <span class="ftr-gem"></span>
+        <strong>OrenAI</strong>
+        <span class="ftr-div">•</span>
+        <span>Inteligência Preditiva de Prospectividade Mineral</span>
+        <span class="ftr-div">•</span>
+        <span class="ftr-uni">UniEvangélica — Campus Anápolis (2026)</span>
+      </div>
+      <div class="ftr-track"><div class="ftr-step is-done"><b>01</b><span>Contexto & Escopo</span></div><div class="ftr-step is-done"><b>02</b><span>Fase 01 • Arquitetura & PostGIS</span></div><div class="ftr-step is-active"><b>03</b><span>Fase 02 • 4 PoCs & MVP Real</span></div><div class="ftr-step "><b>04</b><span>Síntese & Roadmap 5ºP</span></div></div>
+    </footer>
+    
+    </section>
+    
+
+    <section class="slide theme-light" id="slide-08">
+      
+    <header class="s-header hdr-light">
+      <div class="s-hdr-left">
+        <div class="s-eyebrow">
+          <span class="s-pill pill-copper-l"><span class="s-dot"></span>FASE 02 • EXPERIMENTAÇÃO PRÁTICA — POC 04 & MVP FUNCIONAL</span>
+          <span class="s-sep">•</span>
+          <span class="s-ctx">ORENAI • ENGENHARIA DE SOFTWARE 4º PERÍODO</span>
+        </div>
+        <h1 class="s-title">PoC 04 — Subsuperfície <span class='text-copper-ink'>3D em Three.js</span> &amp; Revisão <span class='text-teal-ink'>HITL</span></h1>
+        <p class="s-sub">Protótipo real WebGL 2.0 a 60 FPS no navegador com elipsoides volumétricos (-Z) e aprovação humana em < 16 ms</p>
+      </div>
+      <div class="s-hdr-right">
+        <div class="s-speaker">
+          <div class="s-avatar" style="background:linear-gradient(135deg,#EA580C,#9A3412);">RF</div>
+          <div class="s-spk-info">
+            <strong>Rafael Farias</strong>
+            <span>07:30 – 08:45</span>
+          </div>
+        </div>
+        <div class="s-page"><b>08</b><span>/ 10</span></div>
+      </div>
+    </header>
+    
+
+      <div class="s8-grid">
+        <!-- Left 58%: REAL WORKING MVP 3D SUBSURFACE + REAL HITL REVIEW QUEUE -->
+        <div class="s8-left">
+          <div class="bzl-light s8-mvp3d-shell">
+            <div class="bzl-light-core s8-mvp3d-core">
+              <div class="canvas-topbar compact-bar">
+                <div class="ct-left">
+                  <span class="ct-badge badge-copper-solid">● CAPTURA REAL DO MVP • THREE.JS WEBGL 2.0</span>
+                  <strong>OrenAI Subsurface Explorer — Malha Hexagonal &amp; Volumes de Teor (-Z)</strong>
+                </div>
+                <span class="fps-pill">60 FPS Estáveis</span>
+              </div>
+              <div class="s8-img-3d">
+                <img src="../assets/slides/mvp_subsurface_clean.png" alt="Captura Real MVP OrenAI Subsolo 3D Three.js" />
+              </div>
+            </div>
+          </div>
+
+          <div class="bzl-light s8-hitl-shell">
+            <div class="bzl-light-core s8-hitl-core">
+              <div class="canvas-topbar compact-bar">
+                <div class="ct-left">
+                  <span class="ct-badge badge-teal-solid">FILA SOBERANA HITL NO MVP</span>
+                  <strong>Aprovação / Rejeição Humana por Amostra (&lt; 16 ms Callback)</strong>
+                </div>
+                <span class="sc-code">Fatores SHAP Integrados</span>
+              </div>
+              <div class="s8-img-hitl">
+                <img src="../assets/slides/mvp_hitl_top4.png" alt="Tabela Real HITL do MVP OrenAI" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 42%: 3 Sharp KPIs + 3 High-Impact Engineering Cards -->
+        <div class="s8-right">
+          <div class="s8-kpi3">
+            <div class="bzl-light">
+              <div class="bzl-light-core mini-k">
+                <span>RENDERIZAÇÃO</span>
+                <strong class="text-teal-ink">60 FPS</strong>
+                <small>10k pts • ~85 MB VRAM</small>
+              </div>
+            </div>
+            <div class="bzl-light">
+              <div class="bzl-light-core mini-k">
+                <span>RESPOSTA HITL</span>
+                <strong class="text-cobalt-ink">&lt; 16 ms</strong>
+                <small>1 frame por decisão</small>
+              </div>
+            </div>
+            <div class="bzl-light">
+              <div class="bzl-light-core mini-k">
+                <span>ACESSIBILIDADE</span>
+                <strong class="text-copper-ink">100% Web</strong>
+                <small>Zero licença desktop</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="bzl-light flex-1">
+            <div class="bzl-light-core s4-card">
+              <div class="sc-top">
+                <span class="sc-pill pill-teal-soft">POR QUE 3D NO NAVEGADOR?</span>
+                <span class="sc-code">OrbitControls + ACES</span>
+              </div>
+              <h3>Geometria do Corpo Mineral sem Licenças Caras</h3>
+              <p>Mapas 2D planos ocultam o mergulho da mineralização. O módulo <strong>Three.js</strong> renderiza cascas elipsoidais concêntricas em profundidade (<code>-Z</code>) direto no browser, dispensando softwares pesados como Leapfrog.</p>
+            </div>
+          </div>
+
+          <div class="bzl-light flex-1">
+            <div class="bzl-light-core s4-card border-l-crimson">
+              <div class="sc-top">
+                <span class="sc-pill pill-crimson-soft">GARGALO DE GPU IDENTIFICADO</span>
+                <span class="sc-code">Estresse &gt; 25.000 pts</span>
+              </div>
+              <h3>Saturação de Draw Calls com <code>THREE.Mesh</code></h3>
+              <p>Instanciar objetos geométricos individuais por amostra estrangulou a comunicação CPU→GPU acima de 25 mil esferas simultâneas em placas integradas corporativas (<code>Intel Iris Xe</code>).</p>
+            </div>
+          </div>
+
+          <div class="bzl-light flex-1">
+            <div class="bzl-light-core s4-card border-l-teal">
+              <div class="sc-top">
+                <span class="sc-pill pill-teal-soft">DECISÃO DE ESCALA (5º PERÍODO)</span>
+                <span class="sc-code">&gt; 100.000 Amostras</span>
+              </div>
+              <h3>Migração para <code>InstancedMesh</code> + <code>BufferGeometry</code></h3>
+              <p>Agrupamento matricial em chamada única de GPU (<em>single draw call</em>), garantindo <strong>60 FPS constantes para campanhas regionais acima de 100 mil pontos</strong>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      
+    <footer class="s-footer ftr-light">
+      <div class="ftr-brand">
+        <span class="ftr-gem"></span>
+        <strong>OrenAI</strong>
+        <span class="ftr-div">•</span>
+        <span>Inteligência Preditiva de Prospectividade Mineral</span>
+        <span class="ftr-div">•</span>
+        <span class="ftr-uni">UniEvangélica — Campus Anápolis (2026)</span>
+      </div>
+      <div class="ftr-track"><div class="ftr-step is-done"><b>01</b><span>Contexto & Escopo</span></div><div class="ftr-step is-done"><b>02</b><span>Fase 01 • Arquitetura & PostGIS</span></div><div class="ftr-step is-active"><b>03</b><span>Fase 02 • 4 PoCs & MVP Real</span></div><div class="ftr-step "><b>04</b><span>Síntese & Roadmap 5ºP</span></div></div>
+    </footer>
+    
+    </section>
+    
+
+    <section class="slide theme-light" id="slide-09">
+      
+    <header class="s-header hdr-light">
+      <div class="s-hdr-left">
+        <div class="s-eyebrow">
+          <span class="s-pill pill-teal-l"><span class="s-dot"></span>FASE 02 • SÍNTESE DAS EXPERIMENTAÇÕES TÉCNICAS (FIGURA 4)</span>
+          <span class="s-sep">•</span>
+          <span class="s-ctx">ORENAI • ENGENHARIA DE SOFTWARE 4º PERÍODO</span>
+        </div>
+        <h1 class="s-title">Matriz Consolidada de <span class='text-teal-ink'>Provas de Conceito</span> &amp; Riscos Mitigados</h1>
+        <p class="s-sub">100% das escolhas tecnológicas da Seção 19.1 validadas em código executável com dados reais antes do 5º período</p>
+      </div>
+      <div class="s-hdr-right">
+        <div class="s-speaker">
+          <div class="s-avatar" style="background:linear-gradient(135deg,#EA580C,#9A3412);">RF</div>
+          <div class="s-spk-info">
+            <strong>Rafael Farias</strong>
+            <span>08:45 – 09:30</span>
+          </div>
+        </div>
+        <div class="s-page"><b>09</b><span>/ 10</span></div>
+      </div>
+    </header>
+    
+
+      <!-- Full-Width Projector-Scale 2x2 Bento Matrix (No tiny illegible PNG!) -->
+      <div class="s9-matrix">
+        <!-- Quad 1: EXP-01 -->
+        <div class="bzl-light">
+          <div class="bzl-light-core s9-quad">
+            <div class="q-top">
+              <div class="q-title-grp">
+                <span class="q-code bg-cobalt-solid">POC 01</span>
+                <h3>Ingestão &amp; Sanitização Geoquímica</h3>
+              </div>
+              <span class="q-status">✓ Risco Mitigado</span>
+            </div>
+
+            <div class="q-metric-bar qm-cobalt">
+              <div><span class="qm-lbl">VAZÃO VALIDADA</span><strong>8.470 linhas/s</strong></div>
+              <div><span class="qm-lbl">LOTE 1.000 USGS</span><strong>118 ms</strong></div>
+              <div><span class="qm-lbl">CENSURADOS &lt;LD</span><strong>142 tratados</strong></div>
+            </div>
+
+            <div class="q-two-rows">
+              <div class="q-row">
+                <span class="qr-tag tag-warn">DESAFIO / ACHADO</span>
+                <p>Strings <code>&lt;0.01 ppm</code> quebram modelos matemáticos e laudos legados em <code>Latin-1</code> falham em UTF-8.</p>
+              </div>
+              <div class="q-row">
+                <span class="qr-tag tag-ok">DECISÃO ADOTADA</span>
+                <p>Regra determinística <code>LD/2 + is_censored</code> no Pydantic v2, detecção <code>chardet</code> e coluna <code>JSONB</code>.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quad 2: EXP-02 -->
+        <div class="bzl-light">
+          <div class="bzl-light-core s9-quad">
+            <div class="q-top">
+              <div class="q-title-grp">
+                <span class="q-code bg-copper-solid">POC 02</span>
+                <h3>Detecção Multivariada (Motor MAPDA)</h3>
+              </div>
+              <span class="q-status">✓ Meta Superada</span>
+            </div>
+
+            <div class="q-metric-bar qm-copper">
+              <div><span class="qm-lbl">ACURÁCIA ROC-AUC</span><strong>0,91 (Meta 0,85)</strong></div>
+              <div><span class="qm-lbl">INFERÊNCIA BATCH</span><strong>312 ms</strong></div>
+              <div><span class="qm-lbl">CORTE ANÔMALO</span><strong>Top 3% Halo</strong></div>
+            </div>
+
+            <div class="q-two-rows">
+              <div class="q-row">
+                <span class="qr-tag tag-warn">DESAFIO / ACHADO</span>
+                <p>Rochas ígneas máficas estéreis ricas em <code>Fe/Mn</code> geram falsos positivos em modelo tabular isolado.</p>
+              </div>
+              <div class="q-row">
+                <span class="qr-tag tag-ok">DECISÃO ADOTADA</span>
+                <p>Arquitetura <strong>Ensemble em Stacking</strong> fundindo score químico tabular com <strong>CNN U-Net</strong> (Sentinel-2).</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quad 3: EXP-03 -->
+        <div class="bzl-light">
+          <div class="bzl-light-core s9-quad">
+            <div class="q-top">
+              <div class="q-title-grp">
+                <span class="q-code bg-teal-solid">POC 03</span>
+                <h3>Benchmark de Explicabilidade (XAI)</h3>
+              </div>
+              <span class="q-status">✓ Tempo Real Web</span>
+            </div>
+
+            <div class="q-metric-bar qm-teal">
+              <div><span class="qm-lbl">ACELERAÇÃO</span><strong>28× Speedup</strong></div>
+              <div><span class="qm-lbl">TREESHAP / ALVO</span><strong>85 ms (vs 2,45s)</strong></div>
+              <div><span class="qm-lbl">ECONOMIA RAM</span><strong>-60% (~340 MB)</strong></div>
+            </div>
+
+            <div class="q-two-rows">
+              <div class="q-row">
+                <span class="qr-tag tag-warn">DESAFIO / ACHADO</span>
+                <p><code>KernelSHAP</code> agnóstico leva 4,1 minutos para 100 alvos, causando timeout HTTP na interface web.</p>
+              </div>
+              <div class="q-row">
+                <span class="qr-tag tag-ok">DECISÃO ADOTADA</span>
+                <p>Padronização do motor tabular em árvores <strong>XGBoost / LightGBM</strong> com <code>TreeSHAP</code> instantâneo.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quad 4: EXP-04 -->
+        <div class="bzl-light">
+          <div class="bzl-light-core s9-quad">
+            <div class="q-top">
+              <div class="q-title-grp">
+                <span class="q-code bg-violet-solid">POC 04</span>
+                <h3>Subsuperfície 3D WebGL &amp; Fluxo HITL</h3>
+              </div>
+              <span class="q-status">✓ MVP Operacional</span>
+            </div>
+
+            <div class="q-metric-bar qm-violet">
+              <div><span class="qm-lbl">TAXA DE QUADROS</span><strong>60 FPS (10k pts)</strong></div>
+              <div><span class="qm-lbl">CALLBACK HITL</span><strong>&lt; 16 ms</strong></div>
+              <div><span class="qm-lbl">INSTALAÇÃO</span><strong>Zero (Browser)</strong></div>
+            </div>
+
+            <div class="q-two-rows">
+              <div class="q-row">
+                <span class="qr-tag tag-warn">DESAFIO / ACHADO</span>
+                <p>Objetos <code>THREE.Mesh</code> individuais saturam draw calls de GPU integrada acima de 25 mil amostras.</p>
+              </div>
+              <div class="q-row">
+                <span class="qr-tag tag-ok">DECISÃO ADOTADA</span>
+                <p>Renderização matricial via <code>THREE.InstancedMesh</code> + <code>BufferGeometry</code> para escalar &gt;100k pontos.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Full-Width Architectural Verdict Bar -->
+      <div class="bzl-light">
+        <div class="bzl-light-core s9-verdict">
+          <div class="sv-left">
+            <span class="sv-check">100%</span>
+            <div>
+              <strong>Riscos Críticos Eliminados Antes da Codificação de Produção</strong>
+              <span>Todas as decisões do 5º período derivam de evidências empíricas reproduzíveis sobre dados geocientíficos reais.</span>
+            </div>
+          </div>
+          <div class="sv-chain">
+            <span>CSV + <code>LD/2</code></span><i>→</i>
+            <span>Silo Docker MoE</span><i>→</i>
+            <span>Ensemble MAPDA</span><i>→</i>
+            <span>TreeSHAP 85ms</span><i>→</i>
+            <span>3D HITL &amp; Active Learning</span>
+          </div>
+        </div>
+      </div>
+
+      
+    <footer class="s-footer ftr-light">
+      <div class="ftr-brand">
+        <span class="ftr-gem"></span>
+        <strong>OrenAI</strong>
+        <span class="ftr-div">•</span>
+        <span>Inteligência Preditiva de Prospectividade Mineral</span>
+        <span class="ftr-div">•</span>
+        <span class="ftr-uni">UniEvangélica — Campus Anápolis (2026)</span>
+      </div>
+      <div class="ftr-track"><div class="ftr-step is-done"><b>01</b><span>Contexto & Escopo</span></div><div class="ftr-step is-done"><b>02</b><span>Fase 01 • Arquitetura & PostGIS</span></div><div class="ftr-step is-done"><b>03</b><span>Fase 02 • 4 PoCs & MVP Real</span></div><div class="ftr-step is-active"><b>04</b><span>Síntese & Roadmap 5ºP</span></div></div>
+    </footer>
+    
+    </section>
+    
+
+    <section class="slide theme-dark" id="slide-10">
+      <div class="glow glow-gold" style="width:740px;height:740px;top:-220px;right:-100px;"></div>
+      <div class="glow glow-teal" style="width:700px;height:700px;bottom:-220px;left:-100px;"></div>
+
+      
+    <header class="s-header hdr-dark">
+      <div class="s-hdr-left">
+        <div class="s-eyebrow">
+          <span class="s-pill pill-gold"><span class="s-dot"></span>CONCLUSÃO & PLANEJAMENTO DE ENGENHARIA (5º PERÍODO)</span>
+          <span class="s-sep">•</span>
+          <span class="s-ctx">ORENAI • ENGENHARIA DE SOFTWARE 4º PERÍODO</span>
+        </div>
+        <h1 class="s-title">Maturidade Conquistada &amp; <span class='grad-mineral'>Roadmap de Implementação</span></h1>
+        <p class="s-sub">Da especificação arquitetural e validação empírica em 4 PoCs para a construção integrada de produção</p>
+      </div>
+      <div class="s-hdr-right">
+        <div class="s-speaker">
+          <div class="s-avatar" style="background:linear-gradient(135deg,#EA580C,#9A3412);">RF</div>
+          <div class="s-spk-info">
+            <strong>Rafael Farias</strong>
+            <span>09:30 – 10:00</span>
+          </div>
+        </div>
+        <div class="s-page"><b>10</b><span>/ 10</span></div>
+      </div>
+    </header>
+    
+
+      <!-- Top 3 Synthesis Pillars (Fase 01 + Fase 02 + MVP Funcional) -->
+      <div class="s10-top3">
+        <div class="bzl-dark">
+          <div class="bzl-dark-core s10-achieve">
+            <div class="ac-hdr">
+              <span class="ac-pill pill-teal">ENTREGA FASE 01</span>
+              <span class="mono-muted">Arquitetura &amp; Dados</span>
+            </div>
+            <h3>Fundação MAS/MoE &amp; PostGIS 3D</h3>
+            <p>Orquestração cognitiva sob demanda (&gt;70% economia cloud), silos isolados por commodity e esquema 3FN com geometria <code>PointZ</code>.</p>
+          </div>
+        </div>
+
+        <div class="bzl-dark">
+          <div class="bzl-dark-core s10-achieve">
+            <div class="ac-hdr">
+              <span class="ac-pill pill-gold">ENTREGA FASE 02</span>
+              <span class="mono-muted">4 PoCs Reais</span>
+            </div>
+            <h3>Incerteza Técnica Reduzida a Zero</h3>
+            <p>Ingestão a 8.470 linhas/s, motor MAPDA com <code>0,91 ROC-AUC</code>, explicabilidade <code>TreeSHAP</code> 28× mais rápida e WebGL a 60 FPS.</p>
+          </div>
+        </div>
+
+        <div class="bzl-dark">
+          <div class="bzl-dark-core s10-achieve s10-achieve-img">
+            <img src="../assets/slides/slide_04_human_in_the_loop.png" alt="Geólogo HITL" class="s10-hitl-bg" />
+            <div class="s10-hitl-ov"></div>
+            <div class="s10-hitl-txt">
+              <span class="ac-pill pill-teal">RIGOR &amp; PRODUTO</span>
+              <h3>Especificação + MVP Alinhados</h3>
+              <p>Documento saneado integralmente conforme feedback docente e protótipo 3D/HITL funcional.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Stage: 4-Stage Roadmap with Rich Checklist Bullets (ZERO EMPTY VOID!) -->
+      <div class="bzl-dark flex-1">
+        <div class="bzl-dark-core s10-roadmap-box">
+          <div class="zone-hdr">
+            <span class="zone-pill zone-gold">● ROADMAP DE EXECUÇÃO — 5º PERÍODO (IMPLEMENTAÇÃO INTEGRADA)</span>
+            <span class="mono-muted">4 Sprints Modulares sobre Fundação Validada</span>
+          </div>
+
+          <div class="s10-steps4">
+            <div class="rm-card">
+              <div class="rm-top">
+                <span class="rm-num rm-teal">ETAPA 01</span>
+                <div class="rm-line"></div>
+              </div>
+              <h4>Silos Docker MoE</h4>
+              <ul class="rm-list">
+                <li>Imagens dedicadas para Cobre (<code>Cu-Mo-Fe</code>) e Ouro (<code>Au-As-Sb</code>)</li>
+                <li>Orquestração cognitiva via Docker SDK sob demanda</li>
+                <li>Isolamento 100% de pesos e shutdown automático</li>
+                <li>Registro versionado em <code>Metodologia_IA</code></li>
+              </ul>
+              <div class="rm-foot">
+                <span>ENTREGÁVEL</span>
+                <code>docker-compose + Silos MoE</code>
+              </div>
+            </div>
+
+            <div class="rm-card">
+              <div class="rm-top">
+                <span class="rm-num rm-sky">ETAPA 02</span>
+                <div class="rm-line"></div>
+              </div>
+              <h4>API FastAPI &amp; PostGIS</h4>
+              <ul class="rm-list">
+                <li>Endpoints assíncronos tipados com Pydantic v2</li>
+                <li>Pipeline <code>chardet</code> + imputação <code>LD/2</code> nativos</li>
+                <li>Persistência híbrida <code>JSONB</code> + <code>PointZ</code> (GIST)</li>
+                <li>Autenticação RBAC com hash <code>Argon2id</code></li>
+              </ul>
+              <div class="rm-foot">
+                <span>ENTREGÁVEL</span>
+                <code>API REST OpenAPI 3.1 + Auth</code>
+              </div>
+            </div>
+
+            <div class="rm-card">
+              <div class="rm-top">
+                <span class="rm-num rm-gold">ETAPA 03</span>
+                <div class="rm-line"></div>
+              </div>
+              <h4>Workspace React + 3D</h4>
+              <ul class="rm-list">
+                <li>Migração do MVP para <code>THREE.InstancedMesh</code></li>
+                <li>Escala fluida para &gt;100.000 amostras a 60 FPS</li>
+                <li>Painel Waterfall <code>TreeSHAP</code> em tempo real</li>
+                <li>Sincronização bidirecional Mapa 2D ↔ Subsolo 3D</li>
+              </ul>
+              <div class="rm-foot">
+                <span>ENTREGÁVEL</span>
+                <code>Frontend SaaS 2D / 3D + XAI</code>
+              </div>
+            </div>
+
+            <div class="rm-card">
+              <div class="rm-top">
+                <span class="rm-num rm-copper">ETAPA 04</span>
+                <div class="rm-line"></div>
+              </div>
+              <h4>Active Learning &amp; Laudo</h4>
+              <ul class="rm-list">
+                <li>Acoplamento das rejeições HITL à fila de retreino</li>
+                <li>Recalibração exclusiva do subagente especialista</li>
+                <li>Emissão de relatório executivo imutável <code>SHA-256</code></li>
+                <li>Trilha completa de auditoria <code>RN-002 / RN-003</code></li>
+              </ul>
+              <div class="rm-foot">
+                <span>ENTREGÁVEL</span>
+                <code>Ciclo Fechado HITL → MoE</code>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Closing Gratitude Bar -->
+      <div class="bzl-dark">
+        <div class="bzl-dark-core s10-thanks">
+          <div class="thx-left">
+            <img src="../assets/slides/orenai-logo.png" alt="OrenAI" class="thx-logo" />
+            <span>Agradecemos aos orientadores <strong>Prof. Me. Renato Luan de Sousa Araújo</strong> &amp; <strong>Prof. Me. Jeferson Silva Araújo</strong> e à Banca Avaliadora!</span>
+          </div>
+          <div class="thx-right">
+            <span class="repo-chip">github.com/cauacreis/OrenAI</span>
+            <span class="qa-chip">Estamos abertos a perguntas</span>
+          </div>
+        </div>
+      </div>
+    </section>
+    
     </div>
   </div>
 
-  <!-- Bottom Bar -->
-  <div class="bottom-bar">
-    <div>Use as teclas <b>[←]</b> e <b>[→]</b> do teclado para navegar | Pressione <b>[N]</b> para abrir o roteiro</div>
-    <div class="dots" id="dotsContainer"></div>
-    <div>UniEvangélica • Engenharia de Software 2026</div>
+  <!-- Presenter Floating HUD -->
+  <div class="hud-controls" id="hudControls">
+    <button class="hud-btn" onclick="prevSlide()" title="Slide Anterior (←)">← Anterior</button>
+    <span class="hud-timer" id="hudSlideIndicator">01 / 10</span>
+    <button class="hud-btn" onclick="nextSlide()" title="Próximo Slide (→)">Próximo →</button>
+    <button class="hud-btn" onclick="toggleNotes()" title="Roteiro de Fala (N)">Roteiro (N)</button>
+    <button class="hud-btn" onclick="toggleTimer()" id="timerBtn" title="Iniciar/Pausar Cronômetro de 10 min (T)">⏱ 00:00</button>
+    <button class="hud-btn" onclick="toggleFullscreen()" title="Tela Cheia (F)">Tela Cheia (F)</button>
   </div>
+
+  <!-- Speaker Notes Drawer -->
+  <aside class="notes-drawer" id="notesDrawer">
+    <div class="notes-drawer-head">
+      <span id="notesHeaderLabel">ROTEIRO DO APRESENTADOR — SLIDE 01</span>
+      <span style="cursor:pointer;" onclick="toggleNotes()">✕ Fechar</span>
+    </div>
+    <div class="notes-drawer-body" id="notesBody"></div>
+  </aside>
 
   <script>
-    const slidesData = [
-      {
-        num: 1,
-        img: "../assets/slides/slide_01.png",
-        speaker: "Cauã Felype — 00:00 às 00:45 (Abertura e Equipe)",
-        notes: "Boa noite a todos os professores e membros da banca. Eu sou o Cauã Felype, e junto aos meus colegas Roger Prado, Gabryel Rodrigues e Rafael Farias, temos a honra de apresentar a evolução técnica do projeto OrenAI no 4º período de Engenharia de Software da UniEvangélica. Neste semestre, o foco esteve concentrado em duas etapas decisivas: na Fase 01, formalizamos a especificação da Arquitetura Multi-Agentes com Mixture of Experts e modelagem relacional de dados; e na Fase 02, executamos a validação prática através de 4 Provas de Conceito com dados geológicos reais, testes laboratoriais e métricas quantitativas de desempenho."
-      },
-      {
-        num: 2,
-        img: "../assets/slides/slide_02.png",
-        speaker: "Cauã Felype — 00:45 às 01:35 (O Problema e Proposta OrenAI)",
-        notes: "Para entender a OrenAI, é preciso olhar para a dor mais severa da mineração mundial: o setor gasta mais de 12 bilhões de dólares ao ano na fase de exploração, mas 99% dos furos de sondagem são estéreis — encontram apenas rocha sem valor comercial. Cada furo desse custa mais de 100 mil dólares e semanas de operação. A OrenAI foi desenhada exatamente para atacar essa sangria financeira. É crucial esclarecer o que o software faz e o que não faz: a OrenAI NÃO opera sondas de perfuração, NÃO extrai rocha e NÃO substitui o geólogo. O software entra na fase de pesquisa mineral, no gabinete, utilizando inteligência preditiva para apontar onde perfurar com embasamento matemático e explicabilidade científica total, mantendo a soberania de aprovação nas mãos do especialista humano."
-      },
-      {
-        num: 3,
-        img: "../assets/slides/slide_03.png",
-        speaker: "Cauã Felype — 01:35 às 02:30 (Fase 01: Arquitetura MAS & MoE)",
-        notes: "Na Fase 01, formalizamos a arquitetura de solução do sistema utilizando uma Arquitetura Multi-Agentes baseada no padrão Mixture of Experts (MoE). Como vemos no diagrama, o fluxo inicia-se com o geólogo enviando dados geoquímicos. O Agente Gestor Orquestrador realiza a classificação semântica de intenções e roteia a demanda para o subagente especialista correspondente. Cada especialista opera isolado em seu próprio contêiner Docker. Isso cumpre a nossa Regra de Ouro Arquitetural: pesos de depósitos de ouro nunca se misturam com depósitos de cobre, preservando a física de cada mineralização. Além disso, os agentes só são inicializados sob demanda, economizando mais de 70% em custo de nuvem. Passo agora a palavra para o Roger, que apresentará a modelagem de dados e nossa primeira prova de conceito técnica."
-      },
-      {
-        num: 4,
-        img: "../assets/slides/slide_04.png",
-        speaker: "Roger Prado — 02:30 às 03:30 (Fase 01: DER 3FN & PostGIS 3D)",
-        notes: "Obrigado, Cauã. Para sustentar esse ecossistema analítico, projetamos o modelo de dados em Terceira Forma Normal (3FN) no PostgreSQL 16. Como podemos ver no diagrama relacional, o sistema organiza sete entidades core com integridade referencial estrita e uma entidade de extensão espacial: o Alvo_Mineral_3D. Utilizamos coordenadas tridimensionais PointZ indexadas via R-Tree através do PostGIS 3.4. Isso permite consultas espaciais volumétricas instantâneas em subsuperfície. Para resolver o desafio de laudos de diferentes mineradoras e laboratórios químicos, adotamos colunas tipadas em JSONB, o que garante flexibilidade sem necessidade de migrações estruturais contínuas. Além disso, estabelecemos a estratégia de Data Bootstrap, treinando o sistema com bases governamentais abertas da ANM e do Serviço Geológico do Brasil."
-      },
-      {
-        num: 5,
-        img: "../assets/slides/slide_05.png",
-        speaker: "Roger Prado — 03:30 às 04:45 (Fase 02: PoC 01 Ingestão & Censura)",
-        notes: "Entrando na Fase 02, o foco absoluto foi a experimentação técnica prática. Na PoC 01, testamos a ingestão de dados. Em campanhas de mineração reais, os dados laboratoriais frequentemente vêm com valores abaixo do Limite de Detecção laboratorial, expressos como strings — por exemplo, menor que 0.01 ppm. Se você injeta isso diretamente num algoritmo matemático, o sistema trava. Desenvolvemos um pipeline em Python com Pydantic v2 e Pandas utilizando 1.000 amostras reais da base governamental USGS Data Series 801. O pipeline tratou 142 valores censurados aplicando a substituição determinística por LD/2 e normalizou 100% das coordenadas cartográficas em apenas 118 milissegundos, com taxa de 8.470 linhas por segundo. Como limitação, identificamos que laudos brasileiros antigos utilizam codificação Latin-1, o que motivou a decisão de adotar detecção automática com chardet. Passo a palavra agora ao Gabryel, que detalhará nosso motor preditivo e explicabilidade."
-      },
-      {
-        num: 6,
-        img: "../assets/slides/slide_06.png",
-        speaker: "Gabryel Rodrigues — 04:45 às 06:05 (Fase 02: PoC 02 MAPDA)",
-        notes: "Obrigado, Roger. Na PoC 02, avaliamos o motor analítico do MAPDA. O grande desafio estatístico na geologia é separar o ruído natural da rocha da assinatura de enriquecimento mineral real. Testamos a combinação de elementos-guia pathfinders, como ouro, arsênio e antimônio, utilizando o algoritmo Isolation Forest com normalização robusta a outliers (RobustScaler). O modelo treinou e processou o lote de 1.000 amostras em 312 milissegundos, alcançando uma métrica ROC-AUC de 0,91. Mas o aprendizado de engenharia mais relevante foi identificar que modelos puramente tabulares geram falsos positivos litológicos em rochas máficas naturally ricas em ferro. Esse aprendizado empírico ratificou a nossa decisão de projeto: o MAPDA em produção não pode ser apenas tabular; ele operará em conjunto com redes convolucionais que enxergam falhamentos estruturais em imagens de satélite."
-      },
-      {
-        num: 7,
-        img: "../assets/slides/slide_07.png",
-        speaker: "Gabryel Rodrigues — 06:05 às 07:30 (Fase 02: PoC 03 Benchmark XAI)",
-        notes: "Nenhum relatório de IA é aprovado em comitês executivos se for uma caixa-preta. Na PoC 03, comparamos experimentalmente dois métodos de explicabilidade da biblioteca SHAP: o KernelSHAP genérico contra o TreeSHAP otimizado para árvores. Os números da Tabela 7 comprovam uma disparidade brutal: o TreeSHAP calculou a explicabilidade exata em 85 milissegundos por alvo, contra 2,4 segundos do KernelSHAP. Isso representa uma aceleração de 28 vezes e uma economia de 60% de memória RAM. Essa evidência prática selou a nossa decisão de engenharia: padronizar todos os modelos tabulares da OrenAI em árvores com XGBoost e LightGBM. Isso garante que, quando o geólogo clicar num alvo no navegador, a decomposição percentual dos fatores químicos apareça instantaneamente na tela. Passo agora a palavra ao Rafael para apresentar a visualização 3D e a conclusão."
-      },
-      {
-        num: 8,
-        img: "../assets/slides/slide_08.png",
-        speaker: "Rafael Farias — 07:30 às 08:45 (Fase 02: PoC 04 Three.js 3D & HITL)",
-        notes: "Obrigado, Gabryel. Um dos diferenciais primordiais da OrenAI está na interface com o usuário. A interpretação 2D de superfície é insuficiente para enxergar o depósito em profundidade. Na PoC 04, provamos a viabilidade de construir um visualizador 3D em Three.js rodando diretamente no navegador via WebGL, sem requerer instalação de softwares caros e pesados. Construímos a cena com controle orbital, profundidade no eixo Z negativo e elipsoides translúcidos que simulam a geometria do corpo mineralizado, atingindo 60 frames por segundo estáveis com até 10.000 pontos. O ciclo de decisão Human-in-the-Loop responde em menos de 16 milissegundos ao clique de aprovação ou rejeição. O aprendizado crítico de engenharia aqui foi que malhas individuais criam gargalos na GPU para volumes maiores que 25 mil pontos; por isso, definimos a adoção de InstancedMesh e BufferGeometry para suportar mais de 100 mil amostras na versão definitiva."
-      },
-      {
-        num: 9,
-        img: "../assets/slides/slide_09.png",
-        speaker: "Rafael Farias — 08:45 às 09:30 (Fase 02: Síntese de Validação)",
-        notes: "O slide 9 apresenta o nosso Quadro Consolidado de Experimentações da Fase 02, correspondente à Figura 4 do documento formal. Como a banca pode observar, a equipe não se limitou a descrever tecnologias em abstrato: mitigamos metodicamente os quatro maiores riscos técnicos do software. Validamos a ingestão de dados censurados com altíssimo throughput, comprovamos o poder preditivo do MAPDA com ROC-AUC de 0,91, reduzimos o tempo de explicabilidade de minutos para milissegundos com o TreeSHAP e garantimos a renderização tridimensional fluida a 60 FPS com integração do fluxo soberano Human-in-the-Loop."
-      },
-      {
-        num: 10,
-        img: "../assets/slides/slide_10.png",
-        speaker: "Rafael Farias — 09:30 às 10:00 (Conclusão & Roadmap 5º Período)",
-        notes: "Para concluir, este 4º período representou a transição definitiva da OrenAI de uma proposta conceitual para um projeto de engenharia com viabilidade empiricamente comprovada. Na Fase 01 estruturamos a arquitetura MAS e a modelagem relacional em 3FN com PostGIS tridimensional; na Fase 02, eliminamos todas as incertezas técnicas críticas com quatro provas de conceito práticas e métricas sólidas. Entramos no 5º período prontos para a implementação integrada da solução: empacotando os contêineres Docker dos agentes, subindo a API assíncrona com FastAPI e integrando o frontend React com Three.js e o ciclo fechado de Active Learning. Agradecemos imensamente aos nossos orientadores, Professor Renato Luan e Professor Jeferson Silva, e nos colocamos à inteira disposição da banca para considerações e perguntas. Muito obrigado!"
-      }
-    ];
+    const NOTES = ["[ROTEIRO - CAUÃ FELYPE - 00:00 às 00:45]\nBoa noite a todos os professores e membros da banca. Eu sou o Cauã Felype, e junto aos meus colegas Roger Prado, Gabryel Rodrigues e Rafael Farias, apresentamos a evolução de engenharia da plataforma OrenAI no 4º período de Engenharia de Software da UniEvangélica.\nNeste semestre cumprimos dois marcos decisivos: na Fase 01, consolidamos a Arquitetura Multi-Agentes com Mixture of Experts e a modelagem geoespacial em 3FN com PostGIS tridimensional; e na Fase 02, validamos empiricamente cada escolha tecnológica com quatro Provas de Conceito sobre dados geológicos reais, culminando no nosso protótipo funcional MAPDA com visualização 3D.", "[ROTEIRO - CAUÃ FELYPE - 00:45 às 01:35]\nPara dimensionar a relevância da OrenAI, basta olhar para o maior gargalo financeiro da mineração global: a indústria investe 12 bilhões de dólares por ano em exploração, mas 99% das sondagens resultam em furos secos — rocha estéril sem valor comercial, drenando mais de 100 mil dólares por furo. E os softwares tradicionais de IA falham na adoção porque operam como caixas-pretas inauditáveis.\nAqui traçamos nossa fronteira de escopo com clareza: a OrenAI NÃO opera sondas em campo, NÃO extrai minério e NÃO substitui o geólogo. Atuamos no gabinete, antes da perfuração, cruzando geoquímica multivariada e explicabilidade matemática SHAP sob soberania Human-in-the-Loop.", "[ROTEIRO - CAUÃ FELYPE - 01:35 às 02:30]\nEntrando na Fase 01, projetamos uma Arquitetura Multi-Agentes baseada em Mixture of Experts (MoE), estruturada em sete estágios auditáveis.\nQuando o geólogo submete uma campanha, o Agente Orquestrador executa a classificação semântica de intenção sem carregar modelos pesados em memória, acionando sob demanda apenas o contêiner Docker do subagente especialista daquele mineral — Ouro, Cobre Pórfiro ou Lítio.\nIsso garante nossa Regra de Ouro Arquitetural: 100% de isolamento de pesos, evitando contaminação cruzada entre assinaturas geoquímicas distintas, além de gerar mais de 70% de economia em nuvem. E quando o geólogo rejeita um falso positivo na interface HITL, o ciclo de Active Learning retroalimenta exclusivamente o especialista correspondente. Passo a palavra ao Roger.", "[ROTEIRO - ROGER PRADO - 02:30 às 03:30]\nObrigado, Cauã. Para sustentar essa arquitetura, modelamos o banco de dados em Terceira Forma Normal (3FN) no PostgreSQL 16 com extensão espacial PostGIS 3.4.\nO esquema separa sete entidades transacionais core com integridade CASCADE estrita e introduz a entidade espacial Alvo_Mineral_3D, que armazena coordenadas tridimensionais PointZ — latitude, longitude e profundidade negativa -Z — indexadas via árvore espacial R-Tree (GIST) para recortes volumétricos instantâneos.\nPara absorver laudos químicos heterogêneos de 30 a 60 elementos sem migrações de esquema, adotamos colunas binárias JSONB para os teores e vetores SHAP, além de garantir imutabilidade criptográfica SHA-256 nos relatórios e Data Bootstrap com dados abertos da ANM e do Serviço Geológico do Brasil.", "[ROTEIRO - ROGER PRADO - 03:30 às 04:45]\nAvançando para a Fase 02, a PoC 01 testou o pipeline real de ingestão e sanitização geoquímica.\nEm laudos reais de mineração, elementos vestigiais abaixo do Limite de Detecção aparecem como strings censuradas — como '<0.01 ppm' — que abortam qualquer pipeline numérico de Machine Learning.\nConstruímos o sanitizador com Python 3.11, Pandas e Pydantic v2 e o submetemos a 1.000 amostras reais de solo do dataset governamental USGS Data Series 801. Tratamos automaticamente 142 registros censurados pela regra estatística LD/2 com flag booleana de auditoria e validamos 100% das coordenadas WGS84 em 118 milissegundos — vazão de 8.470 linhas por segundo. Identificamos também erros de UTF-8 em planilhas legadas brasileiras em Latin-1, incorporando detecção automática via chardet. Passo a palavra ao Gabryel.", "[ROTEIRO - GABRYEL RODRIGUES - 04:45 às 06:05]\nObrigado, Roger. Na PoC 02, validamos o núcleo preditivo do motor MAPDA, cujo painel funcional já opera em nosso MVP.\nPara separar o ruído natural da rocha do halo hidrotermal real, combinamos razões de elementos farejadores — Au, As e Sb para ouro; Cu, Mo e Fe para cobre — normalizadas com RobustScaler e processadas por Isolation Forest com 150 estimadores.\nO lote de 1.000 amostras foi inferido em apenas 312 milissegundos, atingindo ROC-AUC de 0,91 e superando nossa meta de 0,85. O maior aprendizado científico, contudo, veio dos erros: rochas ígneas máficas estéreis, mas naturalmente ricas em ferro e manganês, dispararam falsos positivos no modelo tabular puro. Isso consolidou nossa decisão de evoluir o MAPDA para um Ensemble em Stacking com redes convolucionais U-Net sobre imagens Sentinel-2.", "[ROTEIRO - GABRYEL RODRIGUES - 06:05 às 07:30]\nNa PoC 03, atacamos o problema da caixa-preta com explicabilidade matemática baseada nos valores de Shapley da Teoria dos Jogos.\nComo ilustrado na decomposição real da amostra AM-024, o sistema parte do background regional e quantifica exatamente quanto cada associação química — como Ouro + Arsênio (+42%) ou ruído espacial (-9%) — empurra o score final até 91%.\nNo benchmark experimental da Tabela 7, confrontamos o KernelSHAP agnóstico contra o TreeSHAP: enquanto o KernelSHAP levou 2.450 milissegundos por alvo — inviável para web —, o TreeSHAP entregou o cálculo exato em 85 milissegundos, uma aceleração de 28 vezes com 60% menos memória RAM. Essa prova empírica padronizou nossos modelos tabulares em árvores XGBoost e LightGBM. Passo a palavra ao Rafael.", "[ROTEIRO - RAFAEL FARIAS - 07:30 às 08:45]\nObrigado, Gabryel. Na PoC 04, provamos que o geólogo não precisa de licenças desktop caras e pesadas para inspecionar corpos minerais em profundidade.\nAqui vemos a captura real do nosso MVP OrenAI rodando Three.js e WebGL 2.0 direto no navegador: uma malha hexagonal de superfície acoplada a volumes elipsoidais concêntricos em cota negativa -Z, mantendo 60 quadros por segundo estáveis para 10 mil pontos e tempo de resposta inferior a 16 milissegundos na fila de aprovação e rejeição Human-in-the-Loop.\nNos testes de estresse acima de 25 mil objetos, identificamos gargalo de draw calls ao usar malhas individuais THREE.Mesh, definindo a adoção obrigatória de InstancedMesh e BufferGeometry para escalar acima de 100 mil amostras no 5º período.", "[ROTEIRO - RAFAEL FARIAS - 08:45 às 09:30]\nNo Slide 09 consolidamos a matriz das quatro experimentações práticas da Fase 02.\nObserve que cada risco crítico da arquitetura foi neutralizado com código executável e dados reais antes de escrevermos uma linha do sistema monolítico de produção: sanitização tabular a 8.470 linhas por segundo com regra LD/2 e chardet; detecção multivariada MAPDA com ROC-AUC de 0,91 encaminhada para Ensemble com U-Net; explicabilidade instantânea em 85 milissegundos via TreeSHAP; e renderização 3D WebGL a 60 FPS acoplada à decisão soberana do geólogo.", "[ROTEIRO - RAFAEL FARIAS - 09:30 às 10:00]\nConcluímos este 4º período entregando não apenas uma especificação formal 100% aderente às diretrizes da banca, mas uma arquitetura multiagente validada em laboratório e demonstrada em um MVP interativo real.\nNosso roadmap para o 5º período está dividido em quatro entregas enxutas: empacotamento Docker dos silos MoE por commodity, construção da API assíncrona FastAPI integrada ao PostGIS 3D, acoplamento fullstack React com InstancedMesh para mais de 100 mil pontos, e fechamento do pipeline de Active Learning com laudos SHA-256.\nAgradecemos aos nossos orientadores, Prof. Me. Renato Luan e Prof. Me. Jeferson Silva, e à banca avaliadora. Estamos abertos a perguntas!"];
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let current = 0;
+    let timerSeconds = 0;
+    let timerHandle = null;
 
-    let currentIndex = 0;
-
-    function renderSlide(index) {
-      if (index < 0) index = 0;
-      if (index >= slidesData.length) index = slidesData.length - 1;
-      currentIndex = index;
-
-      const data = slidesData[currentIndex];
-      document.getElementById('slideImg').src = data.img;
-      document.getElementById('counter').innerText = `Slide ${data.num} de ${slidesData.length}`;
-      document.getElementById('notesSpeaker').innerText = data.speaker;
-      document.getElementById('notesText').innerText = data.notes;
-
-      // Update dots
-      const dots = document.querySelectorAll('.dot');
-      dots.forEach((dot, idx) => {
-        dot.classList.toggle('active', idx === currentIndex);
-      });
+    function fitViewport() {
+      if (document.body.classList.contains('export-mode')) return;
+      const vp = document.getElementById('deckViewport');
+      const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      vp.style.transform = `scale(${scale})`;
     }
 
-    function nextSlide() {
-      if (currentIndex < slidesData.length - 1) {
-        renderSlide(currentIndex + 1);
-      }
+    function goToSlide(idx) {
+      if (idx < 0 || idx >= slides.length) return;
+      slides[current].classList.remove('active');
+      current = idx;
+      slides[current].classList.add('active');
+      const num = String(current + 1).padStart(2, '0');
+      document.getElementById('hudSlideIndicator').textContent = `${num} / ${slides.length}`;
+      document.getElementById('notesHeaderLabel').textContent = `ROTEIRO DO APRESENTADOR — SLIDE ${num}`;
+      document.getElementById('notesBody').textContent = NOTES[current] || '';
     }
 
-    function prevSlide() {
-      if (currentIndex > 0) {
-        renderSlide(currentIndex - 1);
-      }
-    }
+    function nextSlide() { goToSlide(current + 1); }
+    function prevSlide() { goToSlide(current - 1); }
 
     function toggleNotes() {
-      const drawer = document.getElementById('notesDrawer');
-      const btn = document.getElementById('notesBtn');
-      drawer.classList.toggle('open');
-      btn.classList.toggle('btn-active');
+      document.getElementById('notesDrawer').classList.toggle('open');
     }
 
-    function toggleFullScreen() {
+    function toggleFullscreen() {
       if (!document.fullscreenElement) {
         document.documentElement.requestFullscreen();
       } else {
-        if (document.exitFullscreen) {
-          document.exitFullscreen();
-        }
+        document.exitFullscreen();
       }
     }
 
-    // Keyboard navigation
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
-        nextSlide();
-      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
-        prevSlide();
-      } else if (e.key === 'n' || e.key === 'N') {
-        toggleNotes();
-      } else if (e.key === 'f' || e.key === 'F') {
-        toggleFullScreen();
+    function toggleTimer() {
+      const btn = document.getElementById('timerBtn');
+      if (timerHandle) {
+        clearInterval(timerHandle);
+        timerHandle = null;
+      } else {
+        timerHandle = setInterval(() => {
+          timerSeconds++;
+          const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+          const s = String(timerSeconds % 60).padStart(2, '0');
+          btn.textContent = `⏱ ${m}:${s}`;
+        }, 1000);
       }
+    }
+
+    window.addEventListener('resize', fitViewport);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); nextSlide(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prevSlide(); }
+      else if (e.key === 'n' || e.key === 'N') { toggleNotes(); }
+      else if (e.key === 'f' || e.key === 'F') { toggleFullscreen(); }
+      else if (e.key === 't' || e.key === 'T') { toggleTimer(); }
+      else if (e.key >= '1' && e.key <= '9') { goToSlide(parseInt(e.key, 10) - 1); }
+      else if (e.key === '0') { goToSlide(9); }
     });
 
-    // Create dots
-    const dotsContainer = document.getElementById('dotsContainer');
-    slidesData.forEach((_, idx) => {
-      const dot = document.createElement('div');
-      dot.className = 'dot' + (idx === 0 ? ' active' : '');
-      dot.onclick = () => renderSlide(idx);
-      dotsContainer.appendChild(dot);
-    });
-
-    // Init
-    renderSlide(0);
+    fitViewport();
+    document.getElementById('notesBody').textContent = NOTES[0];
   </script>
 </body>
 </html>

@@ -44,6 +44,7 @@ Desktop.ini
 .BIN/
 .DS_Store
 
-# Temporary scratch logs
+# Temporary scratch logs & raw download caches
 *.log
 doc_dump.txt
+scratch/

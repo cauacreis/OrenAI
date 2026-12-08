@@ -138,20 +138,24 @@ O protótipo é uma aplicação estática e não exige instalação de dependên
 
 ```bash
 # Opção A: Via Node.js (npx)
-npx serve "Modelo De MVP/extracted_mvp" -p 8787
+npx serve --no-port-switching -l 8787 mvp
 
 # Opção B: Via Python
-python -m http.server 8787 --directory "Modelo De MVP/extracted_mvp"
+python -m http.server 8787 --directory mvp
 ```
 
 Acesse no navegador:
 - **Painel Principal & Superfície 2D:** [http://127.0.0.1:8787/](http://127.0.0.1:8787/)
 - **Visualização Volumétrica 3D do Subsolo:** [http://127.0.0.1:8787/#subsurface](http://127.0.0.1:8787/#subsurface)
-- **Datasets de Teste Inclusos:**
-  - `demo-data/orenai-demo-samples.csv`: Amostras com correlações Au/As/Cu para demonstração de workflow;
-  - `demo-data/orenai-usgs-soil-real-sample.csv`: Amostras geoquímicas reais extraídas da base pública USGS DS-801.
+- **Datasets Inclusos:**
+  - `demo-data/orenai-crixas-modelo-predicoes-real.csv`: 250 predições cegas do modelo MAPDA em Crixás/GO;
+  - `demo-data/orenai-crixas-anm-sgb-real.csv`: 137 processos ANM e ocorrências SGB reais de Crixás/GO;
+  - `demo-data/orenai-goias-crixas-belt-real.csv`: 150 amostras geoquímicas reais da faixa Goiás/Crixás;
+  - `demo-data/orenai-usgs-soil-real-sample.csv`: Amostras geoquímicas reais da base pública USGS DS-801;
+  - `demo-data/orenai-demo-samples.csv`: Amostras demonstrativas Au/As/Cu.
 
 ### 2. Aprofundar na Documentação Estratégica e Técnica
+- **Guia Prático Crixás, Métricas do Modelo & Próximos Passos:** [`docs/GUIA_CRIXAS_E_PROXIMOS_PASSOS.md`](docs/GUIA_CRIXAS_E_PROXIMOS_PASSOS.md)
 - **Arquitetura de Software e MAS:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - **Roadmap de Implementação e Engenharia:** [`docs/IMPLEMENTATION_ROADMAP.md`](docs/IMPLEMENTATION_ROADMAP.md)
 - **Revisão Bibliográfica e Fundamentação Científica:** [`docs/LITERATURE_REVIEW_MPM_XAI.md`](docs/LITERATURE_REVIEW_MPM_XAI.md)

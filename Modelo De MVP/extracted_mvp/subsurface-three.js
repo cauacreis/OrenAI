@@ -92,7 +92,7 @@ function createScene() {
   scene.fog = new THREE.Fog(0xf7f6f2, 12, 26);
 
   camera = new THREE.PerspectiveCamera(39, 1, 0.1, 80);
-  camera.position.set(5.4, 2.65, 6.5);
+  camera.position.set(6.4, 3.25, 7.8);
 
   controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0.15, -1.55, 0.08);
@@ -294,15 +294,29 @@ function createContourLines() {
   }
 }
 
-function createTextSprite(text, color = "#17191b") {
+function createTextSprite(text, color = "#17191b", borderColor = "rgba(17, 126, 127, 0.45)") {
   const canvas = document.createElement("canvas");
-  canvas.width = 192;
-  canvas.height = 72;
+  const measureCtx = canvas.getContext("2d");
+  const font = "700 24px Segoe UI, Arial, sans-serif";
+  measureCtx.font = font;
+  const textWidth = Math.ceil(measureCtx.measureText(text).width);
+  canvas.width = Math.max(120, textWidth + 34);
+  canvas.height = 56;
+
   const ctx = canvas.getContext("2d");
-  ctx.font = "700 28px Segoe UI, Arial, sans-serif";
+  ctx.font = font;
+  ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+  ctx.strokeStyle = borderColor;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.roundRect(4, 6, canvas.width - 8, canvas.height - 12, 12);
+  ctx.fill();
+  ctx.stroke();
+
   ctx.fillStyle = color;
   ctx.textBaseline = "middle";
-  ctx.fillText(text, 10, 36);
+  ctx.textAlign = "center";
+  ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 1);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -312,31 +326,122 @@ function createTextSprite(text, color = "#17191b") {
     depthWrite: false,
   });
   const sprite = new THREE.Sprite(material);
-  sprite.scale.set(1.25, 0.47, 1);
+  sprite.scale.set(canvas.width / 175, 0.32, 1);
   return sprite;
 }
 
-function createMarkers() {
-  markerGroup = new THREE.Group();
-  const markerGeometry = new THREE.SphereGeometry(0.075, 24, 12);
+function createDepthScaleLabels() {
+  const ticks = [
+    { y: 0.08, label: "0 m" },
+    { y: -0.92, label: "-150 m" },
+    { y: -1.78, label: "-300 m" },
+    { y: -2.64, label: "-450 m" },
+  ];
+  ticks.forEach((tick) => {
+    const sprite = createTextSprite(tick.label, "#5f6563", "rgba(154, 143, 128, 0.35)");
+    sprite.scale.multiplyScalar(0.72);
+    sprite.position.set(-world.width / 2 + 0.45, tick.y, world.depth / 2 - 0.12);
+    markerGroup.add(sprite);
+  });
+}
 
-  data.targets.forEach((target) => {
-    const point = toWorld(target.x, target.y, 0.18);
-    const color = target.status === "rejeitado" ? 0xd94b37 : target.status === "confirmado" ? 0x2b9b60 : 0x117e7f;
+function createMarkers() {
+  if (markerGroup) {
+    scene.remove(markerGroup);
+    markerGroup.traverse((child) => {
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) {
+        if (child.material.map) child.material.map.dispose();
+        child.material.dispose();
+      }
+    });
+  }
+  markerGroup = new THREE.Group();
+  createDepthScaleLabels();
+
+  // Subtle background surface points showing full dataset spatial distribution
+  const bgPoints = Array.isArray(data.samplePoints) ? data.samplePoints : [];
+  if (bgPoints.length > 0) {
+    const bgPositions = [];
+    const bgColors = [];
+    bgPoints.forEach((sp) => {
+      const pt = toWorld(sp.x, sp.y, 0.09);
+      bgPositions.push(pt.x, pt.y, pt.z);
+      const col = new THREE.Color(sp.score >= 80 ? 0xbf241f : sp.score >= 65 ? 0xf07a32 : 0x117e7f);
+      bgColors.push(col.r, col.g, col.b);
+    });
+    const bgGeom = new THREE.BufferGeometry();
+    bgGeom.setAttribute("position", new THREE.Float32BufferAttribute(bgPositions, 3));
+    bgGeom.setAttribute("color", new THREE.Float32BufferAttribute(bgColors, 3));
+    const bgCloud = new THREE.Points(
+      bgGeom,
+      new THREE.PointsMaterial({
+        size: 0.075,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.52,
+        depthWrite: false,
+      }),
+    );
+    markerGroup.add(bgCloud);
+  }
+
+  const markerGeometry = new THREE.SphereGeometry(0.08, 24, 12);
+  const placedLabels = [];
+
+  data.targets.forEach((target, idx) => {
+    const point = toWorld(target.x, target.y, 0.16);
+    const isRejected = target.status === "rejeitado";
+    const isConfirmed = target.status === "confirmado";
+    const colorHex = isRejected ? 0xd94b37 : isConfirmed ? 0x2b9b60 : 0x117e7f;
+    const borderCss = isRejected ? "rgba(217, 75, 55, 0.55)" : isConfirmed ? "rgba(43, 155, 96, 0.55)" : "rgba(17, 126, 127, 0.45)";
+
     const marker = new THREE.Mesh(
       markerGeometry,
       new THREE.MeshStandardMaterial({
-        color,
-        roughness: 0.52,
-        metalness: 0.05,
+        color: colorHex,
+        roughness: 0.45,
+        metalness: 0.08,
       }),
     );
     marker.position.copy(point);
     marker.castShadow = true;
     markerGroup.add(marker);
 
-    const label = createTextSprite(target.id.replace("AM-", "A"));
-    label.position.copy(point).add(new THREE.Vector3(0.34, 0.1, 0.02));
+    // De-conflict label positions vertically and radially when markers cluster
+    let labelY = point.y + 0.36;
+    let offsetX = 0.25;
+    let offsetZ = 0.05;
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      const candidate = new THREE.Vector3(point.x + offsetX, labelY, point.z + offsetZ);
+      const collides = placedLabels.some(
+        (prev) => Math.hypot(prev.x - candidate.x, prev.z - candidate.z) < 1.65 && Math.abs(prev.y - candidate.y) < 0.38,
+      );
+      if (!collides) break;
+      const angle = (idx * 1.15 + attempt * 0.95) % (Math.PI * 2);
+      offsetX = Math.cos(angle) * (0.55 + attempt * 0.16);
+      offsetZ = Math.sin(angle) * (0.42 + attempt * 0.12);
+      labelY = point.y + 0.36 + (attempt % 4) * 0.36;
+    }
+
+    const labelPos = new THREE.Vector3(point.x + offsetX, labelY, point.z + offsetZ);
+    placedLabels.push(labelPos);
+
+    // Thin leader stem connecting sphere to pill badge
+    const stemGeom = new THREE.BufferGeometry().setFromPoints([point, labelPos.clone().add(new THREE.Vector3(0, -0.14, 0))]);
+    const stem = new THREE.Line(
+      stemGeom,
+      new THREE.LineBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 0.55,
+      }),
+    );
+    markerGroup.add(stem);
+
+    const shortLabel = target.id.replace("AM-", "A");
+    const label = createTextSprite(shortLabel, "#17191b", borderCss);
+    label.position.copy(labelPos);
     markerGroup.add(label);
   });
 
@@ -416,10 +521,25 @@ function createVolumeBlob(hotspot, index, config) {
   const baseRotation = new THREE.Euler(-0.16, -0.62 + index * 0.28, 0.1);
   const sphere = new THREE.SphereGeometry(1, 48, 24);
   const scales = [
-    [1.9 + intensity * 0.9, 0.5 + intensity * 0.2, 0.98 + intensity * 0.5, 0.28],
-    [1.18 + intensity * 0.7, 0.38 + intensity * 0.18, 0.68 + intensity * 0.38, 0.52],
-    [0.62 + intensity * 0.48, 0.2 + intensity * 0.12, 0.36 + intensity * 0.26, 0.78],
+    [1.18 + intensity * 0.48, 0.36 + intensity * 0.14, 0.68 + intensity * 0.32, 0.16],
+    [0.78 + intensity * 0.38, 0.26 + intensity * 0.12, 0.46 + intensity * 0.24, 0.36],
+    [0.44 + intensity * 0.26, 0.16 + intensity * 0.08, 0.28 + intensity * 0.16, 0.74],
   ];
+
+  // Surface footprint ring directly above subsurface anomaly
+  const surfaceCenter = toWorld(hotspot.x, hotspot.y, 0.085);
+  const ringGeom = new THREE.RingGeometry(0.32 + intensity * 0.18, 0.37 + intensity * 0.22, 48);
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: config.heat[1],
+    transparent: true,
+    opacity: 0.45,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const ring = new THREE.Mesh(ringGeom, ringMat);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.copy(surfaceCenter);
+  group.add(ring);
 
   scales.forEach((scale, layerIndex) => {
     const color = layerIndex === 0 ? config.heat[0] : layerIndex === 1 ? config.heat[1] : config.heat[2];
@@ -494,9 +614,9 @@ function setCameraForSize() {
   const height = Math.max(1, container.clientHeight);
   camera.aspect = width / height;
   if (width < 640) {
-    camera.position.set(6.4, 4.8, 8.8);
+    camera.position.set(7.2, 5.2, 9.6);
   } else {
-    camera.position.set(5.4, 2.65, 6.5);
+    camera.position.set(6.4, 3.25, 7.8);
   }
   controls.target.set(0.15, -1.55, 0.08);
   camera.updateProjectionMatrix();
@@ -551,6 +671,13 @@ window.OrenAISubsurfaceScene = {
       setObjectOpacity(markerGroup || scene, view === "subsurface" ? 1 : 0.72);
     }
     if (view === "subsurface" && isReady) resize();
+  },
+  refreshData() {
+    if (!isReady) return;
+    createMarkers();
+    updateHeatLayer();
+    setObjectOpacity(markerGroup || scene, activeView === "subsurface" ? 1 : 0.72);
+    renderer.render(scene, camera);
   },
   resize,
   getStatus() {

@@ -1,0 +1,251 @@
+sample_id,fonte_campanha,unidade_litologica,latitude,longitude,cu_mgkg,zn_mgkg,pb_mgkg,ni_mgkg,co_mgkg,fe_pct,mn_mgkg,ag_mgkg,dist_falha_km,dist_ouro_real_km,alvo_ouro_real_5km,score_anomalia_mapda,fatores_dominantes
+    40300114,PGBC,Rio Vermelho,-14.59179,-49.96068,40,60,24,56,60,4.6,3200,0.25,0.544,0.73,1,91.0,has_bif_ferro/Arqueano/Greenstone
+    40300115,PGBC,Rio Vermelho,-14.57091,-49.97093,40,50,16,52,26,2.9,1900,0.35,1.33,0.22,1,90.9,has_bif_ferro/Greenstone/Arqueano
+    40300294,PGBC,Serra do Cotovelo,-14.89708,-49.68918,58,50,10,180,50,0.0,0,0.35,0.255,12.97,0,89.4,has_bif_ferro/Greenstone/Arqueano
+    40300295,PGBC,Serra do Cotovelo,-14.89892,-49.66351,50,45,10,180,60,0.0,0,0.35,0.273,12.31,0,89.3,has_bif_ferro/Arqueano/Greenstone
+CX-S-AJ-057,METAGO,Rio Vermelho,-14.62532,-49.95448,100,90,0,165,70,0.0,0,0.0,0.371,0.86,1,86.0,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-067,METAGO,Rio Vermelho,-14.64658,-49.95903,100,110,0,225,80,0.0,0,0.0,0.739,3.24,1,85.8,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-024,METAGO,Rio Vermelho,-14.64604,-49.9386,90,70,0,500,145,0.0,0,0.0,0.842,3.3,1,85.1,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-068,METAGO,Rio Vermelho,-14.65516,-49.95666,100,125,0,520,105,0.0,0,0.0,1.21,4.11,1,85.1,has_bif_ferro/Greenstone/Arqueano
+    40300009,PGBC,Serra do Cotovelo,-14.92146,-49.81622,10,12,8,6,3,0.7,85,0.25,1.125,22.38,0,85.0,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-100,METAGO,Rio Vermelho,-14.55712,-49.96734,50,65,0,220,80,0.0,0,0.0,0.578,0.46,1,83.8,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-041,METAGO,Rio Vermelho,-14.59326,-49.9616,70,55,0,60,30,0.0,0,0.0,0.642,0.56,1,83.7,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-037,METAGO,Rio Vermelho,-14.5784,-49.97606,75,75,0,80,55,0.0,0,0.0,0.737,1.07,1,83.7,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-619,METAGO,Rio Vermelho,-14.57224,-49.91204,30,60,15,30,25,0.0,0,0.0,0.605,2.54,1,83.6,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-031,METAGO,Rio Vermelho,-14.57409,-49.92131,60,110,0,105,50,0.0,0,0.0,1.353,1.72,1,83.6,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-038,METAGO,Rio Vermelho,-14.58246,-49.97279,70,95,0,80,50,0.0,0,0.0,0.751,1.28,1,83.5,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-054,METAGO,Rio Vermelho,-14.61629,-49.95685,70,80,0,55,20,0.0,0,0.0,0.012,0.72,1,83.4,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-633,METAGO,Rio Vermelho,-14.5773,-49.93243,60,90,20,165,50,0.0,0,0.0,1.69,1.09,1,83.2,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-055,METAGO,Rio Vermelho,-14.61675,-49.95824,85,80,0,105,60,0.0,0,0.0,0.166,0.85,1,83.2,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-053,METAGO,Rio Vermelho,-14.61407,-49.96614,90,65,0,130,60,0.0,0,0.0,0.294,1.75,1,83.1,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-685,METAGO,Rio Vermelho,-14.59631,-49.93745,130,135,30,80,55,0.0,0,0.0,0.578,1.23,1,83.0,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-664,METAGO,Rio Vermelho,-14.57265,-49.90415,20,40,20,35,30,0.0,0,0.0,0.121,3.21,1,82.9,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-743,METAGO,Rio Vermelho,-14.46324,-50.11158,20,20,15,30,15,0.0,0,0.0,0.154,10.98,0,82.6,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-039,METAGO,Rio Vermelho,-14.58832,-49.96905,50,60,0,60,40,0.0,0,0.0,0.686,1.34,1,82.4,has_bif_ferro/Greenstone/Arqueano
+    40300278,PGBC,São Patricinho,-14.82077,-49.68656,100,110,14,80,50,0.0,0,0.35,1.02,4.84,1,82.4,has_bif_ferro/Arqueano/Greenstone
+CX-S-AJ-042,METAGO,Rio Vermelho,-14.5869,-49.95606,50,85,0,65,40,0.0,0,0.0,0.058,0.82,1,82.4,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-627,METAGO,Rio Vermelho,-14.57545,-49.92316,50,90,30,160,50,0.0,0,0.0,1.55,1.49,1,82.3,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-618,METAGO,Rio Vermelho,-14.57178,-49.91065,10,30,15,15,10,0.0,0,0.0,0.448,2.69,1,82.2,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-623,METAGO,Rio Vermelho,-14.57317,-49.9176,35,80,30,145,55,0.0,0,0.0,1.185,2.04,1,82.1,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-645,METAGO,Rio Vermelho,-14.57101,-49.94035,180,340,30,385,130,0.0,0,0.0,1.878,1.97,1,81.9,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-036,METAGO,Rio Vermelho,-14.57701,-49.96678,25,40,0,45,40,0.0,0,0.0,0.811,0.65,1,81.9,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-646,METAGO,Rio Vermelho,-14.57011,-49.94036,155,220,25,255,105,0.0,0,0.0,1.852,2.01,1,81.8,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-066,METAGO,Rio Vermelho,-14.64208,-49.96415,75,75,0,80,55,0.0,0,0.0,0.863,2.99,1,81.8,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-780,METAGO,Rio Vermelho,-14.47215,-50.0786,30,30,10,40,25,0.0,0,0.0,0.547,7.41,0,81.6,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-035,METAGO,Rio Vermelho,-14.57342,-49.97329,25,35,0,30,15,0.0,0,0.0,1.311,0.5,1,81.5,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-056,METAGO,Rio Vermelho,-14.6199,-49.95544,80,55,0,85,45,0.0,0,0.0,0.116,0.55,1,81.5,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-705,METAGO,Rio Vermelho,-14.56926,-49.95289,55,80,15,130,60,0.0,0,0.0,0.614,1.17,1,81.4,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-632,METAGO,Rio Vermelho,-14.57775,-49.93104,45,75,25,85,50,0.0,0,0.0,1.58,1.02,1,81.4,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-625,METAGO,Rio Vermelho,-14.57409,-49.92131,45,95,30,250,110,0.0,0,0.0,1.353,1.72,1,81.3,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-744,METAGO,Rio Vermelho,-14.46232,-50.10833,5,5,10,15,15,0.0,0,0.0,0.204,10.72,0,81.3,has_bif_ferro/Greenstone/Arqueano
+    40300072,PGBC,Serra Azul,-14.64249,-49.78073,36,40,16,80,56,4.7,3000,0.25,0.524,1.47,1,81.3,has_bif_ferro/Arqueano/Greenstone
+CX-S-AJ-624,METAGO,Rio Vermelho,-14.57769,-49.91851,35,65,30,65,35,0.0,0,0.0,1.224,1.62,1,80.7,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-629,METAGO,Rio Vermelho,-14.57863,-49.92547,35,65,25,60,30,0.0,0,0.0,1.316,1.06,1,80.4,has_bif_ferro/Greenstone/Arqueano
+    40300289,PGBC,Serra do Cotovelo,-14.85451,-49.69089,120,100,44,270,110,0.0,0,0.0,1.01,8.46,0,80.4,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-429,METAGO,Córrego do Alagadinho,-14.81171,-49.99262,80,90,0,60,20,0.0,0,0.0,3.416,21.9,0,80.3,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-465,METAGO,Córrego do Alagadinho,-14.80666,-49.9736,10,25,0,195,30,0.0,0,0.0,2.9,21.02,0,80.0,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-281,METAGO,Córrego do Alagadinho,-14.85137,-49.96502,85,95,0,385,55,0.0,0,0.0,2.041,25.88,0,80.0,has_bif_ferro/Greenstone/ZR
+ST-D-SS-038,METAGO,Granito Faina,-14.21758,-49.52223,10,10,20,10,5,1.15,225,0.25,2.991,9.44,0,79.9,Greenstone/fault_density_10km/BI(lito)
+CX-S-GM-113,METAGO,Córrego do Alagadinho,-14.49627,-50.00798,70,100,0,65,40,0.0,0,0.0,0.869,1.71,1,79.8,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-065,METAGO,Rio Vermelho,-14.64347,-49.97018,80,90,0,110,100,0.0,0,0.0,0.798,3.47,1,79.8,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-237,METAGO,Córrego do Alagadinho,-14.83297,-49.99485,90,95,0,60,35,0.0,0,0.0,3.281,24.26,0,79.7,has_bif_ferro/Greenstone/ZR
+ST-D-LC-054,METAGO,Granitos sin a tarditectônicos,-14.16708,-49.69997,20,15,10,5,5,0.93,150,0.25,3.089,14.34,0,79.5,Greenstone/fault_density_10km/fault_density_5km
+    40300182,PGBC,Serra do Moinho,-14.57998,-49.61371,36,45,7,60,45,0.0,0,0.0,1.679,2.99,1,79.4,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-622,METAGO,Rio Vermelho,-14.57227,-49.91946,35,55,25,75,35,0.0,0,0.0,1.129,2.0,1,79.3,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-643,METAGO,Rio Vermelho,-14.57145,-49.93617,80,95,20,245,95,0.0,0,0.0,1.777,1.83,1,79.2,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-821,METAGO,Rio Vermelho,-14.47848,-50.07765,10,40,5,10,5,0.0,0,0.0,0.009,6.98,0,79.1,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-285,METAGO,Córrego do Alagadinho,-14.85089,-49.95898,15,50,0,525,55,0.0,0,0.0,2.057,25.8,0,78.9,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-562,METAGO,Córrego do Alagadinho,-14.73806,-49.99761,55,55,0,220,55,0.0,0,0.0,0.158,14.18,0,78.8,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-788,METAGO,Rio Vermelho,-14.46729,-50.10646,10,25,15,25,5,0.0,0,0.0,0.049,10.29,0,78.7,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-495,METAGO,Córrego do Alagadinho,-14.78144,-49.99509,10,35,0,255,25,0.0,0,0.0,2.508,18.69,0,78.6,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-279,METAGO,Córrego do Alagadinho,-14.85138,-49.96735,15,55,0,195,30,0.0,0,0.0,2.11,25.9,0,78.4,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-443,METAGO,Córrego do Alagadinho,-14.81345,-49.97682,25,25,0,500,35,0.0,0,0.0,3.67,21.81,0,78.4,has_bif_ferro/Greenstone/ZR
+    40300260,PGBC,São Patricinho,-14.77534,-49.72087,100,93,18,62,16,0.0,0,0.35,0.305,6.08,0,78.4,has_bif_ferro/Greenstone/Arqueano
+    40300250,PGBC,Serra do Moinho,-14.78257,-49.57382,40,69,20,150,18,0.0,0,0.35,0.237,0.09,1,78.3,has_bif_ferro/Greenstone/ZR
+    40300179,PGBC,Serra do Moinho,-14.57929,-49.63331,31,48,7,50,54,0.0,0,0.0,2.948,1.83,1,78.3,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-284,METAGO,Córrego do Alagadinho,-14.85361,-49.96036,15,25,0,235,55,0.0,0,0.0,1.747,26.11,0,78.3,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-468,METAGO,Córrego do Alagadinho,-14.80125,-49.9778,5,15,0,75,25,0.0,0,0.0,2.865,20.48,0,78.3,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-489,METAGO,Córrego do Alagadinho,-14.78096,-49.98766,15,25,0,535,65,0.0,0,0.0,2.236,18.45,0,78.3,has_bif_ferro/Greenstone/ZR
+    40300317,PGBC,São Patricinho,-14.92361,-49.66296,80,65,10,140,65,0.0,0,0.25,1.498,14.54,0,78.2,has_bif_ferro/Arqueano/Greenstone
+CX-S-AJ-439,METAGO,Córrego do Alagadinho,-14.80224,-49.99638,10,35,0,200,20,0.0,0,0.0,3.277,20.97,0,78.2,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-626,METAGO,Rio Vermelho,-14.5741,-49.92363,35,80,25,145,75,0.0,0,0.0,1.427,1.59,1,78.2,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-261,METAGO,Córrego do Alagadinho,-14.84234,-49.96739,10,25,0,200,20,0.0,0,0.0,3.067,24.9,0,78.1,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-547,METAGO,Córrego do Alagadinho,-14.76921,-49.98817,10,20,0,205,30,0.0,0,0.0,1.337,17.2,0,78.0,has_bif_ferro/Greenstone/ZR
+    40300186,PGBC,Córrego Fundo,-14.5744,-49.55989,26,32,6,42,16,0.0,0,0.0,0.134,3.3,1,78.0,has_bif_ferro/Greenstone/ZR
+ST-D-LC-039,METAGO,Granitos sin a tarditectônicos,-14.20669,-49.75257,10,10,5,5,5,0.6,155,0.35,0.361,17.7,0,78.0,Greenstone/fault_density_10km/fault_density_5km
+CX-S-AJ-283,METAGO,Córrego do Alagadinho,-14.85226,-49.96177,20,40,0,365,60,0.0,0,0.0,1.896,25.96,0,77.9,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-467,METAGO,Córrego do Alagadinho,-14.80215,-49.97548,5,10,0,95,20,0.0,0,0.0,2.734,20.55,0,77.8,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-903,METAGO,Córrego do Alagadinho,-14.53551,-50.09737,20,20,10,70,20,0.0,0,0.0,0.7,7.78,0,77.8,has_bif_ferro/Greenstone/ZR
+ST-D-LC-034,METAGO,Granito São José do Alegre,-14.23182,-49.71953,10,30,15,5,5,0.7,160,0.25,2.507,20.74,0,77.8,fault_density_10km/Greenstone/BI(lito)
+    40300100,PGBC,Caiamar - Tonalito Tocambira,-14.76144,-49.98427,24,20,16,200,38,3.5,380,0.35,0.415,16.26,0,77.6,Greenstone/fault_density_10km/ZR
+CX-S-AJ-442,METAGO,Córrego do Alagadinho,-14.81481,-49.97728,25,25,0,505,40,0.0,0,0.0,3.813,21.97,0,77.5,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-259,METAGO,Córrego do Alagadinho,-14.83827,-49.96741,20,50,0,310,35,0.0,0,0.0,3.505,24.45,0,77.5,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-270,METAGO,Córrego do Alagadinho,-14.84421,-49.98086,35,55,0,85,20,0.0,0,0.0,3.535,25.25,0,77.5,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-446,METAGO,Córrego do Alagadinho,-14.80896,-49.98288,35,20,0,360,40,0.0,0,0.0,3.84,21.41,0,77.4,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-445,METAGO,Córrego do Alagadinho,-14.81211,-49.98101,30,20,0,495,70,0.0,0,0.0,3.909,21.73,0,77.4,has_bif_ferro/Greenstone/ZR
+    40300181,PGBC,Serra do Moinho,-14.6037,-49.63286,23,45,5,48,21,0.0,0,0.0,1.748,4.06,1,77.4,has_bif_ferro/Greenstone/ZR
+CX-S-GM-135,METAGO,Córrego do Alagadinho,-14.54641,-50.11078,5,55,0,5,10,0.0,0,0.0,0.865,9.43,0,77.4,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-007,METAGO,Córrego do Alagadinho,-14.71272,-49.99169,40,40,0,990,70,0.0,0,0.0,1.337,11.34,0,77.3,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-436,METAGO,Córrego do Alagadinho,-14.8063,-49.99544,15,35,0,120,20,0.0,0,0.0,3.221,21.38,0,77.3,has_bif_ferro/Greenstone/ZR
+CX-S-GM-114,METAGO,Córrego do Alagadinho,-14.4904,-50.00894,40,55,0,50,30,0.0,0,0.0,0.232,2.15,1,77.2,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-438,METAGO,Córrego do Alagadinho,-14.8045,-49.99684,10,35,0,70,15,0.0,0,0.0,3.136,21.22,0,77.1,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-404,METAGO,Córrego do Alagadinho,-14.86622,-49.95101,40,60,0,160,50,0.0,0,0.0,1.156,27.49,0,77.1,has_bif_ferro/Greenstone/ZR
+    40300296,PGBC,São Patricinho,-14.9067,-49.65019,25,26,10,60,24,0.0,0,0.35,0.831,12.23,0,77.0,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-191,METAGO,Córrego do Alagadinho,-14.83297,-49.99485,25,35,0,5,25,0.0,0,0.0,3.281,24.26,0,77.0,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-226,METAGO,Córrego do Alagadinho,-14.84969,-49.99384,65,80,0,80,15,0.0,0,0.0,3.736,26.07,0,77.0,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-735,METAGO,Córrego do Alagadinho,-14.54412,-50.10429,5,20,10,15,15,0.0,0,0.0,0.549,8.69,0,76.9,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-394,METAGO,Córrego do Alagadinho,-14.87349,-49.95841,40,75,0,35,25,0.0,0,0.0,0.493,28.3,0,76.9,has_bif_ferro/Greenstone/ZR
+    50300343,PGBC,Ribeirão das Antas,-14.52038,-50.01554,40,90,16,100,100,6.0,10000,0.0,1.507,1.13,1,76.9,Arqueano/Greenstone/ZR
+CX-S-AJ-280,METAGO,Córrego do Alagadinho,-14.8482,-49.96504,5,30,0,150,15,0.0,0,0.0,2.382,25.53,0,76.9,has_bif_ferro/Greenstone/ZR
+    50300344,PGBC,Ribeirão das Antas,-14.52218,-50.03759,30,20,8,90,50,3.7,700,0.0,0.709,1.35,1,76.8,Arqueano/Greenstone/ZR
+CX-S-GM-116,METAGO,Córrego do Alagadinho,-14.49412,-50.03351,185,230,0,120,120,0.0,0,0.0,0.415,2.07,1,76.8,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-901,METAGO,Córrego do Alagadinho,-14.53278,-50.0932,15,20,10,55,25,0.0,0,0.0,0.597,7.3,0,76.8,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-299,METAGO,Córrego do Alagadinho,-14.86457,-49.98541,10,35,0,5,5,0.0,0,0.0,2.466,27.56,0,76.8,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-225,METAGO,Córrego do Alagadinho,-14.84607,-49.99386,30,90,0,190,30,0.0,0,0.0,3.583,25.67,0,76.7,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-466,METAGO,Córrego do Alagadinho,-14.80485,-49.97454,5,5,0,65,10,0.0,0,0.0,2.849,20.83,0,76.7,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-469,METAGO,Córrego do Alagadinho,-14.80171,-49.9792,5,25,0,90,15,0.0,0,0.0,3.014,20.56,0,76.7,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-444,METAGO,Córrego do Alagadinho,-14.81528,-49.98053,30,30,0,415,45,0.0,0,0.0,4.101,22.07,0,76.7,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-287,METAGO,Córrego do Alagadinho,-14.85596,-49.98173,5,5,0,5,5,0.0,0,0.0,2.716,26.56,0,76.6,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-323,METAGO,Córrego do Alagadinho,-14.82292,-49.97073,45,40,0,25,15,0.0,0,0.0,3.96,22.78,0,76.6,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-497,METAGO,Córrego do Alagadinho,-14.77964,-49.99695,15,30,0,165,20,0.0,0,0.0,2.225,18.55,0,76.5,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-450,METAGO,Córrego do Alagadinho,-14.81523,-49.96938,10,15,0,110,40,0.0,0,0.0,3.245,21.92,0,76.5,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-485,METAGO,Córrego do Alagadinho,-14.78589,-49.97973,10,20,0,130,25,0.0,0,0.0,1.928,18.83,0,76.5,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-434,METAGO,Córrego do Alagadinho,-14.80764,-49.99218,10,30,0,70,15,0.0,0,0.0,3.532,21.45,0,76.4,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-730,METAGO,Córrego do Alagadinho,-14.54641,-50.11078,5,15,10,5,5,0.0,0,0.0,0.865,9.43,0,76.4,has_bif_ferro/Greenstone/ZR
+    40300183,PGBC,Serra do Moinho,-14.60172,-49.60952,31,50,13,23,25,0.0,0,0.35,2.103,4.95,1,76.3,has_bif_ferro/Greenstone/ZR
+    40300212,PGBC,Córrego Fundo,-14.65697,-49.56015,23,36,14,50,23,0.0,0,0.35,2.263,7.2,0,76.3,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-001,METAGO,Córrego do Alagadinho,-14.72948,-49.99997,15,35,0,235,60,0.0,0,0.0,0.391,13.4,0,76.3,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-224,METAGO,Córrego do Alagadinho,-14.84563,-49.99618,15,50,0,90,20,0.0,0,0.0,3.326,25.67,0,76.3,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-544,METAGO,Córrego do Alagadinho,-14.76424,-49.98959,10,50,0,230,65,0.0,0,0.0,1.035,16.7,0,76.3,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-854,METAGO,Córrego do Alagadinho,-14.52831,-50.10668,10,30,10,5,5,0.0,0,0.0,0.818,8.7,0,76.2,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-006,METAGO,Córrego do Alagadinho,-14.71225,-49.98844,35,70,0,790,65,0.0,0,0.0,0.979,11.16,0,76.2,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-262,METAGO,Córrego do Alagadinho,-14.84188,-49.96507,10,25,0,130,35,0.0,0,0.0,3.069,24.83,0,76.2,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-252,METAGO,Córrego do Alagadinho,-14.83106,-49.97162,10,35,0,260,25,0.0,0,0.0,4.146,23.69,0,76.2,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-175,METAGO,Córrego do Alagadinho,-14.78589,-49.97973,5,15,0,70,15,0.0,0,0.0,1.928,18.83,0,76.1,has_bif_ferro/Greenstone/ZR
+    40300257,PGBC,Cabaçal,-14.80337,-49.67839,51,80,12,46,17,0.0,0,0.25,0.798,2.73,1,76.1,Arqueano/Greenstone/ZR
+CX-S-AJ-338,METAGO,Córrego do Alagadinho,-14.83144,-49.95536,10,25,0,145,30,0.0,0,0.0,2.363,23.63,0,76.1,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-260,METAGO,Córrego do Alagadinho,-14.83826,-49.96555,10,45,0,165,20,0.0,0,0.0,3.47,24.44,0,76.0,has_bif_ferro/Greenstone/ZR
+CX-S-GM-112,METAGO,Córrego do Alagadinho,-14.50258,-50.00285,40,65,0,105,10,0.0,0,0.0,1.73,1.77,1,76.0,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-339,METAGO,Córrego do Alagadinho,-14.83596,-49.9572,20,25,0,80,20,0.0,0,0.0,2.548,24.14,0,75.9,has_bif_ferro/Greenstone/ZR
+ST-D-LC-051,METAGO,Granitos sin a tarditectônicos,-14.18117,-49.71379,5,5,5,5,5,0.5,90,0.35,3.245,15.36,0,75.9,Greenstone/fault_density_10km/fault_density_5km
+CX-S-AJ-219,METAGO,Córrego do Alagadinho,-14.84292,-49.9962,5,20,0,5,5,0.0,0,0.0,3.235,25.37,0,75.9,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-725,METAGO,Córrego do Alagadinho,-14.53557,-50.11222,5,15,10,15,15,0.0,0,0.0,0.858,9.36,0,75.9,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-555,METAGO,Córrego do Alagadinho,-14.75524,-49.99846,10,45,0,200,45,0.0,0,0.0,0.268,16.01,0,75.9,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-490,METAGO,Córrego do Alagadinho,-14.78232,-49.98904,15,40,0,410,115,0.0,0,0.0,2.45,18.63,0,75.9,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-902,METAGO,Córrego do Alagadinho,-14.53325,-50.09738,5,10,5,30,10,0.0,0,0.0,0.879,7.75,0,75.8,has_bif_ferro/Greenstone/ZR
+ST-D-LC-036,METAGO,Granito São José do Alegre,-14.23359,-49.71164,25,50,35,10,15,2.3,785,0.25,2.119,21.09,0,75.8,fault_density_10km/Greenstone/fault_density_5km
+CX-S-AJ-734,METAGO,Córrego do Alagadinho,-14.54142,-50.10709,5,10,10,10,5,0.0,0,0.0,0.977,8.92,0,75.7,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-740,METAGO,Córrego do Alagadinho,-14.55137,-50.10658,5,20,15,15,10,0.0,0,0.0,0.152,9.15,0,75.7,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-168,METAGO,Córrego do Alagadinho,-14.75524,-49.99846,20,40,0,560,60,0.0,0,0.0,0.268,16.01,0,75.6,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-728,METAGO,Córrego do Alagadinho,-14.54553,-50.11728,5,20,10,5,5,0.0,0,0.0,1.432,10.08,0,75.6,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-570,METAGO,Córrego do Alagadinho,-14.74263,-50.0092,5,10,0,5,5,0.0,0,0.0,0.998,15.13,0,75.5,has_bif_ferro/Greenstone/ZR
+    40300263,PGBC,Serra Azul,-14.75487,-49.70212,128,180,32,120,44,0.0,0,0.25,1.435,4.67,1,75.5,has_bif_ferro/Greenstone/Arqueano
+ST-D-LC-037,METAGO,Granito São José do Alegre,-14.23268,-49.70979,45,90,55,10,10,1.82,280,0.35,2.033,21.03,0,75.5,fault_density_10km/Greenstone/fault_density_5km
+CX-S-AJ-428,METAGO,Córrego do Alagadinho,-14.81352,-49.99261,10,35,0,20,5,0.0,0,0.0,3.406,22.1,0,75.5,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-217,METAGO,Córrego do Alagadinho,-14.83749,-49.99529,5,25,0,10,10,0.0,0,0.0,3.232,24.76,0,75.5,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-269,METAGO,Córrego do Alagadinho,-14.8492,-49.98501,10,20,0,55,5,0.0,0,0.0,3.458,25.86,0,75.5,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-286,METAGO,Córrego do Alagadinho,-14.85369,-49.97849,30,30,0,10,5,0.0,0,0.0,2.592,26.27,0,75.5,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-216,METAGO,Córrego do Alagadinho,-14.83704,-49.99622,10,30,0,15,10,0.0,0,0.0,3.126,24.74,0,75.4,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-733,METAGO,Córrego do Alagadinho,-14.54369,-50.10847,10,35,15,20,15,0.0,0,0.0,0.903,9.12,0,75.4,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-856,METAGO,Córrego do Alagadinho,-14.52967,-50.10667,15,40,10,50,15,0.0,0,0.0,0.913,8.71,0,75.4,has_bif_ferro/Greenstone/ZR
+CX-S-GM-110,METAGO,"Anta, granito gnaisse",-14.50666,-50.00608,50,95,0,85,30,0.0,0,0.0,2.006,1.44,1,75.4,Greenstone/ZR/fault_density_10km
+CX-S-AJ-435,METAGO,Córrego do Alagadinho,-14.80856,-49.99496,10,40,0,25,10,0.0,0,0.0,3.212,21.62,0,75.3,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-231,METAGO,"Anta, granito gnaisse",-14.85827,-49.99241,70,110,0,150,35,0.0,0,0.0,3.498,26.98,0,75.2,Greenstone/ZR/fault_density_10km
+CX-S-AJ-729,METAGO,Córrego do Alagadinho,-14.54778,-50.11588,5,25,10,5,5,0.0,0,0.0,1.147,9.99,0,75.1,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-232,METAGO,"Anta, granito gnaisse",-14.86098,-49.9924,55,75,0,385,60,0.0,0,0.0,3.317,27.27,0,75.1,Greenstone/ZR/fault_density_10km
+CX-S-AJ-739,METAGO,Córrego do Alagadinho,-14.55227,-50.10704,10,40,15,25,15,0.0,0,0.0,0.116,9.23,0,75.1,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-426,METAGO,Córrego do Alagadinho,-14.81442,-49.99075,5,25,0,15,5,0.0,0,0.0,3.609,22.16,0,75.1,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-160,METAGO,Córrego do Alagadinho,-14.73901,-50.00782,15,30,0,170,20,0.0,0,0.0,0.874,14.7,0,75.1,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-569,METAGO,Córrego do Alagadinho,-14.7372,-50.00783,15,40,0,100,30,0.0,0,0.0,0.778,14.52,0,75.1,has_bif_ferro/Greenstone/ZR
+CX-S-GM-129,METAGO,Córrego do Alagadinho,-14.53278,-50.0932,5,20,0,25,10,0.0,0,0.0,0.597,7.3,0,75.0,has_bif_ferro/Greenstone/ZR
+ST-D-BL-089,METAGO,Granito São José do Alegre,-14.25689,-49.75831,5,15,10,5,5,0.76,80,0.25,1.21,23.28,0,74.9,Greenstone/fault_density_10km/BI(lito)
+CX-S-AJ-256,METAGO,Córrego do Alagadinho,-14.83785,-49.97484,40,60,0,745,130,0.0,0,0.0,3.798,24.48,0,74.9,has_bif_ferro/Greenstone/ZR
+CX-S-GM-123,METAGO,Córrego do Alagadinho,-14.52465,-50.09509,15,50,0,20,15,0.0,0,0.0,1.384,7.46,0,74.9,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-385,METAGO,"Anta, granito gnaisse",-14.87342,-49.94354,5,35,0,5,5,0.0,0,0.0,1.969,28.29,0,74.9,Greenstone/fault_density_10km/ZR
+CX-S-AJ-386,METAGO,"Anta, granito gnaisse",-14.87613,-49.94399,5,15,0,5,5,0.0,0,0.0,2.009,28.59,0,74.9,Greenstone/fault_density_10km/ZR
+    40300097,PGBC,Caiamar - Tonalito Tocambira,-14.71073,-49.95194,34,26,18,308,44,3.8,380,0.35,0.036,10.23,0,74.9,Greenstone/fault_density_10km/ZR
+    40300184,PGBC,Córrego Fundo,-14.58723,-49.576,32,34,37,50,50,0.0,0,0.0,0.435,3.08,1,74.9,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-186,METAGO,"Anta, granito gnaisse",-14.87268,-49.98026,5,20,0,10,5,0.0,0,0.0,1.476,28.38,0,74.9,Greenstone/ZR/fault_density_10km
+CX-S-AJ-013,METAGO,Córrego do Alagadinho,-14.69469,-50.00384,15,20,0,425,45,0.0,0,0.0,1.882,10.19,0,74.9,has_bif_ferro/Greenstone/ZR
+ST-D-LC-038,METAGO,Granitos sin a tarditectônicos,-14.20625,-49.75535,5,5,5,5,5,0.23,15,0.35,0.332,17.65,0,74.8,Greenstone/fault_density_10km/fault_density_5km
+CX-S-AJ-545,METAGO,Córrego do Alagadinho,-14.76514,-49.98819,10,35,0,380,100,0.0,0,0.0,1.006,16.76,0,74.8,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-855,METAGO,Córrego do Alagadinho,-14.52921,-50.10482,10,25,10,10,10,0.0,0,0.0,1.038,8.51,0,74.8,has_bif_ferro/Greenstone/ZR
+ST-D-LC-029,METAGO,Granito São José do Alegre,-14.22324,-49.72097,5,5,5,5,5,0.35,45,0.25,1.599,19.78,0,74.8,Greenstone/fault_density_10km/fault_density_5km
+CX-S-AJ-319,METAGO,"Anta, granito gnaisse",-14.87269,-49.98212,5,10,0,5,5,0.0,0,0.0,1.638,28.41,0,74.7,Greenstone/ZR/fault_density_10km
+CX-S-AJ-182,METAGO,Córrego do Alagadinho,-14.84467,-49.98364,10,10,0,55,15,0.0,0,0.0,3.695,25.34,0,74.7,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-432,METAGO,Córrego do Alagadinho,-14.80357,-49.99034,35,65,0,130,40,0.0,0,0.0,3.845,20.97,0,74.6,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-864,METAGO,Córrego do Alagadinho,-14.51785,-50.08955,15,20,5,55,25,0.0,0,0.0,1.497,6.92,0,74.6,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-282,METAGO,Córrego do Alagadinho,-14.85362,-49.96315,5,20,0,25,5,0.0,0,0.0,1.761,26.12,0,74.6,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-430,METAGO,Córrego do Alagadinho,-14.80764,-49.99032,25,55,0,110,40,0.0,0,0.0,3.732,21.41,0,74.6,has_bif_ferro/Greenstone/ZR
+CX-S-GM-150,METAGO,Córrego do Alagadinho,-14.47517,-50.04241,10,35,0,5,15,0.0,0,0.0,1.072,4.29,1,74.6,has_bif_ferro/Greenstone/ZR
+    40300030,PGBC,Córrego do Alagadinho,-14.83417,-49.97429,15,31,28,134,38,2.3,370,0.35,4.15,24.06,0,74.6,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-324,METAGO,Córrego do Alagadinho,-14.82472,-49.97026,20,30,0,115,35,0.0,0,0.0,4.068,22.98,0,74.6,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-565,METAGO,Córrego do Alagadinho,-14.73763,-50.00411,25,35,0,140,50,0.0,0,0.0,0.444,14.4,0,74.6,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-498,METAGO,Córrego do Alagadinho,-14.77649,-49.99929,35,50,0,940,90,0.0,0,0.0,1.794,18.29,0,74.6,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-738,METAGO,Córrego do Alagadinho,-14.55002,-50.10845,10,30,0,20,5,0.0,0,0.0,0.401,9.3,0,74.6,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-541,METAGO,Córrego do Alagadinho,-14.757,-49.98823,15,25,0,85,20,0.0,0,0.0,0.344,15.88,0,74.6,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-011,METAGO,Córrego do Alagadinho,-14.701,-49.99824,55,65,0,910,75,0.0,0,0.0,2.082,10.47,0,74.5,has_bif_ferro/Greenstone/Arqueano
+CX-S-GM-126,METAGO,Córrego do Alagadinho,-14.51654,-50.10116,5,10,0,5,5,0.0,0,0.0,0.459,8.17,0,74.5,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-851,METAGO,Córrego do Alagadinho,-14.52152,-50.10253,5,15,10,5,5,0.0,0,0.0,0.692,8.26,0,74.5,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-405,METAGO,Córrego do Alagadinho,-14.86668,-49.95287,10,15,0,35,10,0.0,0,0.0,0.946,27.54,0,74.5,has_bif_ferro/Greenstone/ZR
+ST-D-BL-100,METAGO,Granito São José do Alegre,-14.24447,-49.71807,10,25,25,5,10,1.9,710,0.25,1.796,22.16,0,74.5,fault_density_10km/Greenstone/BI(lito)
+CX-S-AJ-257,METAGO,Córrego do Alagadinho,-14.83741,-49.97671,10,55,0,105,15,0.0,0,0.0,3.928,24.45,0,74.4,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-732,METAGO,Córrego do Alagadinho,-14.5446,-50.1094,10,40,15,15,10,0.0,0,0.0,0.902,9.24,0,74.4,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-517,METAGO,Caiamar - Tonalito Tocambira,-14.75283,-49.9641,5,5,0,5,5,0.0,0,0.0,1.775,14.97,0,74.4,Greenstone/fault_density_10km/ZR
+CX-S-AJ-899,METAGO,Córrego do Alagadinho,-14.52465,-50.09509,20,15,15,35,20,0.0,0,0.0,1.384,7.46,0,74.4,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-731,METAGO,Córrego do Alagadinho,-14.54416,-50.11265,5,20,15,10,5,0.0,0,0.0,1.186,9.56,0,74.4,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-298,METAGO,"Anta, granito gnaisse",-14.86364,-49.98123,5,15,0,5,5,0.0,0,0.0,2.161,27.4,0,74.4,Greenstone/ZR/fault_density_10km
+CX-S-AJ-500,METAGO,Caiamar - Tonalito Tocambira,-14.77898,-49.9505,5,10,0,5,5,0.0,0,0.0,1.01,17.8,0,74.4,fault_density_10km/ZR/Greenstone
+CX-S-AJ-424,METAGO,Córrego do Alagadinho,-14.81621,-49.98796,35,45,0,145,20,0.0,0,0.0,3.922,22.3,0,74.3,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-849,METAGO,Intrusivas graníticas,-14.52473,-50.11504,5,20,5,5,10,0.0,0,0.0,0.143,9.59,0,74.3,Greenstone/fault_density_10km/ZR
+CX-S-AJ-543,METAGO,Córrego do Alagadinho,-14.76018,-49.99193,5,35,0,190,35,0.0,0,0.0,0.876,16.33,0,74.3,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-574,METAGO,Córrego do Alagadinho,-14.75031,-50.00777,10,25,0,180,60,0.0,0,0.0,0.837,15.85,0,74.3,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-268,METAGO,Córrego do Alagadinho,-14.84467,-49.98364,5,15,0,20,5,0.0,0,0.0,3.695,25.34,0,74.2,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-848,METAGO,Intrusivas graníticas,-14.52201,-50.11459,5,20,5,10,5,0.0,0,0.0,0.295,9.55,0,74.2,Greenstone/fault_density_10km/ZR
+CX-S-AJ-431,METAGO,Córrego do Alagadinho,-14.80583,-49.98986,25,45,0,65,20,0.0,0,0.0,3.826,21.2,0,74.2,has_bif_ferro/Greenstone/ZR
+CX-S-GM-109,METAGO,Ribeirão das Antas,-14.51119,-50.00838,35,70,0,50,40,0.0,0,0.0,2.371,1.28,1,74.2,Greenstone/ZR/Arqueano
+CX-S-AJ-265,METAGO,Córrego do Alagadinho,-14.84059,-49.98134,15,35,0,65,15,0.0,0,0.0,3.886,24.86,0,74.2,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-332,METAGO,Córrego do Alagadinho,-14.82785,-49.96142,10,25,0,15,10,0.0,0,0.0,3.092,23.26,0,74.2,has_bif_ferro/Greenstone/ZR
+ST-D-LC-064,METAGO,Coberturas detrito-lateríticas ferruginosas,-14.18576,-49.72674,5,20,5,5,5,0.3,25,0.25,2.789,15.57,0,74.2,Greenstone/fault_density_10km/fault_density_5km
+CX-S-AJ-726,METAGO,Córrego do Alagadinho,-14.53737,-50.11221,5,30,10,10,5,0.0,0,0.0,0.988,9.38,0,74.1,has_bif_ferro/Greenstone/ZR
+CX-S-GM-130,METAGO,"Anta, granito gnaisse",-14.5391,-50.09086,5,15,0,5,10,0.0,0,0.0,0.082,7.17,0,74.1,Greenstone/ZR/fault_density_10km
+CX-S-AJ-159,METAGO,Córrego do Alagadinho,-14.72094,-50.01022,5,10,0,80,15,0.0,0,0.0,0.137,13.03,0,74.1,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-727,METAGO,Córrego do Alagadinho,-14.53647,-50.11128,5,35,10,10,5,0.0,0,0.0,1.0,9.27,0,74.1,has_bif_ferro/Greenstone/ZR
+ST-D-LC-040,METAGO,Granitos sin a tarditectônicos,-14.20851,-49.75534,5,10,5,5,5,0.3,80,0.35,0.091,17.91,0,74.0,Greenstone/fault_density_10km/fault_density_5km
+    40300185,PGBC,Córrego Fundo - formação ferrífera,-14.6004,-49.5754,30,38,25,40,30,0.0,0,0.0,1.761,4.46,1,74.0,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-737,METAGO,Córrego do Alagadinho,-14.55137,-50.1089,10,30,15,20,10,0.0,0,0.0,0.329,9.39,0,74.0,has_bif_ferro/Greenstone/ZR
+    40300151,PGBC,Hidrolina,-14.54896,-49.51489,20,18,12,120,24,2.3,340,0.25,0.601,7.33,0,74.0,Greenstone/ZR/Arqueano
+CX-S-AJ-846,METAGO,"Anta, granito gnaisse",-14.52064,-50.10949,5,10,5,5,5,0.0,0,0.0,0.041,9.01,0,74.0,Greenstone/fault_density_10km/ZR
+CX-S-AJ-221,METAGO,Córrego do Alagadinho,-14.84428,-49.99758,25,35,0,25,15,0.0,0,0.0,3.132,25.55,0,74.0,has_bif_ferro/Greenstone/ZR
+    40300012,PGBC,"Anta, granito gnaisse",-14.9188,-49.8441,18,30,14,160,26,3.2,900,0.25,1.195,24.44,0,73.9,Greenstone/ZR/fault_density_10km
+CX-S-AJ-858,METAGO,Córrego do Alagadinho,-14.51383,-50.10117,5,15,10,20,5,0.0,0,0.0,0.268,8.21,0,73.9,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-654,METAGO,Córrego do Alagadinho,-14.56538,-49.89583,30,70,20,45,35,0.0,0,0.0,0.22,4.39,1,73.9,has_bif_ferro/Greenstone/ZR
+CX-S-GM-104,METAGO,Córrego do Alagadinho,-14.5226,-50.03431,40,5,0,75,35,0.0,0,0.0,0.377,1.0,1,73.9,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-931,METAGO,Córrego do Alagadinho,-14.47517,-50.04241,5,20,10,5,5,0.0,0,0.0,1.072,4.29,1,73.8,has_bif_ferro/Greenstone/ZR
+CX-S-GM-117,METAGO,Córrego do Alagadinho,-14.49367,-50.0349,10,35,0,15,10,0.0,0,0.0,0.519,2.21,1,73.8,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-220,METAGO,Córrego do Alagadinho,-14.84244,-49.99155,15,25,0,40,30,0.0,0,0.0,3.719,25.23,0,73.8,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-844,METAGO,Intrusivas graníticas,-14.51521,-50.10766,5,15,5,5,5,0.0,0,0.0,0.185,8.87,0,73.7,Greenstone/fault_density_10km/ZR
+CX-S-AJ-266,METAGO,Córrego do Alagadinho,-14.83969,-49.98274,15,35,0,90,70,0.0,0,0.0,4.056,24.78,0,73.7,has_bif_ferro/Greenstone/ZR
+    40300256,PGBC,Serra Azul,-14.80522,-49.66302,116,140,30,80,38,0.0,0,0.25,1.021,2.51,1,73.7,has_bif_ferro/Arqueano/Greenstone
+    40300069,PGBC,Serra Azul,-14.67085,-49.75664,20,32,12,24,18,2.2,720,0.35,0.166,4.29,1,73.6,has_bif_ferro/Greenstone/ZR
+CX-S-GM-120,METAGO,Córrego do Alagadinho,-14.51328,-50.07751,20,40,0,5,35,0.0,0,0.0,0.936,5.74,0,73.6,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-857,METAGO,Córrego do Alagadinho,-14.51518,-50.1007,5,15,5,20,10,0.0,0,0.0,0.403,8.14,0,73.6,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-033,METAGO,Córrego do Alagadinho,-14.56239,-49.93204,50,105,0,180,25,0.0,0,0.0,0.683,2.73,1,73.6,has_bif_ferro/Greenstone/Arqueano
+    40300074,PGBC,Cabaçal,-14.63017,-49.78654,70,94,32,120,170,6.3,5500,0.25,0.207,0.02,1,73.5,Arqueano/Greenstone/ZR
+CX-S-AJ-251,METAGO,Córrego do Alagadinho,-14.82925,-49.97303,10,35,0,145,15,0.0,0,0.0,4.321,23.51,0,73.5,has_bif_ferro/Greenstone/ZR
+    40300066,PGBC,Caiamar - Tonalito Tocambira,-14.73617,-49.76151,38,40,16,45,30,3.2,900,0.25,0.113,6.49,0,73.5,Greenstone/ZR/fault_density_10km
+CX-S-AJ-396,METAGO,Córrego do Alagadinho,-14.87711,-49.95979,15,60,0,20,10,0.0,0,0.0,0.613,28.71,0,73.5,has_bif_ferro/Greenstone/ZR
+CX-S-GM-136,METAGO,Córrego do Alagadinho,-14.54778,-50.11588,5,20,0,10,10,0.0,0,0.0,1.147,9.99,0,73.5,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-741,METAGO,Intrusivas graníticas,-14.52386,-50.12479,5,20,20,5,5,0.0,0,0.0,1.029,10.64,0,73.4,fault_density_10km/ZR/Greenstone
+CX-S-AJ-707,METAGO,Córrego do Alagadinho,-14.55613,-49.94692,70,65,30,225,55,0.0,0,0.0,0.799,2.39,1,73.4,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-008,METAGO,Córrego do Alagadinho,-14.71001,-49.99309,60,60,0,1625,110,0.0,0,0.0,1.487,11.12,0,73.4,has_bif_ferro/Greenstone/Arqueano
+CX-S-AJ-742,METAGO,Intrusivas graníticas,-14.52205,-50.12341,5,20,10,5,10,0.0,0,0.0,1.039,10.49,0,73.4,fault_density_10km/ZR/Greenstone
+CX-S-AJ-189,METAGO,Córrego do Alagadinho,-14.81847,-49.98702,10,35,0,20,30,0.0,0,0.0,4.045,22.53,0,73.4,has_bif_ferro/Greenstone/ZR
+    40300230,PGBC,Serra Azul,-14.7181,-49.72027,55,60,24,22,50,0.0,0,0.35,0.49,2.99,1,73.3,has_bif_ferro/Greenstone/ZR
+    50300168,PGBC,"Anta, gnaisse granodiorítico",-14.77656,-50.04187,3,22,8,2,2,0.45,100,0.0,1.498,20.07,0,73.3,ZR/fault_density_10km/Greenstone
+CX-S-GM-125,METAGO,Córrego do Alagadinho,-14.51382,-50.09885,5,10,0,20,10,0.0,0,0.0,0.464,7.96,0,73.2,has_bif_ferro/Greenstone/ZR
+CX-S-GM-115,METAGO,"Anta, granito gnaisse",-14.4886,-50.00941,40,45,0,140,65,0.0,0,0.0,0.049,2.3,1,73.2,Greenstone/ZR/fault_density_10km
+CX-S-AJ-365,METAGO,"Anta, granito gnaisse",-14.84765,-49.9432,60,70,0,165,55,0.0,0,0.0,1.326,25.44,0,73.1,Greenstone/ZR/fault_density_10km
+CX-S-AJ-002,METAGO,Córrego do Alagadinho,-14.72677,-50.00045,10,25,0,80,20,0.0,0,0.0,0.49,13.14,0,73.1,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-239,METAGO,Córrego do Alagadinho,-14.8343,-49.98927,5,10,0,20,5,0.0,0,0.0,3.887,24.3,0,73.1,has_bif_ferro/Greenstone/ZR
+CX-S-AJ-267,METAGO,Córrego do Alagadinho,-14.84196,-49.98365,5,20,0,30,5,0.0,0,0.0,3.921,25.04,0,73.0,has_bif_ferro/Greenstone/ZR

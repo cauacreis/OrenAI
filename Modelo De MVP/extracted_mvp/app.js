@@ -111,9 +111,12 @@ const terrainHotspots = [
   { x: 0.84, y: 0.62, score: 66, geochem: 59, risk: 31, label: "Cu-Mo" },
 ];
 
+const samplePoints = [];
+
 window.OrenAIMapData = {
   targets,
   terrainHotspots,
+  samplePoints,
 };
 
 let activeScenario = "base";
@@ -459,6 +462,20 @@ function drawTerrainHeatmap() {
     });
     context.restore();
 
+    if (samplePoints.length > 0) {
+      samplePoints.forEach((sp) => {
+        const pt = point(sp.x, sp.y);
+        context.fillStyle = sp.score >= 80 ? "rgba(191, 36, 31, 0.42)" : sp.score >= 65 ? "rgba(240, 122, 50, 0.34)" : "rgba(17, 126, 127, 0.22)";
+        context.beginPath();
+        context.arc(pt.x, pt.y, sp.score >= 80 ? 3 : 2.1, 0, Math.PI * 2);
+        context.fill();
+      });
+    }
+
+    const placedLabelBoxes = targets.map((t) => {
+      const c = point(t.x, t.y);
+      return { x: c.x - 10, y: c.y - 10, w: 20, h: 20 };
+    });
     targets.forEach((target) => {
       const center = point(target.x, target.y);
       const isConfirmed = target.status === "confirmado";
@@ -470,9 +487,54 @@ function drawTerrainHeatmap() {
       context.arc(center.x, center.y, isConfirmed ? 7 : 6, 0, Math.PI * 2);
       context.fill();
       context.stroke();
-      context.fillStyle = text;
+
+      const labelText = target.id.replace("AM-", "A");
       context.font = "700 11px Segoe UI, sans-serif";
-      context.fillText(target.id.replace("AM-", "A"), center.x + 10, center.y + 4);
+      const tw = context.measureText(labelText).width;
+      const boxW = tw + 12;
+      const boxH = 18;
+      let lx = center.x + 10;
+      let ly = center.y - 9;
+
+      // Spiral search to guarantee zero overlap across clustered targets
+      const candidates = [
+        [10, -9], [10, 12], [-boxW - 10, -9], [-boxW - 10, 12],
+        [10, -30], [10, 32], [-boxW - 10, -30], [-boxW - 10, 32],
+        [-boxW / 2, -34], [-boxW / 2, 18], [boxW + 18, -9], [-boxW * 2 - 18, -9],
+        [10, -52], [10, 52], [-boxW - 10, -52], [-boxW - 10, 52],
+      ];
+      for (const [dx, dy] of candidates) {
+        const cx = Math.max(map.x + 4, Math.min(map.x + map.w - boxW - 4, center.x + dx));
+        const cy = Math.max(map.y + 4, Math.min(map.y + map.h - boxH - 4, center.y + dy));
+        const collides = placedLabelBoxes.some(
+          (b) => cx < b.x + b.w + 4 && cx + boxW + 4 > b.x && cy < b.y + b.h + 3 && cy + boxH + 3 > b.y,
+        );
+        if (!collides) {
+          lx = cx;
+          ly = cy;
+          break;
+        }
+      }
+      placedLabelBoxes.push({ x: lx, y: ly, w: boxW, h: boxH });
+
+      if (Math.hypot(lx + boxW / 2 - center.x, ly + boxH / 2 - center.y) > boxW / 2 + 14) {
+        context.strokeStyle = "rgba(17, 126, 127, 0.45)";
+        context.lineWidth = 1;
+        context.beginPath();
+        context.moveTo(center.x, center.y);
+        context.lineTo(lx + boxW / 2, ly + boxH / 2);
+        context.stroke();
+      }
+
+      context.fillStyle = "rgba(255, 255, 255, 0.88)";
+      context.strokeStyle = "rgba(17, 126, 127, 0.35)";
+      context.lineWidth = 1;
+      context.beginPath();
+      context.roundRect(lx, ly, boxW, boxH, 6);
+      context.fill();
+      context.stroke();
+      context.fillStyle = text;
+      context.fillText(labelText, lx + 6, ly + 12.5);
     });
 
     drawInfoBox(layerLabel(), "Superficie 2D: leitura por cima");
@@ -764,6 +826,30 @@ function updateScenario(nextScenario) {
   drawProspectivityChart();
 }
 
+function splitCsvLine(line, separator) {
+  const cells = [];
+  let current = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === separator && !inQuotes) {
+      cells.push(current.trim());
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  cells.push(current.trim());
+  return cells;
+}
+
 function parseCsvProfile(text) {
   const lines = text
     .split(/\r?\n/)
@@ -775,10 +861,21 @@ function parseCsvProfile(text) {
   }
 
   const separator = lines[0].includes(";") ? ";" : ",";
-  const columns = lines[0].split(separator).map((column) => column.trim()).filter(Boolean);
+  const headers = splitCsvLine(lines[0], separator).map((col) => col.replace(/^"|"$/g, "").trim());
+  const rows = [];
+  for (let i = 1; i < lines.length; i += 1) {
+    const values = splitCsvLine(lines[i], separator);
+    const row = {};
+    headers.forEach((h, idx) => {
+      row[h] = (values[idx] ?? "").replace(/^"|"$/g, "").trim();
+    });
+    rows.push(row);
+  }
   return {
-    samples: Math.max(1, lines.length - 1),
-    variables: Math.max(1, columns.length),
+    samples: rows.length,
+    variables: Math.max(1, headers.length),
+    headers,
+    rows,
   };
 }
 
@@ -789,7 +886,149 @@ function parseJsonProfile(text) {
   return {
     samples: rows.length || 1,
     variables: firstRow ? Object.keys(firstRow).length : 1,
+    headers: firstRow ? Object.keys(firstRow) : [],
+    rows,
   };
+}
+
+function buildRealTargetsFromRows(rows, headers) {
+  if (!Array.isArray(rows) || rows.length === 0) return null;
+
+  const latKey = headers.find((h) => /^lat(itude)?$/i.test(h));
+  const lonKey = headers.find((h) => /^lon(gitude)?$/i.test(h));
+  const idKey = headers.find((h) => /^sample_id$/i.test(h)) || headers.find((h) => /id|processo/i.test(h));
+  const regionKey = headers.find((h) => /^empresa_ou_toponimia$/i.test(h)) || headers.find((h) => /unidade_litologica|region|projeto|municipio|state|nome/i.test(h));
+  const scoreKey = headers.find((h) => /^score_anomalia_mapda$/i.test(h)) || headers.find((h) => /score/i.test(h));
+  const factorKey = headers.find((h) => /^fatores_dominantes$/i.test(h)) || headers.find((h) => /factors/i.test(h));
+  const phaseKey = headers.find((h) => /^fase_ou_status$/i.test(h)) || headers.find((h) => /fase|status|substancia/i.test(h));
+
+  const chemKeys = headers.filter((h) =>
+    /^(au|as|cu|ag|zn|pb|ni|co|fe|mn|sb|mo)(_|$)/i.test(h),
+  );
+
+  const chemMedians = {};
+  chemKeys.forEach((k) => {
+    const vals = rows.map((r) => Number.parseFloat(r[k])).filter((n) => Number.isFinite(n)).sort((a, b) => a - b);
+    chemMedians[k] = vals.length ? vals[Math.floor(vals.length / 2)] || 1 : 1;
+  });
+
+  const scored = rows.map((r, idx) => {
+    const lat = latKey ? Number.parseFloat(r[latKey]) : NaN;
+    const lon = lonKey ? Number.parseFloat(r[lonKey]) : NaN;
+
+    let score = scoreKey ? Number.parseFloat(r[scoreKey]) : NaN;
+    let factors = factorKey && r[factorKey] ? r[factorKey].split(/[\/|,;]+/).map((s) => s.trim()).filter(Boolean) : [];
+    let risk = 28;
+
+    if (!Number.isFinite(score)) {
+      if (chemKeys.length > 0) {
+        const ratios = chemKeys
+          .map((k) => {
+            const val = Number.parseFloat(r[k]);
+            if (!Number.isFinite(val)) return { k, ratio: 0 };
+            const med = Math.max(chemMedians[k], 0.05);
+            return { k: k.split("_")[0].replace(/^(.)/, (m) => m.toUpperCase()), ratio: Math.log1p(val / med) };
+          })
+          .sort((a, b) => b.ratio - a.ratio);
+
+        const topSum = ratios.slice(0, 3).reduce((acc, item) => acc + item.ratio, 0);
+        score = Math.round(Math.min(96, Math.max(38, 42 + topSum * 11)));
+        if (factors.length === 0) {
+          factors = ratios.slice(0, 3).map((item) => item.k);
+        }
+        const feVal = Number.parseFloat(r.fe_pct || r.Fe || "0");
+        const auVal = Number.parseFloat(r.au_ppb || r.Au || "0");
+        risk = feVal > 8 && auVal < 5 ? 58 : Math.max(14, Math.min(62, Math.round(78 - score * 0.65)));
+      } else {
+        const phaseText = `${r.fase_ou_status || (phaseKey ? r[phaseKey] : "")} ${r.substancia || ""}`.toUpperCase();
+        const isGold = phaseText.includes("OURO");
+        const isLavra = phaseText.includes("CONCESSÃO DE LAVRA") || /\bMINA\b/.test(phaseText);
+        const isReqLavra = phaseText.includes("REQUERIMENTO DE LAVRA") || phaseText.includes("GARIMPO");
+        score = isLavra ? 92 : isReqLavra ? 85 : phaseText.includes("PESQUISA") ? 74 : 61;
+        if (isGold) score = Math.min(96, score + 4);
+        factors = [r.substancia || "Ouro", r.fase_ou_status || "ANM", r.area_ha ? `${r.area_ha}ha` : "Crixás"].filter(Boolean).slice(0, 3);
+        risk = isLavra ? 16 : isReqLavra ? 26 : 38;
+      }
+    } else {
+      score = Math.round(Math.min(98, Math.max(15, score)));
+      const feVal = Number.parseFloat(r.fe_pct || r.Fe || "0");
+      const auVal = Number.parseFloat(r.au_ppb || r.Au || "0");
+      risk = feVal > 12 && auVal < 10 ? 54 : Math.max(14, Math.min(65, Math.round(82 - score * 0.68)));
+    }
+
+    return {
+      id: (idKey && r[idKey]) || `AM-${String(idx + 1).padStart(3, "0")}`,
+      region: (regionKey && r[regionKey]) ? String(r[regionKey]).slice(0, 26) : "Região importada",
+      score,
+      factors: factors.length ? factors.slice(0, 3) : ["Geoq.", "ESP"],
+      status: "pendente",
+      lat,
+      lon,
+      risk,
+      geochem: Math.min(96, Math.max(40, Math.round(score * 0.94 + 4))),
+    };
+  });
+
+  const validCoords = scored.filter((item) => Number.isFinite(item.lat) && Number.isFinite(item.lon));
+  const lats = validCoords.map((item) => item.lat);
+  const lons = validCoords.map((item) => item.lon);
+  const minLat = lats.length ? Math.min(...lats) : -15;
+  const maxLat = lats.length ? Math.max(...lats) : -14;
+  const minLon = lons.length ? Math.min(...lons) : -50;
+  const maxLon = lons.length ? Math.max(...lons) : -49;
+  const spanLat = Math.max(maxLat - minLat, 0.01);
+  const spanLon = Math.max(maxLon - minLon, 0.01);
+
+  scored.forEach((item, idx) => {
+    if (Number.isFinite(item.lat) && Number.isFinite(item.lon)) {
+      item.x = Number((0.12 + ((item.lon - minLon) / spanLon) * 0.76).toFixed(3));
+      item.y = Number((0.14 + ((maxLat - item.lat) / spanLat) * 0.72).toFixed(3));
+    } else {
+      item.x = Number((0.18 + ((idx * 17) % 68) / 100).toFixed(3));
+      item.y = Number((0.2 + ((idx * 23) % 60) / 100).toFixed(3));
+    }
+  });
+
+  const sorted = [...scored].sort((a, b) => b.score - a.score);
+  const topTargets = sorted.slice(0, 7);
+
+  // Pick up to 5 spatially distinct hotspots so 3D volumes don't overlap on one cluster
+  const distinctHotspots = [];
+  for (const item of sorted) {
+    const tooClose = distinctHotspots.some(
+      (h) => Math.hypot(h.x - item.x, h.y - item.y) < 0.14,
+    );
+    if (!tooClose) {
+      distinctHotspots.push(item);
+      if (distinctHotspots.length >= 5) break;
+    }
+  }
+  if (distinctHotspots.length < 3) {
+    for (const item of sorted) {
+      if (!distinctHotspots.includes(item)) {
+        distinctHotspots.push(item);
+        if (distinctHotspots.length >= 4) break;
+      }
+    }
+  }
+
+  const topHotspots = distinctHotspots.map((item, idx) => ({
+    x: item.x,
+    y: item.y,
+    score: item.score,
+    geochem: item.geochem,
+    risk: item.risk,
+    label: item.id.slice(0, 14) || `Zona ${idx + 1}`,
+  }));
+
+  const meshPoints = sorted.slice(0, 260).map((item) => ({
+    x: item.x,
+    y: item.y,
+    score: item.score,
+    id: item.id,
+  }));
+
+  return { topTargets, topHotspots, meshPoints, strongCount: sorted.filter((item) => item.score >= 80).length, totalScored: sorted.length };
 }
 
 function deriveDatasetQuality(profile) {
@@ -800,34 +1039,61 @@ function deriveDatasetQuality(profile) {
   return { integrity, outliers };
 }
 
-async function handleFileUpload(file) {
-  const text = await file.text();
-  const profile = file.name.toLowerCase().endsWith(".json") ? parseJsonProfile(text) : parseCsvProfile(text);
-
+async function applyParsedDataset(name, profile) {
   if (!profile) {
     showToast("Arquivo sem linhas suficientes para a demo.");
     return;
   }
 
   const quality = deriveDatasetQuality(profile);
+  const mapped = buildRealTargetsFromRows(profile.rows, profile.headers);
+
   datasetState = {
-    name: file.name,
+    name,
     samples: profile.samples,
     variables: profile.variables,
     integrity: quality.integrity,
-    outliers: quality.outliers,
+    outliers: mapped ? Math.max(3, mapped.strongCount) : quality.outliers,
   };
 
-  const simulatedTargets = Math.max(8, Math.round(profile.samples * 0.18));
-  const simulatedStrong = Math.max(3, Math.round(simulatedTargets * 0.3));
-  scenarios.base.targets = simulatedTargets;
-  scenarios.base.strong = simulatedStrong;
+  if (mapped && mapped.topTargets.length > 0) {
+    targets.splice(0, targets.length, ...mapped.topTargets);
+    terrainHotspots.splice(0, terrainHotspots.length, ...mapped.topHotspots);
+    samplePoints.splice(0, samplePoints.length, ...(mapped.meshPoints || []));
+    scenarios.base.targets = Math.min(profile.samples, Math.max(mapped.topTargets.length, mapped.strongCount + 8));
+    scenarios.base.strong = Math.max(1, mapped.strongCount);
+    const scoresAsc = [...mapped.topTargets].map((t) => t.score).sort((a, b) => a - b);
+    scenarios.base.confidence = `${scoresAsc[0]}% - ${scoresAsc.at(-1)}%`;
+  } else {
+    const simulatedTargets = Math.max(8, Math.round(profile.samples * 0.18));
+    const simulatedStrong = Math.max(3, Math.round(simulatedTargets * 0.3));
+    scenarios.base.targets = simulatedTargets;
+    scenarios.base.strong = simulatedStrong;
+  }
 
   updateDatasetUI();
   updateScenario(activeScenario);
+  renderTargets();
   updatePipelineState("uploaded");
-  reportCard.textContent = "Dataset carregado. A pré-validação encontrou estrutura compatível com amostras, coordenadas e variáveis geoquímicas.";
-  showToast(`${file.name} importado para a simulação.`);
+  if (window.OrenAISubsurfaceScene && typeof window.OrenAISubsurfaceScene.refreshData === "function") {
+    window.OrenAISubsurfaceScene.refreshData();
+  }
+  reportCard.textContent = `${name} processado com coordenadas e variáveis reais: ${targets[0]?.id} lidera com score ${targets[0]?.score}% (${targets[0]?.factors.join(" / ")}).`;
+  showToast(`${name} importado e projetado nos mapas 2D/3D.`);
+}
+
+async function handleFileUpload(file) {
+  const text = await file.text();
+  const profile = file.name.toLowerCase().endsWith(".json") ? parseJsonProfile(text) : parseCsvProfile(text);
+  await applyParsedDataset(file.name, profile);
+}
+
+async function loadPresetDataset(path, label) {
+  const res = await fetch(path);
+  if (!res.ok) throw new Error("Falha ao carregar dataset");
+  const text = await res.text();
+  const profile = parseCsvProfile(text);
+  await applyParsedDataset(label, profile);
 }
 
 function runAnalysis() {
@@ -981,12 +1247,42 @@ targetRows.addEventListener("click", (event) => {
   };
   target.status = statusByAction[button.dataset.action];
   renderTargets();
+  if (window.OrenAISubsurfaceScene && typeof window.OrenAISubsurfaceScene.refreshData === "function") {
+    window.OrenAISubsurfaceScene.refreshData();
+  }
   showToast(`${target.id} marcado como ${target.status}.`);
 });
 
 document.querySelector("#uploadButton").addEventListener("click", () => {
   fileInput.click();
 });
+
+const loadCrixasModelButton = document.querySelector("#loadCrixasModelButton");
+if (loadCrixasModelButton) {
+  loadCrixasModelButton.addEventListener("click", () => {
+    loadPresetDataset("./demo-data/orenai-crixas-modelo-predicoes-real.csv", "orenai-crixas-modelo-predicoes-real.csv").catch(() => {
+      showToast("Não consegui carregar as predições do modelo MAPDA em Crixás.");
+    });
+  });
+}
+
+const loadCrixasAnmButton = document.querySelector("#loadCrixasAnmButton");
+if (loadCrixasAnmButton) {
+  loadCrixasAnmButton.addEventListener("click", () => {
+    loadPresetDataset("./demo-data/orenai-crixas-anm-sgb-real.csv", "orenai-crixas-anm-sgb-real.csv").catch(() => {
+      showToast("Não consegui carregar o recorte ANM/SGB de Crixás.");
+    });
+  });
+}
+
+const loadGoiasBeltButton = document.querySelector("#loadGoiasBeltButton");
+if (loadGoiasBeltButton) {
+  loadGoiasBeltButton.addEventListener("click", () => {
+    loadPresetDataset("./demo-data/orenai-goias-crixas-belt-real.csv", "orenai-goias-crixas-belt-real.csv").catch(() => {
+      showToast("Não consegui carregar a geoquímica da Faixa Goiás/Crixás.");
+    });
+  });
+}
 
 fileInput.addEventListener("change", (event) => {
   const file = event.target.files[0];

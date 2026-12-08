@@ -1,0 +1,86 @@
+name: OrenAI PR Quality Gate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  validate-code-and-data:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Check JavaScript syntax (MVP)
+        run: |
+          node --check mvp/app.js
+          node --check mvp/subsurface-three.js
+
+      - name: Check Python syntax
+        run: |
+          python -m compileall -q experiments
+          for dir in backend agents mapda xai tests; do
+            if [ -d "$dir" ]; then
+              python -m compileall -q "$dir"
+            fi
+          done
+
+      - name: Validate MVP CSV datasets integrity
+        run: |
+          python - <<'EOF'
+          import csv, glob
+
+          csvs = sorted(glob.glob("mvp/demo-data/*.csv"))
+          assert len(csvs) >= 4, f"Expected >=4 CSVs, found {len(csvs)}"
+          for path in csvs:
+              with open(path, encoding="utf-8") as f:
+                  reader = list(csv.reader(f))
+              assert len(reader) >= 2, f"{path} has fewer than 2 rows"
+              headers = [h.strip().lower() for h in reader[0]]
+              has_latlon = "latitude" in headers and "longitude" in headers
+              has_xy = "x" in headers and "y" in headers
+              assert has_latlon or has_xy, f"{path} missing coordinates (lat/lon or x/y): {headers}"
+              print(f"OK: {path} ({len(reader)-1} rows, {len(headers)} cols)")
+          EOF
+
+      - name: Guard against large raw files (>25 MB)
+        run: |
+          python - <<'EOF'
+          import os
+          limit = 25 * 1024 * 1024
+          oversized = []
+          for root, dirs, files in os.walk("."):
+              dirs[:] = [d for d in dirs if d not in (".git", ".venv", "scratch", "node_modules")]
+              for fn in files:
+                  p = os.path.join(root, fn)
+                  sz = os.path.getsize(p)
+                  if sz > limit:
+                      oversized.append((p, round(sz / 1024 / 1024, 2)))
+          assert not oversized, f"Oversized files detected: {oversized}"
+          print("OK: No oversized files (>25 MB).")
+          EOF
+
+      - name: Run pytest (when tests exist)
+        run: |
+          if [ -d "tests" ] && [ "$(ls -A tests)" ]; then
+            pip install -q pytest
+            if [ -f "requirements.txt" ]; then
+              pip install -q -r requirements.txt
+            fi
+            pytest -v
+          else
+            echo "No tests/ directory yet; skipping pytest."
+          fi

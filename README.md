@@ -155,6 +155,8 @@ Acesse no navegador:
   - `demo-data/orenai-demo-samples.csv`: Amostras demonstrativas Au/As/Cu.
 
 ### 2. Aprofundar na Documentação Estratégica e Técnica
+- **Guia de Contribuição, Branches, PRs & Regras de Teste:** [`CONTRIBUTING.md`](CONTRIBUTING.md) ([Template de PR](.github/PULL_REQUEST_TEMPLATE.md) | [CI Gate](.github/workflows/ci.yml))
+- **Sprint Paralela (Cauã, Gabryel e Rafael):** [`docs/SPRINT_TASKS_3_DEVS.md`](docs/SPRINT_TASKS_3_DEVS.md)
 - **Guia Prático Crixás, Métricas do Modelo & Próximos Passos:** [`docs/GUIA_CRIXAS_E_PROXIMOS_PASSOS.md`](docs/GUIA_CRIXAS_E_PROXIMOS_PASSOS.md)
 - **Arquitetura de Software e MAS:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - **Roadmap de Implementação e Engenharia:** [`docs/IMPLEMENTATION_ROADMAP.md`](docs/IMPLEMENTATION_ROADMAP.md)

@@ -175,6 +175,28 @@ Objetivo: conectar Frontend -> Backend FastAPI -> Motor MAPDA + Agentes MAS + Pe
 
 ---
 
+## 5.1 Onda 2 — Itens vindos do comparativo com a MINML ([`COMPARATIVO_MINML.md`](COMPARATIVO_MINML.md))
+
+### `TASK-C4` — Exportação GIS (GeoPackage / GeoJSON / Shapefile)
+- **Responsável:** Cauã | **Branch:** `feat/caua-gis-export` | **Depende de:** `TASK-C1`
+- **Arquivos alvo:** `backend/routers/export.py`, `tests/backend/test_gis_export.py`
+- **Escopo:** endpoint `GET /api/v1/export?format=gpkg|geojson|shp` com alvos, score, fatores SHAP e status HITL, em WGS84 (EPSG:4326) e opção SIRGAS 2000.
+- **DoD:** arquivo abre no QGIS com os atributos corretos.
+- **Teste:** `.\.venv\Scripts\python.exe -m pytest tests/backend/test_gis_export.py -v`
+
+### `TASK-G4` — Métrica de validação no formato de mercado (percentil / quartil)
+- **Responsável:** Gabryel | **Branch:** `ml/gabryel-percentile-validation` | **Depende de:** `TASK-G1`
+- **Arquivos alvo:** `mapda/metrics.py`, `tests/ml/test_percentile_metrics.py`
+- **Escopo:** calcular a fração das ocorrências conhecidas que caem no quartil superior e o percentil de cada alvo, no teste cego de Crixás, e gerar a tabela para o pitch.
+- **Teste:** `.\.venv\Scripts\python.exe -m pytest tests/ml/test_percentile_metrics.py -v`
+
+### `TASK-R4` — Botão "Exportar para GIS" e coluna de percentil na tabela de alvos
+- **Responsável:** Rafael | **Branch:** `feat/rafael-gis-export-ui` | **Depende de:** `TASK-C4`, `TASK-G4`
+- **Arquivos alvo:** `mvp/app.js`, `mvp/index.html`
+- **DoD:** botão baixa o arquivo (ou GeoJSON gerado no navegador no modo offline); `node --check` passa e há print no PR.
+
+---
+
 ## 6. Resumo Rápido: O que cada um puxa HOJE
 
 1. **Cauã:** cria `feat/caua-fastapi-contract` -> escreve `docs/API_CONTRACT.md` + `backend/` (`TASK-C1`).

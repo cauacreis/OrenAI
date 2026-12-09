@@ -247,6 +247,60 @@
               <div class="heatmap-wrap" data-view="surface" data-surface-mode="tactical">
                 <canvas id="terrainHeatmap" width="920" height="420" aria-label="Mapa de calor de superfície"></canvas>
                 <div id="geoMapViewport" class="geo-map-viewport" aria-label="Mapa geográfico real em coordenadas WGS84" hidden></div>
+                <aside class="map-legend-widget" id="mapLegendWidget" aria-label="Legenda dos pontos e manchas do mapa">
+                  <button
+                    class="map-legend-toggle"
+                    id="toggleMapLegendBtn"
+                    type="button"
+                    aria-expanded="true"
+                    aria-controls="mapLegendBody"
+                  >
+                    <span class="map-legend-toggle-title">
+                      <i data-lucide="info"></i>
+                      <span>Legenda</span>
+                    </span>
+                    <span class="map-legend-toggle-action" id="toggleMapLegendLabel">Esconder</span>
+                  </button>
+                  <div class="map-legend-body" id="mapLegendBody">
+                    <div class="legend-section">
+                      <span class="legend-heading">Alvos prioritários (borda branca)</span>
+                      <div class="legend-item">
+                        <span class="legend-dot target-confirmed"></span>
+                        <span>Confirmado pelo geólogo</span>
+                      </div>
+                      <div class="legend-item">
+                        <span class="legend-dot target-pending"></span>
+                        <span>Pendente de revisão</span>
+                      </div>
+                      <div class="legend-item">
+                        <span class="legend-dot target-rejected"></span>
+                        <span>Rejeitado na revisão</span>
+                      </div>
+                    </div>
+                    <div class="legend-section">
+                      <span class="legend-heading">Amostras da malha (pontos menores)</span>
+                      <div class="legend-item">
+                        <span class="legend-dot sample-high"></span>
+                        <span>Anomalia forte (≥ 80%)</span>
+                      </div>
+                      <div class="legend-item">
+                        <span class="legend-dot sample-mid"></span>
+                        <span>Anomalia moderada (65%–79%)</span>
+                      </div>
+                      <div class="legend-item">
+                        <span class="legend-dot sample-low"></span>
+                        <span>Fundo regional (&lt; 65%)</span>
+                      </div>
+                    </div>
+                    <div class="legend-section">
+                      <span class="legend-heading">Círculos / zonas de calor</span>
+                      <div class="legend-item">
+                        <span class="legend-heat-bar"></span>
+                        <span id="legendHeatHint">Concentração de Score MAPDA</span>
+                      </div>
+                    </div>
+                  </div>
+                </aside>
                 <div id="geoMapNotice" class="map-overlay-state" role="status" hidden></div>
                 <div id="mapEmptyState" class="map-empty-state" role="status" hidden></div>
                 <div id="subsurfaceViewport" class="subsurface-viewport" aria-label="Visualização 3D do subsolo" hidden></div>
@@ -257,11 +311,11 @@
               <div class="panel-header compact">
                 <div>
                   <h2>Leitura executiva</h2>
-                  <p>O que a demo quer provar em 2 minutos.</p>
+                  <p>Resumo dinâmico do dataset ativo. Clique em um cartão para ir direto ao ponto no mapa.</p>
                 </div>
               </div>
 
-              <div class="insight-list">
+              <div class="insight-list" id="insightList">
                 <article>
                   <span class="insight-kicker">Zona A</span>
                   <strong>Hotspot norte-leste</strong>

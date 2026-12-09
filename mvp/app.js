@@ -22,6 +22,12 @@ const runAnalysisButton = document.querySelector("#runAnalysisButton");
 const reportDialog = document.querySelector("#reportDialog");
 const reportSummary = document.querySelector("#reportSummary");
 const downloadReportButton = document.querySelector("#downloadReportButton");
+const mapLegendWidget = document.querySelector("#mapLegendWidget");
+const toggleMapLegendBtn = document.querySelector("#toggleMapLegendBtn");
+const toggleMapLegendLabel = document.querySelector("#toggleMapLegendLabel");
+const mapLegendBody = document.querySelector("#mapLegendBody");
+const legendHeatHint = document.querySelector("#legendHeatHint");
+const insightList = document.querySelector("#insightList");
 
 const { escapeHtml, computeScaleBar } = window.OrenAIHelpers || {
   escapeHtml: (value) => String(value ?? ""),
@@ -146,6 +152,8 @@ let activeLayer = "prospectivity";
 let activeMapView = "surface";
 let activeSurfaceMode = "tactical";
 let activeBasemap = "osm";
+let selectedTargetId = null;
+let isLegendExpanded = true;
 let analysisRuns = 1;
 let datasetState = {
   name: "geoquimica_demo.csv",
@@ -175,6 +183,75 @@ function refreshIcons() {
   if (window.lucide) {
     window.lucide.createIcons();
   }
+}
+
+function updateLegendControl() {
+  if (legendHeatHint) {
+    const hints = {
+      prospectivity: "Concentração de Score MAPDA",
+      geochemistry: "Intensidade geoquímica da malha",
+      risk: "Zonas com maior risco / ruído",
+    };
+    legendHeatHint.textContent = hints[activeLayer] || hints.prospectivity;
+  }
+  if (mapLegendWidget && toggleMapLegendBtn && mapLegendBody && toggleMapLegendLabel) {
+    mapLegendWidget.classList.toggle("is-collapsed", !isLegendExpanded);
+    mapLegendBody.hidden = !isLegendExpanded;
+    toggleMapLegendBtn.setAttribute("aria-expanded", String(isLegendExpanded));
+    toggleMapLegendLabel.textContent = isLegendExpanded ? "Esconder" : "Mostrar";
+  }
+}
+
+function formatTargetCoords(target) {
+  if (target && Number.isFinite(target.lat) && Number.isFinite(target.lon)) {
+    return `${target.lat.toFixed(5)}, ${target.lon.toFixed(5)}`;
+  }
+  if (target && Number.isFinite(target.utmX) && Number.isFinite(target.utmY)) {
+    return `UTM ${Math.round(target.utmX)}, ${Math.round(target.utmY)}`;
+  }
+  return "Projeção relativa";
+}
+
+function describeMapQuadrant(x, y) {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return "Centro da área";
+  const ns = y < 0.38 ? "Norte" : y > 0.62 ? "Sul" : "Centro";
+  const ew = x < 0.38 ? "oeste" : x > 0.62 ? "leste" : "central";
+  if (ns === "Centro" && ew === "central") return "Centro da área";
+  if (ns === "Centro") return ew === "oeste" ? "Oeste" : "Leste";
+  if (ew === "central") return ns;
+  return `${ns}-${ew}`;
+}
+
+function focusTargetOnMap(targetId) {
+  const target = targets.find((item) => item.id === targetId);
+  if (!target) return;
+
+  selectedTargetId = target.id;
+  renderTargets();
+
+  const mapSection = document.querySelector("#heatmap");
+  if (mapSection) {
+    mapSection.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  if (activeMapView === "subsurface") {
+    if (window.OrenAISubsurfaceScene && typeof window.OrenAISubsurfaceScene.focusTarget === "function") {
+      window.OrenAISubsurfaceScene.focusTarget(target.id);
+    }
+    showToast(`${target.id} focado no Subsolo 3D (${formatTargetCoords(target)}).`);
+    return;
+  }
+
+  if (activeSurfaceMode === "geo" && leafletMap && typeof leafletMap.focusTarget === "function") {
+    const focused = leafletMap.focusTarget(target.id);
+    if (focused) {
+      showToast(`${target.id} focado no mapa (${formatTargetCoords(target)}).`);
+      return;
+    }
+  }
+
+  drawTerrainHeatmap();
+  showToast(`${target.id} destacado no mapa (${formatTargetCoords(target)}).`);
 }
 
 function prepareCanvas(canvas, context) {
@@ -432,6 +509,7 @@ function heatColor(value, layer) {
 
 function drawTerrainHeatmap() {
   updateMapVisibility();
+  updateLegendControl();
   if (activeMapView === "subsurface") {
     syncSubsurfaceScene();
     return;
@@ -440,6 +518,7 @@ function drawTerrainHeatmap() {
   if (activeSurfaceMode === "geo") {
     if (leafletMap && geoMapViewport) {
       const result = leafletMap.render(geoMapViewport, window.OrenAIMapData, activeLayer, {
+        selectedTargetId,
         onTileWarning: (msg) => showToast(msg),
       });
       if (!result.rendered && result.reason === "no_geographic_coords") {
@@ -708,6 +787,22 @@ function drawTerrainHeatmap() {
       context.stroke();
       context.fillStyle = text;
       context.fillText(labelText, lx + 6, ly + 12.5);
+
+      if (selectedTargetId && target.id === selectedTargetId) {
+        context.save();
+        context.strokeStyle = "#f59e0b";
+        context.lineWidth = 2.5;
+        context.beginPath();
+        context.arc(center.x, center.y, 13, 0, Math.PI * 2);
+        context.stroke();
+        context.setLineDash([3, 3]);
+        context.strokeStyle = teal;
+        context.lineWidth = 1.5;
+        context.beginPath();
+        context.arc(center.x, center.y, 18, 0, Math.PI * 2);
+        context.stroke();
+        context.restore();
+      }
     });
 
     drawInfoBox(layerLabel(), `Dataset: ${datasetState.title}`);
@@ -726,6 +821,90 @@ function formatStatus(status) {
   return labels[status] || status;
 }
 
+function renderExecutiveInsights() {
+  if (!insightList || targets.length === 0) return;
+
+  const sortedByScore = [...targets].sort((a, b) => b.score - a.score);
+  const leadTarget = sortedByScore[0];
+
+  const warningTarget =
+    sortedByScore.find((item) => item.missingChemWarning) ||
+    [...targets]
+      .filter((item) => item.id !== leadTarget?.id)
+      .sort((a, b) => (b.risk || 0) - (a.risk || 0))[0] ||
+    leadTarget;
+
+  const pendingTargets = sortedByScore.filter((item) => item.status === "pendente");
+  const nextActionTarget = pendingTargets[0] || leadTarget;
+
+  const leadLocation = `${describeMapQuadrant(leadTarget.x, leadTarget.y)} · ${formatTargetCoords(leadTarget)}`;
+  const warningLocation = `${describeMapQuadrant(warningTarget.x, warningTarget.y)} · ${formatTargetCoords(warningTarget)}`;
+  const actionLocation = `${describeMapQuadrant(nextActionTarget.x, nextActionTarget.y)} · ${formatTargetCoords(nextActionTarget)}`;
+
+  const warningHeadline = warningTarget.missingChemWarning
+    ? `${warningTarget.id} · dado incompleto`
+    : `${warningTarget.id} · risco ${warningTarget.risk || 0}%`;
+
+  const warningBody = warningTarget.missingChemWarning
+    ? `${warningTarget.region} pontuou ${warningTarget.score}%, mas tem Fe e Mn zerados${Number.isFinite(warningTarget.distGoldKm) ? ` e fica a ${warningTarget.distGoldKm.toFixed(1)} km de ouro catalogado` : ""}. Validar ensaio antes de priorizar.`
+    : `${warningTarget.region} merece conferência por maior risco relativo (${warningTarget.risk || 0}%) frente às amostras vizinhas.`;
+
+  const actionTitle =
+    pendingTargets.length > 0
+      ? `Revisar ${pendingTargets.length} ${pendingTargets.length === 1 ? "amostra" : "amostras"}`
+      : `Revisão HITL concluída (${targets.length}/${targets.length})`;
+
+  const actionBody =
+    pendingTargets.length > 0
+      ? `Próxima prioridade pendente: ${nextActionTarget.id} (${nextActionTarget.region}, ${nextActionTarget.score}%). Confirme ou rejeite antes do relatório.`
+      : `Todos os alvos prioritários já passaram por revisão humana. Gere o relatório para exportação.`;
+
+  const cards = [
+    {
+      kicker: "Líder do ranking",
+      kickerClass: "",
+      title: `${leadTarget.id} · ${leadTarget.region} (${leadTarget.score}%)`,
+      body: `Fatores principais: ${(leadTarget.factors || []).join(" / ") || "Assinatura geoquímica"}.`,
+      location: leadLocation,
+      targetId: leadTarget.id,
+    },
+    {
+      kicker: "Atenção",
+      kickerClass: "warning",
+      title: warningHeadline,
+      body: warningBody,
+      location: warningLocation,
+      targetId: warningTarget.id,
+    },
+    {
+      kicker: "Próxima ação",
+      kickerClass: "success",
+      title: actionTitle,
+      body: actionBody,
+      location: actionLocation,
+      targetId: nextActionTarget.id,
+    },
+  ];
+
+  insightList.innerHTML = cards
+    .map(
+      (card) => `
+      <article class="insight-card-interactive${selectedTargetId === card.targetId ? " is-active" : ""}" data-focus-target="${escapeHtml(card.targetId)}" tabindex="0" role="button" aria-label="Localizar ${escapeHtml(card.targetId)} no mapa">
+        <div>
+          <span class="insight-kicker${card.kickerClass ? ` ${card.kickerClass}` : ""}">${escapeHtml(card.kicker)}</span>
+          <strong>${escapeHtml(card.title)}</strong>
+          <p>${escapeHtml(card.body)}</p>
+        </div>
+        <div class="insight-location-bar">
+          <span class="insight-location-coords">${escapeHtml(card.location)}</span>
+          <span class="insight-location-cta"><i data-lucide="map-pin"></i> Ver no mapa</span>
+        </div>
+      </article>
+    `,
+    )
+    .join("");
+}
+
 function renderTargets() {
   targetRows.innerHTML = "";
   [...targets]
@@ -735,12 +914,27 @@ function renderTargets() {
       const safeRegion = escapeHtml(target.region);
       const safeScore = escapeHtml(target.score);
       const safeStatus = escapeHtml(target.status);
+      const coordsLabel = escapeHtml(formatTargetCoords(target));
       const factorsHtml = (target.factors || []).map((factor) => `<span>${escapeHtml(factor)}</span>`).join("");
+      const warningHtml = target.missingChemWarning
+        ? `<span class="target-warning-note">Fe/Mn zerados — checar dado</span>`
+        : "";
 
       const row = document.createElement("tr");
+      row.className = `target-row${selectedTargetId === target.id ? " is-selected" : ""}`;
+      row.dataset.targetId = target.id;
+      row.tabIndex = 0;
+      row.title = `Clique para localizar ${target.id} no mapa`;
       row.innerHTML = `
-        <td><strong>${safeId}</strong></td>
-        <td>${safeRegion}</td>
+        <td>
+          <strong>${safeId}</strong>
+          <span class="target-map-hint">Ver no mapa</span>
+        </td>
+        <td>
+          <span class="target-region-main">${safeRegion}</span>
+          <span class="target-coords-meta">${coordsLabel}</span>
+          ${warningHtml}
+        </td>
         <td><strong>${safeScore}%</strong></td>
         <td><div class="factor-list">${factorsHtml}</div></td>
         <td><span class="status-badge ${safeStatus}">${escapeHtml(formatStatus(target.status))}</span></td>
@@ -760,6 +954,7 @@ function renderTargets() {
       `;
       targetRows.appendChild(row);
     });
+  renderExecutiveInsights();
   updateReviewedCount();
   drawTerrainHeatmap();
   refreshIcons();
@@ -885,6 +1080,7 @@ async function applyParsedDataset(name, profile, options = {}) {
   mapMeta.presetKey = presetKey;
   mapMeta.coordinateMode = mapped.coordinateMode;
   mapMeta.geoBounds = mapped.geoBounds;
+  selectedTargetId = mapped.topTargets[0]?.id || null;
 
   targets.splice(0, targets.length, ...mapped.topTargets);
   terrainHotspots.splice(0, terrainHotspots.length, ...mapped.topHotspots);
@@ -1135,21 +1331,62 @@ document.querySelectorAll(".nav-item").forEach((button) => {
 
 targetRows.addEventListener("click", (event) => {
   const button = event.target.closest("button[data-action]");
-  if (!button) return;
-  const target = targets.find((item) => item.id === button.dataset.targetId);
-  if (!target) return;
-  const statusByAction = {
-    confirmar: "confirmado",
-    rejeitar: "rejeitado",
-    pendente: "pendente",
-  };
-  target.status = statusByAction[button.dataset.action];
-  renderTargets();
-  if (window.OrenAISubsurfaceScene && typeof window.OrenAISubsurfaceScene.refreshData === "function") {
-    window.OrenAISubsurfaceScene.refreshData();
+  if (button) {
+    const target = targets.find((item) => item.id === button.dataset.targetId);
+    if (!target) return;
+    const statusByAction = {
+      confirmar: "confirmado",
+      rejeitar: "rejeitado",
+      pendente: "pendente",
+    };
+    target.status = statusByAction[button.dataset.action];
+    renderTargets();
+    if (window.OrenAISubsurfaceScene && typeof window.OrenAISubsurfaceScene.refreshData === "function") {
+      window.OrenAISubsurfaceScene.refreshData();
+    }
+    showToast(`${target.id} marcado como ${target.status}.`);
+    return;
   }
-  showToast(`${target.id} marcado como ${target.status}.`);
+
+  const row = event.target.closest("tr.target-row[data-target-id]");
+  if (row) {
+    focusTargetOnMap(row.dataset.targetId);
+  }
 });
+
+targetRows.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  if (event.target.closest("button")) return;
+  const row = event.target.closest("tr.target-row[data-target-id]");
+  if (row) {
+    event.preventDefault();
+    focusTargetOnMap(row.dataset.targetId);
+  }
+});
+
+if (insightList) {
+  insightList.addEventListener("click", (event) => {
+    const card = event.target.closest("[data-focus-target]");
+    if (card) {
+      focusTargetOnMap(card.dataset.focusTarget);
+    }
+  });
+  insightList.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const card = event.target.closest("[data-focus-target]");
+    if (card) {
+      event.preventDefault();
+      focusTargetOnMap(card.dataset.focusTarget);
+    }
+  });
+}
+
+if (toggleMapLegendBtn) {
+  toggleMapLegendBtn.addEventListener("click", () => {
+    isLegendExpanded = !isLegendExpanded;
+    updateLegendControl();
+  });
+}
 
 document.querySelector("#uploadButton").addEventListener("click", () => {
   fileInput.click();

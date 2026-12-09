@@ -41,6 +41,9 @@ let surfaceMaterial;
 let heatTexture;
 let volumeGroup;
 let markerGroup;
+let targetPointsById = new Map();
+let focusRing = null;
+let selectedTargetId = null;
 let animationFrame = 0;
 let isReady = false;
 
@@ -357,6 +360,7 @@ function createMarkers() {
     });
   }
   markerGroup = new THREE.Group();
+  targetPointsById.clear();
   createDepthScaleLabels();
 
   // Subtle background surface points showing full dataset spatial distribution
@@ -407,6 +411,7 @@ function createMarkers() {
     marker.position.copy(point);
     marker.castShadow = true;
     markerGroup.add(marker);
+    targetPointsById.set(target.id, point.clone());
 
     // De-conflict label positions vertically and radially when markers cluster
     let labelY = point.y + 0.36;
@@ -444,6 +449,23 @@ function createMarkers() {
     label.position.copy(labelPos);
     markerGroup.add(label);
   });
+
+  if (selectedTargetId && targetPointsById.has(selectedTargetId)) {
+    const focusPt = targetPointsById.get(selectedTargetId);
+    const ringGeom = new THREE.RingGeometry(0.14, 0.21, 32);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xf59e0b,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.92,
+    });
+    focusRing = new THREE.Mesh(ringGeom, ringMat);
+    focusRing.rotation.x = -Math.PI / 2;
+    focusRing.position.set(focusPt.x, focusPt.y + 0.01, focusPt.z);
+    markerGroup.add(focusRing);
+  } else {
+    focusRing = null;
+  }
 
   scene.add(markerGroup);
 }
@@ -678,6 +700,20 @@ window.OrenAISubsurfaceScene = {
     updateHeatLayer();
     setObjectOpacity(markerGroup || scene, activeView === "subsurface" ? 1 : 0.72);
     renderer.render(scene, camera);
+  },
+  focusTarget(targetId) {
+    selectedTargetId = targetId || null;
+    if (!isReady) return false;
+    createMarkers();
+    setObjectOpacity(markerGroup || scene, activeView === "subsurface" ? 1 : 0.72);
+    const pt = targetId ? targetPointsById.get(targetId) : null;
+    if (pt && controls) {
+      controls.target.set(pt.x, -0.55, pt.z);
+      controls.autoRotate = false;
+      controls.update();
+    }
+    renderer.render(scene, camera);
+    return Boolean(pt);
   },
   resize,
   getStatus() {

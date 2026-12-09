@@ -39,6 +39,9 @@
   let heatLayerGroup = null;
   let sampleLayerGroup = null;
   let targetLayerGroup = null;
+  let targetMarkersById = new Map();
+  let lastMapData = null;
+  let selectedTargetId = null;
   let lastDatasetSignature = "";
   let tileErrorNotified = false;
 
@@ -164,9 +167,12 @@
     const map = ensureMap(container, options.onTileWarning);
     if (!map) return { rendered: false, reason: "map_init_failed" };
 
+    lastMapData = mapData;
+    selectedTargetId = options.selectedTargetId || selectedTargetId;
     heatLayerGroup.clearLayers();
     sampleLayerGroup.clearLayers();
     targetLayerGroup.clearLayers();
+    targetMarkersById.clear();
 
     const metricKey = metricKeyForLayer(activeLayer);
     const bounds = meta.geoBounds;
@@ -221,10 +227,11 @@
     });
 
     geoTargets.forEach((target) => {
+      const isSelected = Boolean(selectedTargetId && target.id === selectedTargetId);
       const marker = L.circleMarker([target.lat, target.lon], {
-        radius: target.status === "confirmado" ? 8 : 7,
-        color: "#ffffff",
-        weight: 2.5,
+        radius: isSelected ? 10 : target.status === "confirmado" ? 8 : 7,
+        color: isSelected ? "#f59e0b" : "#ffffff",
+        weight: isSelected ? 3.5 : 2.5,
         fillColor: statusColor(target.status),
         fillOpacity: 0.96,
       });
@@ -238,6 +245,7 @@
 
       marker.bindPopup(buildTargetPopupHtml(target), { maxWidth: 260 });
       marker.addTo(targetLayerGroup);
+      targetMarkersById.set(target.id, { marker, target });
     });
 
     const signature = `${meta.datasetTitle || ""}|${geoTargets.length}|${geoSamples.length}`;
@@ -267,6 +275,28 @@
     }
   }
 
+  function focusTarget(targetId) {
+    selectedTargetId = targetId || null;
+    if (!mapInstance || !targetId) return false;
+    const entry = targetMarkersById.get(targetId);
+    if (!entry) return false;
+
+    targetMarkersById.forEach(({ marker, target }, id) => {
+      const isSelected = id === targetId;
+      marker.setStyle({
+        radius: isSelected ? 10 : target.status === "confirmado" ? 8 : 7,
+        color: isSelected ? "#f59e0b" : "#ffffff",
+        weight: isSelected ? 3.5 : 2.5,
+      });
+    });
+
+    const { marker, target } = entry;
+    const nextZoom = Math.max(mapInstance.getZoom() || 10, 13);
+    mapInstance.flyTo([target.lat, target.lon], nextZoom, { duration: 0.55 });
+    marker.openPopup();
+    return true;
+  }
+
   function resize() {
     if (mapInstance) {
       mapInstance.invalidateSize();
@@ -278,6 +308,7 @@
     setBasemap,
     render,
     fitToData,
+    focusTarget,
     resize,
   };
 })(window);

@@ -240,6 +240,19 @@
 
       const rawId = idKey && row[idKey] ? String(row[idKey]).trim() : "";
       const rawRegion = regionKey && row[regionKey] ? String(row[regionKey]).trim() : "";
+      const hasFeCol = headers.some((h) => /^fe(_pct)?$/i.test(h));
+      const hasMnCol = headers.some((h) => /^mn(_mgkg)?$/i.test(h));
+      const feRaw = Number.parseFloat(row.fe_pct ?? row.Fe ?? "");
+      const mnRaw = Number.parseFloat(row.mn_mgkg ?? row.Mn ?? "");
+      const missingChemWarning =
+        hasFeCol &&
+        hasMnCol &&
+        Number.isFinite(feRaw) &&
+        Number.isFinite(mnRaw) &&
+        feRaw === 0 &&
+        mnRaw === 0;
+      const distGoldRaw = Number.parseFloat(row.dist_ouro_real_km ?? "");
+      const distGoldKm = Number.isFinite(distGoldRaw) ? distGoldRaw : null;
 
       return {
         id: rawId || `AM-${String(idx + 1).padStart(3, "0")}`,
@@ -253,6 +266,8 @@
         utmY: hasValidUtm ? rawY : NaN,
         risk,
         geochem: Math.min(96, Math.max(40, Math.round(score * 0.94 + 4))),
+        missingChemWarning,
+        distGoldKm,
       };
     });
 

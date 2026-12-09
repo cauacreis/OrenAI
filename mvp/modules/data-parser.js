@@ -1,0 +1,406 @@
+(function initOrenAIDataParser(globalScope) {
+  "use strict";
+
+  const helpers = globalScope.OrenAIHelpers || {};
+  const haversineKm =
+    typeof helpers.haversineKm === "function"
+      ? helpers.haversineKm
+      : function fallbackHaversine() {
+          return 0;
+        };
+
+  function splitCsvLine(line, separator) {
+    const cells = [];
+    let current = "";
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i += 1) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          current += '"';
+          i += 1;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (ch === separator && !inQuotes) {
+        cells.push(current.trim());
+        current = "";
+      } else {
+        current += ch;
+      }
+    }
+    cells.push(current.trim());
+    return cells;
+  }
+
+  function parseCsvProfile(text) {
+    if (typeof text !== "string") {
+      return {
+        ok: false,
+        reason: "Conteúdo CSV inválido.",
+        missingColumns: ["latitude / longitude (ou x / y)"],
+        detectedHeaders: [],
+      };
+    }
+
+    const cleanText = text.replace(/^\uFEFF/, "");
+    const lines = cleanText
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    if (lines.length < 2) {
+      return {
+        ok: false,
+        reason: "O arquivo CSV precisa ter cabeçalho e pelo menos uma linha de amostra.",
+        missingColumns: ["linhas de dados"],
+        detectedHeaders: lines.length === 1 ? splitCsvLine(lines[0], lines[0].includes(";") ? ";" : ",") : [],
+      };
+    }
+
+    const separator = lines[0].includes(";") ? ";" : ",";
+    const headers = splitCsvLine(lines[0], separator)
+      .map((col) => col.replace(/^"|"$/g, "").trim())
+      .filter(Boolean);
+
+    if (headers.length < 2) {
+      return {
+        ok: false,
+        reason: "Não foi possível identificar colunas separadas por vírgula ou ponto-e-vírgula.",
+        missingColumns: ["latitude / longitude (ou x / y)", "identificador ou atributo geoquímico"],
+        detectedHeaders: headers,
+      };
+    }
+
+    const rows = [];
+    for (let i = 1; i < lines.length; i += 1) {
+      const values = splitCsvLine(lines[i], separator);
+      const row = {};
+      headers.forEach((header, idx) => {
+        row[header] = (values[idx] ?? "").replace(/^"|"$/g, "").trim();
+      });
+      rows.push(row);
+    }
+
+    return {
+      ok: true,
+      samples: rows.length,
+      variables: Math.max(1, headers.length),
+      headers,
+      rows,
+    };
+  }
+
+  function parseJsonProfile(text) {
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch (error) {
+      return {
+        ok: false,
+        reason: "JSON malformado. Verifique a sintaxe do arquivo.",
+        missingColumns: ["JSON válido"],
+        detectedHeaders: [],
+      };
+    }
+
+    const rows = Array.isArray(parsed)
+      ? parsed
+      : parsed && Array.isArray(parsed.samples)
+        ? parsed.samples
+        : [];
+    const firstRow = rows.find((row) => row && typeof row === "object");
+
+    if (!firstRow || rows.length === 0) {
+      return {
+        ok: false,
+        reason: "O JSON não contém uma lista de amostras em raiz ou em { samples: [...] }.",
+        missingColumns: ["array de amostras"],
+        detectedHeaders: [],
+      };
+    }
+
+    const headers = Object.keys(firstRow);
+    return {
+      ok: true,
+      samples: rows.length,
+      variables: Math.max(1, headers.length),
+      headers,
+      rows,
+    };
+  }
+
+  function buildRealTargetsFromRows(rows, headers) {
+    if (!Array.isArray(rows) || rows.length === 0 || !Array.isArray(headers)) {
+      return {
+        ok: false,
+        reason: "Nenhuma linha de dados encontrada no arquivo.",
+        missingColumns: ["latitude / longitude (ou x / y)"],
+        detectedHeaders: headers || [],
+      };
+    }
+
+    const latKey = headers.find((h) => /^lat(itude)?$/i.test(h));
+    const lonKey = headers.find((h) => /^lon(g(itude)?)?$/i.test(h));
+    const xKey = headers.find((h) => /^(x|utm_e|easting)$/i.test(h));
+    const yKey = headers.find((h) => /^(y|utm_n|northing)$/i.test(h));
+    const idKey = headers.find((h) => /^sample_id$/i.test(h)) || headers.find((h) => /id|processo/i.test(h));
+    const regionKey =
+      headers.find((h) => /^empresa_ou_toponimia$/i.test(h)) ||
+      headers.find((h) => /unidade_litologica|region|projeto|municipio|state|nome/i.test(h));
+    const scoreKey =
+      headers.find((h) => /^score_anomalia_mapda$/i.test(h)) || headers.find((h) => /score/i.test(h));
+    const factorKey =
+      headers.find((h) => /^fatores_dominantes$/i.test(h)) || headers.find((h) => /factors/i.test(h));
+    const phaseKey =
+      headers.find((h) => /^fase_ou_status$/i.test(h)) || headers.find((h) => /fase|status|substancia/i.test(h));
+
+    const chemKeys = headers.filter((h) => /^(au|as|cu|ag|zn|pb|ni|co|fe|mn|sb|mo)(_|$)/i.test(h));
+
+    const chemMedians = {};
+    chemKeys.forEach((key) => {
+      const vals = rows
+        .map((row) => Number.parseFloat(row[key]))
+        .filter((num) => Number.isFinite(num))
+        .sort((a, b) => a - b);
+      chemMedians[key] = vals.length ? vals[Math.floor(vals.length / 2)] || 1 : 1;
+    });
+
+    const scored = rows.map((row, idx) => {
+      const rawLat = latKey ? Number.parseFloat(row[latKey]) : NaN;
+      const rawLon = lonKey ? Number.parseFloat(row[lonKey]) : NaN;
+      const hasValidLatLon =
+        Number.isFinite(rawLat) &&
+        Number.isFinite(rawLon) &&
+        rawLat >= -90 &&
+        rawLat <= 90 &&
+        rawLon >= -180 &&
+        rawLon <= 180;
+      const lat = hasValidLatLon ? rawLat : NaN;
+      const lon = hasValidLatLon ? rawLon : NaN;
+
+      const rawX = xKey ? Number.parseFloat(row[xKey]) : NaN;
+      const rawY = yKey ? Number.parseFloat(row[yKey]) : NaN;
+      const hasValidUtm = Number.isFinite(rawX) && Number.isFinite(rawY);
+
+      let score = scoreKey ? Number.parseFloat(row[scoreKey]) : NaN;
+      let factors =
+        factorKey && row[factorKey]
+          ? String(row[factorKey])
+              .split(/[\/|,;]+/)
+              .map((s) => s.trim())
+              .filter(Boolean)
+          : [];
+      let risk = 28;
+
+      if (!Number.isFinite(score)) {
+        if (chemKeys.length > 0) {
+          const ratios = chemKeys
+            .map((key) => {
+              const val = Number.parseFloat(row[key]);
+              if (!Number.isFinite(val)) return { key, ratio: 0 };
+              const med = Math.max(chemMedians[key], 0.05);
+              return {
+                key: key.split("_")[0].replace(/^(.)/, (m) => m.toUpperCase()),
+                ratio: Math.log1p(Math.max(0, val) / med),
+              };
+            })
+            .sort((a, b) => b.ratio - a.ratio);
+
+          const topSum = ratios.slice(0, 3).reduce((acc, item) => acc + item.ratio, 0);
+          score = Math.round(Math.min(96, Math.max(38, 42 + topSum * 11)));
+          if (factors.length === 0) {
+            factors = ratios.slice(0, 3).map((item) => item.key);
+          }
+          const feVal = Number.parseFloat(row.fe_pct || row.Fe || "0");
+          const auVal = Number.parseFloat(row.au_ppb || row.Au || "0");
+          risk = feVal > 8 && auVal < 5 ? 58 : Math.max(14, Math.min(62, Math.round(78 - score * 0.65)));
+        } else {
+          const phaseText = `${row.fase_ou_status || (phaseKey ? row[phaseKey] : "")} ${row.substancia || ""}`.toUpperCase();
+          const isGold = phaseText.includes("OURO");
+          const isLavra = phaseText.includes("CONCESSÃO DE LAVRA") || /\bMINA\b/.test(phaseText);
+          const isReqLavra = phaseText.includes("REQUERIMENTO DE LAVRA") || phaseText.includes("GARIMPO");
+          score = isLavra ? 92 : isReqLavra ? 85 : phaseText.includes("PESQUISA") ? 74 : 61;
+          if (isGold) score = Math.min(96, score + 4);
+          factors = [
+            row.substancia || "Ouro",
+            row.fase_ou_status || "ANM",
+            row.area_ha ? `${row.area_ha}ha` : "Crixás",
+          ]
+            .filter(Boolean)
+            .slice(0, 3);
+          risk = isLavra ? 16 : isReqLavra ? 26 : 38;
+        }
+      } else {
+        score = Math.round(Math.min(98, Math.max(15, score)));
+        const feVal = Number.parseFloat(row.fe_pct || row.Fe || "0");
+        const auVal = Number.parseFloat(row.au_ppb || row.Au || "0");
+        risk = feVal > 12 && auVal < 10 ? 54 : Math.max(14, Math.min(65, Math.round(82 - score * 0.68)));
+      }
+
+      const rawId = idKey && row[idKey] ? String(row[idKey]).trim() : "";
+      const rawRegion = regionKey && row[regionKey] ? String(row[regionKey]).trim() : "";
+
+      return {
+        id: rawId || `AM-${String(idx + 1).padStart(3, "0")}`,
+        region: rawRegion ? rawRegion.slice(0, 26) : "Região importada",
+        score,
+        factors: factors.length ? factors.slice(0, 3) : ["Geoq.", "ESP"],
+        status: "pendente",
+        lat,
+        lon,
+        utmX: hasValidUtm ? rawX : NaN,
+        utmY: hasValidUtm ? rawY : NaN,
+        risk,
+        geochem: Math.min(96, Math.max(40, Math.round(score * 0.94 + 4))),
+      };
+    });
+
+    const validGeo = scored.filter((item) => Number.isFinite(item.lat) && Number.isFinite(item.lon));
+    const validUtm = scored.filter((item) => Number.isFinite(item.utmX) && Number.isFinite(item.utmY));
+
+    if (validGeo.length === 0 && validUtm.length === 0) {
+      const missingColumns = [];
+      if (!latKey || !lonKey) missingColumns.push("latitude e longitude (WGS84) ou x e y (UTM)");
+      else missingColumns.push("valores numéricos válidos de latitude/longitude");
+      return {
+        ok: false,
+        reason:
+          "O arquivo não possui coordenadas geográficas (latitude/longitude) nem coordenadas planas (x/y) válidas para projeção nos mapas.",
+        missingColumns,
+        detectedHeaders: headers,
+      };
+    }
+
+    const coordinateMode = validGeo.length > 0 ? "geographic" : "local_utm";
+    let geoBounds = null;
+
+    if (coordinateMode === "geographic") {
+      const lats = validGeo.map((item) => item.lat);
+      const lons = validGeo.map((item) => item.lon);
+      const minLat = Math.min(...lats);
+      const maxLat = Math.max(...lats);
+      const minLon = Math.min(...lons);
+      const maxLon = Math.max(...lons);
+      const spanLat = Math.max(maxLat - minLat, 0.01);
+      const spanLon = Math.max(maxLon - minLon, 0.01);
+      const centerLat = (minLat + maxLat) / 2;
+      const centerLon = (minLon + maxLon) / 2;
+
+      geoBounds = {
+        minLat,
+        maxLat,
+        minLon,
+        maxLon,
+        centerLat,
+        centerLon,
+        widthKm: haversineKm(centerLat, minLon, centerLat, maxLon),
+        heightKm: haversineKm(minLat, centerLon, maxLat, centerLon),
+      };
+
+      scored.forEach((item, idx) => {
+        if (Number.isFinite(item.lat) && Number.isFinite(item.lon)) {
+          item.x = Number((0.12 + ((item.lon - minLon) / spanLon) * 0.76).toFixed(3));
+          item.y = Number((0.14 + ((maxLat - item.lat) / spanLat) * 0.72).toFixed(3));
+        } else {
+          item.x = Number((0.18 + ((idx * 17) % 68) / 100).toFixed(3));
+          item.y = Number((0.2 + ((idx * 23) % 60) / 100).toFixed(3));
+        }
+      });
+    } else {
+      const xs = validUtm.map((item) => item.utmX);
+      const ys = validUtm.map((item) => item.utmY);
+      const minX = Math.min(...xs);
+      const maxX = Math.max(...xs);
+      const minY = Math.min(...ys);
+      const maxY = Math.max(...ys);
+      const spanX = Math.max(maxX - minX, 1);
+      const spanY = Math.max(maxY - minY, 1);
+
+      geoBounds = {
+        widthKm: spanX > 500 ? spanX / 1000 : 0,
+        heightKm: spanY > 500 ? spanY / 1000 : 0,
+      };
+
+      scored.forEach((item, idx) => {
+        if (Number.isFinite(item.utmX) && Number.isFinite(item.utmY)) {
+          item.x = Number((0.12 + ((item.utmX - minX) / spanX) * 0.76).toFixed(3));
+          item.y = Number((0.14 + ((maxY - item.utmY) / spanY) * 0.72).toFixed(3));
+        } else {
+          item.x = Number((0.18 + ((idx * 17) % 68) / 100).toFixed(3));
+          item.y = Number((0.2 + ((idx * 23) % 60) / 100).toFixed(3));
+        }
+      });
+    }
+
+    const sorted = [...scored].sort((a, b) => b.score - a.score);
+    const topTargets = sorted.slice(0, 7);
+
+    const distinctHotspots = [];
+    for (const item of sorted) {
+      const tooClose = distinctHotspots.some((h) => Math.hypot(h.x - item.x, h.y - item.y) < 0.14);
+      if (!tooClose) {
+        distinctHotspots.push(item);
+        if (distinctHotspots.length >= 5) break;
+      }
+    }
+    if (distinctHotspots.length < 3) {
+      for (const item of sorted) {
+        if (!distinctHotspots.includes(item)) {
+          distinctHotspots.push(item);
+          if (distinctHotspots.length >= 4) break;
+        }
+      }
+    }
+
+    const topHotspots = distinctHotspots.map((item, idx) => ({
+      x: item.x,
+      y: item.y,
+      lat: item.lat,
+      lon: item.lon,
+      score: item.score,
+      geochem: item.geochem,
+      risk: item.risk,
+      label: item.id.slice(0, 14) || `Zona ${idx + 1}`,
+    }));
+
+    const meshPoints = sorted.slice(0, 260).map((item) => ({
+      x: item.x,
+      y: item.y,
+      lat: item.lat,
+      lon: item.lon,
+      score: item.score,
+      geochem: item.geochem,
+      risk: item.risk,
+      id: item.id,
+      region: item.region,
+    }));
+
+    return {
+      ok: true,
+      topTargets,
+      topHotspots,
+      meshPoints,
+      strongCount: sorted.filter((item) => item.score >= 80).length,
+      totalScored: sorted.length,
+      coordinateMode,
+      geoBounds,
+    };
+  }
+
+  function deriveDatasetQuality(profile) {
+    const variableBonus = Math.min(6, Math.floor(profile.variables / 3));
+    const samplePenalty = profile.samples < 30 ? 9 : profile.samples < 80 ? 4 : 0;
+    const integrity = Math.max(78, Math.min(98, 90 + variableBonus - samplePenalty));
+    const outliers = Math.max(3, Math.round(profile.samples * 0.11));
+    return { integrity, outliers };
+  }
+
+  globalScope.OrenAIDataParser = {
+    splitCsvLine,
+    parseCsvProfile,
+    parseJsonProfile,
+    buildRealTargetsFromRows,
+    deriveDatasetQuality,
+  };
+})(window);

@@ -3,7 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>OrenAI | MAPDA Preview</title>
+    <link rel="stylesheet" href="./assets/leaflet/leaflet.css" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
@@ -216,23 +218,37 @@
             <article class="heatmap-panel">
               <div class="panel-header">
                 <div>
-                  <h2>Mapa de calor do terreno</h2>
-                  <p>Simulação espacial com superfície 2D e leitura 3D do subsolo.</p>
+                  <div class="map-title-row">
+                    <h2>Mapa de calor do terreno</h2>
+                    <span class="dataset-pill" id="activeDatasetBadge">Modelo Crixás (MAPDA)</span>
+                    <span class="dataset-scale-meta" id="activeDatasetExtent">Crixás / Goiás</span>
+                  </div>
+                  <p>Simulação espacial com superfície 2D, mapa geográfico real e leitura 3D do subsolo.</p>
                 </div>
                 <div class="map-toolbar">
                   <div class="map-controls" role="group" aria-label="Modo de visualizacao do terreno">
-                    <button class="map-chip active" type="button" data-map-view="surface">Superficie 2D</button>
+                    <button class="map-chip active" type="button" data-map-view="surface">Superfície 2D</button>
                     <button class="map-chip" type="button" data-map-view="subsurface">Subsolo 3D</button>
+                  </div>
+                  <div class="map-controls" id="surfaceModeControls" role="group" aria-label="Camada de superfície 2D">
+                    <button class="map-chip active" type="button" data-surface-mode="tactical">Tático 2D</button>
+                    <button class="map-chip" type="button" data-surface-mode="geo">Mapa Geográfico</button>
+                    <span class="map-controls-divider" id="basemapDivider" hidden></span>
+                    <button class="map-chip active" type="button" data-basemap="osm" hidden>OSM</button>
+                    <button class="map-chip" type="button" data-basemap="satellite" hidden>Satélite</button>
                   </div>
                   <div class="map-controls" role="group" aria-label="Camadas do mapa">
                     <button class="map-chip active" type="button" data-layer="prospectivity">Score</button>
-                    <button class="map-chip" type="button" data-layer="geochemistry">Geoquimica</button>
+                    <button class="map-chip" type="button" data-layer="geochemistry">Geoquímica</button>
                     <button class="map-chip" type="button" data-layer="risk">Risco</button>
                   </div>
                 </div>
               </div>
-              <div class="heatmap-wrap">
-                <canvas id="terrainHeatmap" width="920" height="420" aria-label="Mapa de calor de superfície e subsolo"></canvas>
+              <div class="heatmap-wrap" data-view="surface" data-surface-mode="tactical">
+                <canvas id="terrainHeatmap" width="920" height="420" aria-label="Mapa de calor de superfície"></canvas>
+                <div id="geoMapViewport" class="geo-map-viewport" aria-label="Mapa geográfico real em coordenadas WGS84" hidden></div>
+                <div id="geoMapNotice" class="map-overlay-state" role="status" hidden></div>
+                <div id="mapEmptyState" class="map-empty-state" role="status" hidden></div>
                 <div id="subsurfaceViewport" class="subsurface-viewport" aria-label="Visualização 3D do subsolo" hidden></div>
               </div>
             </article>
@@ -335,6 +351,10 @@
       }
     </script>
     <script src="./assets/lucide.min.js"></script>
+    <script src="./assets/leaflet/leaflet.js"></script>
+    <script src="./modules/ui-helpers.js"></script>
+    <script src="./modules/data-parser.js"></script>
+    <script src="./modules/leaflet-map.js"></script>
     <script src="./app.js"></script>
     <script type="module" src="./subsurface-three.js"></script>
   </body>

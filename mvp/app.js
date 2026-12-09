@@ -3,7 +3,14 @@ const prospectivityContext = prospectivityCanvas.getContext("2d");
 const terrainCanvas = document.querySelector("#terrainHeatmap");
 const terrainContext = terrainCanvas.getContext("2d");
 const heatmapWrap = document.querySelector(".heatmap-wrap");
+const geoMapViewport = document.querySelector("#geoMapViewport");
+const geoMapNotice = document.querySelector("#geoMapNotice");
+const mapEmptyState = document.querySelector("#mapEmptyState");
 const subsurfaceViewport = document.querySelector("#subsurfaceViewport");
+const surfaceModeControls = document.querySelector("#surfaceModeControls");
+const basemapDivider = document.querySelector("#basemapDivider");
+const activeDatasetBadge = document.querySelector("#activeDatasetBadge");
+const activeDatasetExtent = document.querySelector("#activeDatasetExtent");
 const targetRows = document.querySelector("#targetRows");
 const toast = document.querySelector("#toast");
 const datasetName = document.querySelector("#datasetName");
@@ -15,6 +22,13 @@ const runAnalysisButton = document.querySelector("#runAnalysisButton");
 const reportDialog = document.querySelector("#reportDialog");
 const reportSummary = document.querySelector("#reportSummary");
 const downloadReportButton = document.querySelector("#downloadReportButton");
+
+const { escapeHtml, computeScaleBar } = window.OrenAIHelpers || {
+  escapeHtml: (value) => String(value ?? ""),
+  computeScaleBar: () => null,
+};
+const dataParser = window.OrenAIDataParser;
+const leafletMap = window.OrenAILeafletMap;
 
 const scenarios = {
   base: {
@@ -113,22 +127,34 @@ const terrainHotspots = [
 
 const samplePoints = [];
 
+const mapMeta = {
+  datasetTitle: "Demo Sintética",
+  presetKey: "demo",
+  coordinateMode: "synthetic",
+  geoBounds: null,
+};
+
 window.OrenAIMapData = {
   targets,
   terrainHotspots,
   samplePoints,
+  meta: mapMeta,
 };
 
 let activeScenario = "base";
 let activeLayer = "prospectivity";
 let activeMapView = "surface";
+let activeSurfaceMode = "tactical";
+let activeBasemap = "osm";
 let analysisRuns = 1;
 let datasetState = {
   name: "geoquimica_demo.csv",
+  title: "Demo Sintética",
   samples: 128,
   variables: 11,
   integrity: 96,
   outliers: 14,
+  coordinateMode: "synthetic",
 };
 
 function colorToken(name, fallback) {
@@ -163,8 +189,92 @@ function prepareCanvas(canvas, context) {
 function updateMapVisibility() {
   if (!heatmapWrap || !subsurfaceViewport) return;
   heatmapWrap.dataset.view = activeMapView;
-  terrainCanvas.hidden = activeMapView !== "surface";
-  subsurfaceViewport.hidden = activeMapView !== "subsurface";
+  heatmapWrap.dataset.surfaceMode = activeSurfaceMode;
+
+  const isSurface = activeMapView === "surface";
+  const isGeo = isSurface && activeSurfaceMode === "geo";
+
+  terrainCanvas.hidden = !isSurface || isGeo;
+  if (geoMapViewport) geoMapViewport.hidden = !isGeo;
+  if (geoMapNotice && !isGeo) geoMapNotice.hidden = true;
+  subsurfaceViewport.hidden = isSurface;
+
+  if (surfaceModeControls) {
+    surfaceModeControls.hidden = !isSurface;
+  }
+  if (basemapDivider) {
+    basemapDivider.hidden = !isGeo;
+  }
+  document.querySelectorAll("[data-basemap]").forEach((button) => {
+    button.hidden = !isGeo;
+  });
+}
+
+function hideMapEmptyState() {
+  if (!mapEmptyState) return;
+  mapEmptyState.hidden = true;
+  mapEmptyState.innerHTML = "";
+}
+
+function showMapEmptyState({ title, reason, missingColumns = [], detectedHeaders = [] }) {
+  if (!mapEmptyState) return;
+  const missingHtml =
+    missingColumns.length > 0
+      ? `<div><strong>Colunas esperadas:</strong> ${missingColumns.map(escapeHtml).join(", ")}</div>`
+      : "";
+  const headersHtml =
+    detectedHeaders.length > 0
+      ? `<div><strong>Colunas encontradas:</strong> ${detectedHeaders.slice(0, 10).map(escapeHtml).join(", ")}${detectedHeaders.length > 10 ? "..." : ""}</div>`
+      : "";
+
+  mapEmptyState.innerHTML = `
+    <div class="map-state-card">
+      <h3>${escapeHtml(title || "Não foi possível projetar o arquivo no mapa")}</h3>
+      <p>${escapeHtml(reason || "Verifique se o CSV/JSON possui cabeçalho válido e coordenadas espaciais.")}</p>
+      ${
+        missingHtml || headersHtml
+          ? `<div class="map-state-meta">${missingHtml}${headersHtml}</div>`
+          : ""
+      }
+      <div class="map-state-actions">
+        <button class="primary-button small" type="button" data-empty-action="load-crixas">
+          Carregar Modelo Crixás (MAPDA)
+        </button>
+        <button class="ghost-button small" type="button" data-empty-action="retry-upload">
+          Escolher outro CSV
+        </button>
+        <button class="ghost-button small" type="button" data-empty-action="dismiss-empty">
+          Voltar ao dataset atual
+        </button>
+      </div>
+    </div>
+  `;
+  mapEmptyState.hidden = false;
+}
+
+function showGeoMapNotice(title, reason) {
+  if (!geoMapNotice) return;
+  geoMapNotice.innerHTML = `
+    <div class="map-state-card">
+      <h3>${escapeHtml(title)}</h3>
+      <p>${escapeHtml(reason)}</p>
+      <div class="map-state-actions">
+        <button class="primary-button small" type="button" data-geo-notice="load-crixas">
+          Carregar Modelo Crixás (MAPDA)
+        </button>
+        <button class="ghost-button small" type="button" data-geo-notice="use-tactical">
+          Ver no Tático 2D
+        </button>
+      </div>
+    </div>
+  `;
+  geoMapNotice.hidden = false;
+}
+
+function hideGeoMapNotice() {
+  if (!geoMapNotice) return;
+  geoMapNotice.hidden = true;
+  geoMapNotice.innerHTML = "";
 }
 
 function syncSubsurfaceScene() {
@@ -327,6 +437,25 @@ function drawTerrainHeatmap() {
     return;
   }
 
+  if (activeSurfaceMode === "geo") {
+    if (leafletMap && geoMapViewport) {
+      const result = leafletMap.render(geoMapViewport, window.OrenAIMapData, activeLayer, {
+        onTileWarning: (msg) => showToast(msg),
+      });
+      if (!result.rendered && result.reason === "no_geographic_coords") {
+        showGeoMapNotice(
+          "Dataset sem coordenadas geográficas (WGS84)",
+          `O dataset ativo (${datasetState.title}) usa projeção local/UTM sem latitude e longitude. Use o Tático 2D ou carregue um dos recortes reais de Crixás/Goiás.`,
+        );
+      } else {
+        hideGeoMapNotice();
+      }
+    }
+    return;
+  }
+
+  hideGeoMapNotice();
+
   const { width, height } = prepareCanvas(terrainCanvas, terrainContext);
   const context = terrainContext;
   const surface = colorToken("--chart-bg", "#fbfaf6");
@@ -336,7 +465,6 @@ function drawTerrainHeatmap() {
   const muted = colorToken("--muted", "#777975");
   const heatOrange = colorToken("--heat-orange", "#f07a32");
   const heatRed = colorToken("--heat-red", "#bf241f");
-  const heatYellow = colorToken("--heat-yellow", "#ffd37a");
 
   context.clearRect(0, 0, width, height);
   context.fillStyle = surface;
@@ -355,42 +483,67 @@ function drawTerrainHeatmap() {
 
   function layerLabel() {
     if (activeLayer === "risk") return "Camada: risco";
-    if (activeLayer === "geochemistry") return "Camada: geoquimica";
+    if (activeLayer === "geochemistry") return "Camada: geoquímica";
     return "Camada: score MAPDA";
   }
 
   function drawInfoBox(title, subtitle) {
-    context.fillStyle = "rgba(255, 255, 255, 0.78)";
-    context.fillRect(18, 18, 238, 74);
-    context.strokeStyle = "rgba(17, 126, 127, 0.26)";
+    const boxWidth = Math.min(310, Math.max(238, width * 0.3));
+    context.fillStyle = "rgba(255, 255, 255, 0.86)";
+    context.fillRect(18, 18, boxWidth, 68);
+    context.strokeStyle = "rgba(17, 126, 127, 0.28)";
     context.lineWidth = 1;
-    context.strokeRect(18, 18, 238, 74);
+    context.strokeRect(18, 18, boxWidth, 68);
     context.fillStyle = teal;
-    context.font = "800 12px Segoe UI, sans-serif";
-    context.fillText(title, 34, 45);
+    context.font = "700 12px Segoe UI, sans-serif";
+    context.fillText(title, 32, 42);
     context.fillStyle = muted;
     context.font = "12px Segoe UI, sans-serif";
-    context.fillText(subtitle, 34, 67);
+    context.fillText(subtitle, 32, 64);
   }
 
-  function drawLegend(label) {
-    const legendY = height - 34;
-    const legendX = Math.max(24, width - 184);
+  function drawScaleAndLegend(map, label) {
+    const legendY = height - 28;
+    const scaleInfo =
+      mapMeta.geoBounds && mapMeta.geoBounds.widthKm > 0
+        ? computeScaleBar(mapMeta.geoBounds.widthKm, map.w)
+        : null;
+
+    const scaleX = map.x;
+    if (scaleInfo) {
+      context.strokeStyle = text;
+      context.lineWidth = 2;
+      context.beginPath();
+      context.moveTo(scaleX, legendY - 5);
+      context.lineTo(scaleX, legendY + 1);
+      context.lineTo(scaleX + scaleInfo.barPx, legendY + 1);
+      context.lineTo(scaleX + scaleInfo.barPx, legendY - 5);
+      context.stroke();
+      context.fillStyle = text;
+      context.font = "600 12px Segoe UI, sans-serif";
+      context.fillText(scaleInfo.label, scaleX + scaleInfo.barPx + 10, legendY + 2);
+    } else {
+      context.fillStyle = muted;
+      context.font = "600 12px Segoe UI, sans-serif";
+      context.fillText("Escala relativa (sem lat/lon WGS84)", scaleX, legendY + 2);
+    }
+
+    const legendX = Math.max(scaleX + 190, width - 196);
     context.fillStyle = heatOrange;
     context.beginPath();
-    context.arc(legendX, legendY, 5, 0, Math.PI * 2);
+    context.arc(legendX, legendY - 2, 5, 0, Math.PI * 2);
     context.fill();
     context.fillStyle = heatRed;
     context.beginPath();
-    context.arc(legendX + 44, legendY, 5, 0, Math.PI * 2);
+    context.arc(legendX + 42, legendY - 2, 5, 0, Math.PI * 2);
     context.fill();
     context.fillStyle = teal;
     context.beginPath();
-    context.arc(legendX + 88, legendY, 5, 0, Math.PI * 2);
+    context.arc(legendX + 84, legendY - 2, 5, 0, Math.PI * 2);
     context.fill();
     context.fillStyle = text;
-    context.font = "700 12px Segoe UI, sans-serif";
-    context.fillText(label, legendX + 104, legendY + 4);
+    context.font = "600 12px Segoe UI, sans-serif";
+    context.fillText(label, legendX + 100, legendY + 2);
   }
 
   function drawSurfaceView() {
@@ -465,7 +618,12 @@ function drawTerrainHeatmap() {
     if (samplePoints.length > 0) {
       samplePoints.forEach((sp) => {
         const pt = point(sp.x, sp.y);
-        context.fillStyle = sp.score >= 80 ? "rgba(191, 36, 31, 0.42)" : sp.score >= 65 ? "rgba(240, 122, 50, 0.34)" : "rgba(17, 126, 127, 0.22)";
+        context.fillStyle =
+          sp.score >= 80
+            ? "rgba(191, 36, 31, 0.42)"
+            : sp.score >= 65
+              ? "rgba(240, 122, 50, 0.34)"
+              : "rgba(17, 126, 127, 0.22)";
         context.beginPath();
         context.arc(pt.x, pt.y, sp.score >= 80 ? 3 : 2.1, 0, Math.PI * 2);
         context.fill();
@@ -480,7 +638,11 @@ function drawTerrainHeatmap() {
       const center = point(target.x, target.y);
       const isConfirmed = target.status === "confirmado";
       const isRejected = target.status === "rejeitado";
-      context.fillStyle = isRejected ? colorToken("--red", "#d94b37") : isConfirmed ? colorToken("--green", "#2b9b60") : teal;
+      context.fillStyle = isRejected
+        ? colorToken("--red", "#d94b37")
+        : isConfirmed
+          ? colorToken("--green", "#2b9b60")
+          : teal;
       context.strokeStyle = "rgba(255, 255, 255, 0.94)";
       context.lineWidth = 3;
       context.beginPath();
@@ -496,12 +658,23 @@ function drawTerrainHeatmap() {
       let lx = center.x + 10;
       let ly = center.y - 9;
 
-      // Spiral search to guarantee zero overlap across clustered targets
       const candidates = [
-        [10, -9], [10, 12], [-boxW - 10, -9], [-boxW - 10, 12],
-        [10, -30], [10, 32], [-boxW - 10, -30], [-boxW - 10, 32],
-        [-boxW / 2, -34], [-boxW / 2, 18], [boxW + 18, -9], [-boxW * 2 - 18, -9],
-        [10, -52], [10, 52], [-boxW - 10, -52], [-boxW - 10, 52],
+        [10, -9],
+        [10, 12],
+        [-boxW - 10, -9],
+        [-boxW - 10, 12],
+        [10, -30],
+        [10, 32],
+        [-boxW - 10, -30],
+        [-boxW - 10, 32],
+        [-boxW / 2, -34],
+        [-boxW / 2, 18],
+        [boxW + 18, -9],
+        [-boxW * 2 - 18, -9],
+        [10, -52],
+        [10, 52],
+        [-boxW - 10, -52],
+        [-boxW - 10, 52],
       ];
       for (const [dx, dy] of candidates) {
         const cx = Math.max(map.x + 4, Math.min(map.x + map.w - boxW - 4, center.x + dx));
@@ -537,201 +710,8 @@ function drawTerrainHeatmap() {
       context.fillText(labelText, lx + 6, ly + 12.5);
     });
 
-    drawInfoBox(layerLabel(), "Superficie 2D: leitura por cima");
-    drawLegend("calor / alvo");
-  }
-
-  function drawSubsurfaceView() {
-    const bounds = {
-      originX: width * 0.1,
-      originY: height * 0.25,
-      planeW: width * 0.68,
-      planeH: height * 0.35,
-      skewX: width * 0.18,
-      depth: height * 0.28,
-    };
-
-    function project(x, y, z = 0) {
-      return {
-        x: bounds.originX + x * bounds.planeW + (y - 0.5) * bounds.skewX,
-        y: bounds.originY + y * bounds.planeH - z * bounds.depth,
-      };
-    }
-
-    function planePath(z = 0) {
-      const corners = [
-        project(0, 0, z),
-        project(1, 0, z),
-        project(1, 1, z),
-        project(0, 1, z),
-      ];
-      context.beginPath();
-      corners.forEach((corner, index) => {
-        index === 0 ? context.moveTo(corner.x, corner.y) : context.lineTo(corner.x, corner.y);
-      });
-      context.closePath();
-      return corners;
-    }
-
-    function drawHexGrid(z, alpha) {
-      context.save();
-      planePath(z);
-      context.clip();
-      context.globalAlpha = alpha;
-      context.strokeStyle = "rgba(118, 112, 100, 0.46)";
-      context.lineWidth = 1;
-      for (let row = 0; row <= 9; row += 1) {
-        for (let col = 0; col <= 16; col += 1) {
-          const x = 0.05 + col * 0.06 + (row % 2) * 0.03;
-          const y = 0.08 + row * 0.09;
-          if (x >= 0.98 || y >= 0.95) continue;
-          context.beginPath();
-          for (let i = 0; i < 6; i += 1) {
-            const angle = Math.PI / 6 + i * (Math.PI / 3);
-            const point = project(x + Math.cos(angle) * 0.034, y + Math.sin(angle) * 0.034, z);
-            i === 0 ? context.moveTo(point.x, point.y) : context.lineTo(point.x, point.y);
-          }
-          context.closePath();
-          context.stroke();
-        }
-      }
-      context.restore();
-    }
-
-    function drawProjectedPatch(hotspot, z, opacity) {
-      const center = project(hotspot.x, hotspot.y, z);
-      const intensity = hotspotIntensity(hotspot.metric);
-      const radius = Math.min(width, height) * (0.12 + intensity * 0.05);
-      const gradient = context.createRadialGradient(center.x, center.y, 0, center.x, center.y, radius);
-      gradient.addColorStop(0, `rgba(191, 36, 31, ${opacity * (0.24 + intensity * 0.28)})`);
-      gradient.addColorStop(0.38, `rgba(240, 122, 50, ${opacity * (0.2 + intensity * 0.22)})`);
-      gradient.addColorStop(0.78, `rgba(255, 211, 122, ${opacity * (0.12 + intensity * 0.1)})`);
-      gradient.addColorStop(1, "rgba(255, 211, 122, 0)");
-      context.fillStyle = gradient;
-      context.beginPath();
-      context.ellipse(center.x, center.y, radius * 1.36, radius * 0.48, -0.36, 0, Math.PI * 2);
-      context.fill();
-    }
-
-    function drawSubsurfaceVolume(hotspot, index) {
-      const intensity = hotspotIntensity(hotspot.metric);
-      const center = project(hotspot.x, hotspot.y, -0.72 - index * 0.04);
-      const size = Math.min(width, height) * (0.09 + intensity * 0.08);
-      const angle = -0.42 + index * 0.11;
-
-      for (let layer = 3; layer >= 0; layer -= 1) {
-        const lift = layer * size * 0.11;
-        const gradient = context.createRadialGradient(center.x, center.y - lift, 0, center.x, center.y - lift, size * (1.1 + layer * 0.1));
-        gradient.addColorStop(0, `rgba(104, 20, 19, ${0.28 + intensity * 0.28})`);
-        gradient.addColorStop(0.4, `rgba(191, 36, 31, ${0.24 + intensity * 0.28})`);
-        gradient.addColorStop(0.74, `rgba(240, 122, 50, ${0.16 + intensity * 0.2})`);
-        gradient.addColorStop(1, "rgba(255, 211, 122, 0)");
-        context.fillStyle = gradient;
-        context.beginPath();
-        context.ellipse(center.x, center.y - lift, size * (1.46 - layer * 0.08), size * (0.52 - layer * 0.04), angle, 0, Math.PI * 2);
-        context.fill();
-      }
-
-      context.fillStyle = `rgba(104, 20, 19, ${0.22 + intensity * 0.22})`;
-      context.beginPath();
-      context.ellipse(center.x + size * 0.2, center.y - size * 0.18, size * 0.54, size * 0.2, angle, 0, Math.PI * 2);
-      context.fill();
-    }
-
-    const topZ = 0.56;
-    const bottomZ = -0.96;
-    const topCorners = planePath(topZ);
-    const bottomCorners = planePath(bottomZ);
-
-    context.fillStyle = "rgba(201, 135, 43, 0.05)";
-    context.fill();
-    context.strokeStyle = "rgba(137, 130, 116, 0.2)";
-    context.stroke();
-
-    context.strokeStyle = "rgba(116, 107, 91, 0.24)";
-    context.lineWidth = 1;
-    topCorners.forEach((corner, index) => {
-      const bottom = bottomCorners[index];
-      context.beginPath();
-      context.moveTo(corner.x, corner.y);
-      context.lineTo(bottom.x, bottom.y);
-      context.stroke();
-    });
-
-    planePath(bottomZ);
-    context.fillStyle = "rgba(232, 226, 215, 0.34)";
-    context.fill();
-    context.strokeStyle = "rgba(137, 130, 116, 0.18)";
-    context.stroke();
-
-    activeHotspots
-      .filter((hotspot) => hotspot.metric >= (activeLayer === "risk" ? 42 : 58))
-      .forEach((hotspot, index) => {
-        const surfacePoint = project(hotspot.x, hotspot.y, topZ);
-        const lowerPoint = project(hotspot.x, hotspot.y, -0.74 - index * 0.04);
-        context.strokeStyle = "rgba(137, 130, 116, 0.22)";
-        context.setLineDash([5, 6]);
-        context.beginPath();
-        context.moveTo(surfacePoint.x, surfacePoint.y);
-        context.lineTo(lowerPoint.x, lowerPoint.y);
-        context.stroke();
-        context.setLineDash([]);
-        drawSubsurfaceVolume(hotspot, index);
-      });
-
-    const planeGradient = context.createLinearGradient(0, bounds.originY - bounds.depth * topZ, width, bounds.originY + bounds.planeH);
-    planeGradient.addColorStop(0, "rgba(255, 255, 255, 0.74)");
-    planeGradient.addColorStop(0.58, "rgba(246, 243, 236, 0.62)");
-    planeGradient.addColorStop(1, "rgba(232, 226, 215, 0.48)");
-    planePath(topZ);
-    context.fillStyle = planeGradient;
-    context.fill();
-    context.strokeStyle = "rgba(137, 130, 116, 0.32)";
-    context.stroke();
-
-    context.save();
-    planePath(topZ);
-    context.clip();
-    activeHotspots.forEach((hotspot) => drawProjectedPatch(hotspot, topZ, 0.38));
-    context.restore();
-    drawHexGrid(topZ, 0.64);
-
-    targets.forEach((target) => {
-      const point = project(target.x, target.y, topZ);
-      const isConfirmed = target.status === "confirmado";
-      const isRejected = target.status === "rejeitado";
-      context.fillStyle = isRejected ? colorToken("--red", "#d94b37") : isConfirmed ? colorToken("--green", "#2b9b60") : teal;
-      context.strokeStyle = "rgba(255, 255, 255, 0.96)";
-      context.lineWidth = 3;
-      context.beginPath();
-      context.arc(point.x, point.y, isConfirmed ? 7 : 6, 0, Math.PI * 2);
-      context.fill();
-      context.stroke();
-      context.fillStyle = text;
-      context.font = "700 11px Segoe UI, sans-serif";
-      context.fillText(target.id.replace("AM-", "A"), point.x + 10, point.y + 4);
-    });
-
-    context.strokeStyle = "rgba(120, 114, 102, 0.34)";
-    context.setLineDash([8, 9]);
-    context.beginPath();
-    const traceA = project(0.11, 0.82, topZ);
-    const traceB = project(0.42, 0.52, topZ);
-    const traceC = project(0.75, 0.22, topZ);
-    context.moveTo(traceA.x, traceA.y);
-    context.bezierCurveTo(traceB.x - 38, traceB.y + 12, traceB.x + 58, traceB.y - 8, traceC.x, traceC.y);
-    context.stroke();
-    context.setLineDash([]);
-
-    context.fillStyle = heatYellow;
-    context.globalAlpha = 0.16;
-    context.beginPath();
-    context.ellipse(width * 0.52, height * 0.66, width * 0.28, height * 0.08, -0.28, 0, Math.PI * 2);
-    context.fill();
-    context.globalAlpha = 1;
-
-    drawInfoBox(layerLabel(), "Subsolo 3D: volumes sob a superficie");
-    drawLegend("subsolo / alvo");
+    drawInfoBox(layerLabel(), `Dataset: ${datasetState.title}`);
+    drawScaleAndLegend(map, "calor / alvo");
   }
 
   drawSurfaceView();
@@ -748,25 +728,31 @@ function formatStatus(status) {
 
 function renderTargets() {
   targetRows.innerHTML = "";
-  targets
+  [...targets]
     .sort((left, right) => right.score - left.score)
-    .forEach((target, index) => {
+    .forEach((target) => {
+      const safeId = escapeHtml(target.id);
+      const safeRegion = escapeHtml(target.region);
+      const safeScore = escapeHtml(target.score);
+      const safeStatus = escapeHtml(target.status);
+      const factorsHtml = (target.factors || []).map((factor) => `<span>${escapeHtml(factor)}</span>`).join("");
+
       const row = document.createElement("tr");
       row.innerHTML = `
-        <td><strong>${target.id}</strong></td>
-        <td>${target.region}</td>
-        <td><strong>${target.score}%</strong></td>
-        <td><div class="factor-list">${target.factors.map((factor) => `<span>${factor}</span>`).join("")}</div></td>
-        <td><span class="status-badge ${target.status}">${formatStatus(target.status)}</span></td>
+        <td><strong>${safeId}</strong></td>
+        <td>${safeRegion}</td>
+        <td><strong>${safeScore}%</strong></td>
+        <td><div class="factor-list">${factorsHtml}</div></td>
+        <td><span class="status-badge ${safeStatus}">${escapeHtml(formatStatus(target.status))}</span></td>
         <td>
           <div class="row-actions">
-            <button class="icon-action" type="button" aria-label="Confirmar ${target.id}" data-action="confirmar" data-index="${index}">
+            <button class="icon-action" type="button" aria-label="Confirmar ${safeId}" data-action="confirmar" data-target-id="${safeId}">
               <i data-lucide="check"></i>
             </button>
-            <button class="icon-action" type="button" aria-label="Rejeitar ${target.id}" data-action="rejeitar" data-index="${index}">
+            <button class="icon-action" type="button" aria-label="Rejeitar ${safeId}" data-action="rejeitar" data-target-id="${safeId}">
               <i data-lucide="x"></i>
             </button>
-            <button class="icon-action" type="button" aria-label="Marcar ${target.id} como pendente" data-action="pendente" data-index="${index}">
+            <button class="icon-action" type="button" aria-label="Marcar ${safeId} como pendente" data-action="pendente" data-target-id="${safeId}">
               <i data-lucide="clock-3"></i>
             </button>
           </div>
@@ -786,9 +772,28 @@ function updateReviewedCount() {
 
 function updateDatasetUI() {
   datasetName.textContent = `Dataset: ${datasetState.name}`;
-  datasetSummary.textContent = `${datasetState.samples} amostras · ${datasetState.variables} variáveis · coordenadas válidas`;
+  const coordHint =
+    datasetState.coordinateMode === "geographic"
+      ? "WGS84 (lat/lon)"
+      : datasetState.coordinateMode === "local_utm"
+        ? "projeção local/UTM"
+        : "coordenadas demo";
+  datasetSummary.textContent = `${datasetState.samples} amostras · ${datasetState.variables} variáveis · ${coordHint}`;
   document.querySelector("#integrityScore").textContent = `${datasetState.integrity}%`;
   document.querySelector("#outlierCount").textContent = String(datasetState.outliers);
+
+  if (activeDatasetBadge) {
+    activeDatasetBadge.textContent = datasetState.title || datasetState.name;
+  }
+  if (activeDatasetExtent) {
+    if (mapMeta.geoBounds && mapMeta.geoBounds.widthKm > 0) {
+      const w = Math.max(0.1, mapMeta.geoBounds.widthKm).toFixed(1);
+      const h = Math.max(0.1, mapMeta.geoBounds.heightKm).toFixed(1);
+      activeDatasetExtent.textContent = `${w} × ${h} km`;
+    } else {
+      activeDatasetExtent.textContent = coordHint;
+    }
+  }
 }
 
 function updatePipelineState(state) {
@@ -826,251 +831,70 @@ function updateScenario(nextScenario) {
   drawProspectivityChart();
 }
 
-function splitCsvLine(line, separator) {
-  const cells = [];
-  let current = "";
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i += 1) {
-    const ch = line[i];
-    if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') {
-        current += '"';
-        i += 1;
-      } else {
-        inQuotes = !inQuotes;
-      }
-    } else if (ch === separator && !inQuotes) {
-      cells.push(current.trim());
-      current = "";
-    } else {
-      current += ch;
-    }
-  }
-  cells.push(current.trim());
-  return cells;
+function setActivePresetButton(presetKey) {
+  const mapButtons = {
+    "crixas-model": loadCrixasModelButton,
+    "crixas-anm": loadCrixasAnmButton,
+    "goias-belt": loadGoiasBeltButton,
+  };
+  Object.entries(mapButtons).forEach(([key, button]) => {
+    if (button) button.classList.toggle("active", key === presetKey);
+  });
 }
 
-function parseCsvProfile(text) {
-  const lines = text
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-
-  if (lines.length < 2) {
-    return null;
-  }
-
-  const separator = lines[0].includes(";") ? ";" : ",";
-  const headers = splitCsvLine(lines[0], separator).map((col) => col.replace(/^"|"$/g, "").trim());
-  const rows = [];
-  for (let i = 1; i < lines.length; i += 1) {
-    const values = splitCsvLine(lines[i], separator);
-    const row = {};
-    headers.forEach((h, idx) => {
-      row[h] = (values[idx] ?? "").replace(/^"|"$/g, "").trim();
+async function applyParsedDataset(name, profile, options = {}) {
+  if (!profile || profile.ok === false) {
+    showMapEmptyState({
+      title: `Arquivo "${name}" incompatível`,
+      reason: profile?.reason || "Arquivo sem linhas suficientes para a demo.",
+      missingColumns: profile?.missingColumns || [],
+      detectedHeaders: profile?.detectedHeaders || [],
     });
-    rows.push(row);
-  }
-  return {
-    samples: rows.length,
-    variables: Math.max(1, headers.length),
-    headers,
-    rows,
-  };
-}
-
-function parseJsonProfile(text) {
-  const parsed = JSON.parse(text);
-  const rows = Array.isArray(parsed) ? parsed : Array.isArray(parsed.samples) ? parsed.samples : [];
-  const firstRow = rows.find((row) => row && typeof row === "object");
-  return {
-    samples: rows.length || 1,
-    variables: firstRow ? Object.keys(firstRow).length : 1,
-    headers: firstRow ? Object.keys(firstRow) : [],
-    rows,
-  };
-}
-
-function buildRealTargetsFromRows(rows, headers) {
-  if (!Array.isArray(rows) || rows.length === 0) return null;
-
-  const latKey = headers.find((h) => /^lat(itude)?$/i.test(h));
-  const lonKey = headers.find((h) => /^lon(gitude)?$/i.test(h));
-  const idKey = headers.find((h) => /^sample_id$/i.test(h)) || headers.find((h) => /id|processo/i.test(h));
-  const regionKey = headers.find((h) => /^empresa_ou_toponimia$/i.test(h)) || headers.find((h) => /unidade_litologica|region|projeto|municipio|state|nome/i.test(h));
-  const scoreKey = headers.find((h) => /^score_anomalia_mapda$/i.test(h)) || headers.find((h) => /score/i.test(h));
-  const factorKey = headers.find((h) => /^fatores_dominantes$/i.test(h)) || headers.find((h) => /factors/i.test(h));
-  const phaseKey = headers.find((h) => /^fase_ou_status$/i.test(h)) || headers.find((h) => /fase|status|substancia/i.test(h));
-
-  const chemKeys = headers.filter((h) =>
-    /^(au|as|cu|ag|zn|pb|ni|co|fe|mn|sb|mo)(_|$)/i.test(h),
-  );
-
-  const chemMedians = {};
-  chemKeys.forEach((k) => {
-    const vals = rows.map((r) => Number.parseFloat(r[k])).filter((n) => Number.isFinite(n)).sort((a, b) => a - b);
-    chemMedians[k] = vals.length ? vals[Math.floor(vals.length / 2)] || 1 : 1;
-  });
-
-  const scored = rows.map((r, idx) => {
-    const lat = latKey ? Number.parseFloat(r[latKey]) : NaN;
-    const lon = lonKey ? Number.parseFloat(r[lonKey]) : NaN;
-
-    let score = scoreKey ? Number.parseFloat(r[scoreKey]) : NaN;
-    let factors = factorKey && r[factorKey] ? r[factorKey].split(/[\/|,;]+/).map((s) => s.trim()).filter(Boolean) : [];
-    let risk = 28;
-
-    if (!Number.isFinite(score)) {
-      if (chemKeys.length > 0) {
-        const ratios = chemKeys
-          .map((k) => {
-            const val = Number.parseFloat(r[k]);
-            if (!Number.isFinite(val)) return { k, ratio: 0 };
-            const med = Math.max(chemMedians[k], 0.05);
-            return { k: k.split("_")[0].replace(/^(.)/, (m) => m.toUpperCase()), ratio: Math.log1p(val / med) };
-          })
-          .sort((a, b) => b.ratio - a.ratio);
-
-        const topSum = ratios.slice(0, 3).reduce((acc, item) => acc + item.ratio, 0);
-        score = Math.round(Math.min(96, Math.max(38, 42 + topSum * 11)));
-        if (factors.length === 0) {
-          factors = ratios.slice(0, 3).map((item) => item.k);
-        }
-        const feVal = Number.parseFloat(r.fe_pct || r.Fe || "0");
-        const auVal = Number.parseFloat(r.au_ppb || r.Au || "0");
-        risk = feVal > 8 && auVal < 5 ? 58 : Math.max(14, Math.min(62, Math.round(78 - score * 0.65)));
-      } else {
-        const phaseText = `${r.fase_ou_status || (phaseKey ? r[phaseKey] : "")} ${r.substancia || ""}`.toUpperCase();
-        const isGold = phaseText.includes("OURO");
-        const isLavra = phaseText.includes("CONCESSÃO DE LAVRA") || /\bMINA\b/.test(phaseText);
-        const isReqLavra = phaseText.includes("REQUERIMENTO DE LAVRA") || phaseText.includes("GARIMPO");
-        score = isLavra ? 92 : isReqLavra ? 85 : phaseText.includes("PESQUISA") ? 74 : 61;
-        if (isGold) score = Math.min(96, score + 4);
-        factors = [r.substancia || "Ouro", r.fase_ou_status || "ANM", r.area_ha ? `${r.area_ha}ha` : "Crixás"].filter(Boolean).slice(0, 3);
-        risk = isLavra ? 16 : isReqLavra ? 26 : 38;
-      }
-    } else {
-      score = Math.round(Math.min(98, Math.max(15, score)));
-      const feVal = Number.parseFloat(r.fe_pct || r.Fe || "0");
-      const auVal = Number.parseFloat(r.au_ppb || r.Au || "0");
-      risk = feVal > 12 && auVal < 10 ? 54 : Math.max(14, Math.min(65, Math.round(82 - score * 0.68)));
-    }
-
-    return {
-      id: (idKey && r[idKey]) || `AM-${String(idx + 1).padStart(3, "0")}`,
-      region: (regionKey && r[regionKey]) ? String(r[regionKey]).slice(0, 26) : "Região importada",
-      score,
-      factors: factors.length ? factors.slice(0, 3) : ["Geoq.", "ESP"],
-      status: "pendente",
-      lat,
-      lon,
-      risk,
-      geochem: Math.min(96, Math.max(40, Math.round(score * 0.94 + 4))),
-    };
-  });
-
-  const validCoords = scored.filter((item) => Number.isFinite(item.lat) && Number.isFinite(item.lon));
-  const lats = validCoords.map((item) => item.lat);
-  const lons = validCoords.map((item) => item.lon);
-  const minLat = lats.length ? Math.min(...lats) : -15;
-  const maxLat = lats.length ? Math.max(...lats) : -14;
-  const minLon = lons.length ? Math.min(...lons) : -50;
-  const maxLon = lons.length ? Math.max(...lons) : -49;
-  const spanLat = Math.max(maxLat - minLat, 0.01);
-  const spanLon = Math.max(maxLon - minLon, 0.01);
-
-  scored.forEach((item, idx) => {
-    if (Number.isFinite(item.lat) && Number.isFinite(item.lon)) {
-      item.x = Number((0.12 + ((item.lon - minLon) / spanLon) * 0.76).toFixed(3));
-      item.y = Number((0.14 + ((maxLat - item.lat) / spanLat) * 0.72).toFixed(3));
-    } else {
-      item.x = Number((0.18 + ((idx * 17) % 68) / 100).toFixed(3));
-      item.y = Number((0.2 + ((idx * 23) % 60) / 100).toFixed(3));
-    }
-  });
-
-  const sorted = [...scored].sort((a, b) => b.score - a.score);
-  const topTargets = sorted.slice(0, 7);
-
-  // Pick up to 5 spatially distinct hotspots so 3D volumes don't overlap on one cluster
-  const distinctHotspots = [];
-  for (const item of sorted) {
-    const tooClose = distinctHotspots.some(
-      (h) => Math.hypot(h.x - item.x, h.y - item.y) < 0.14,
-    );
-    if (!tooClose) {
-      distinctHotspots.push(item);
-      if (distinctHotspots.length >= 5) break;
-    }
-  }
-  if (distinctHotspots.length < 3) {
-    for (const item of sorted) {
-      if (!distinctHotspots.includes(item)) {
-        distinctHotspots.push(item);
-        if (distinctHotspots.length >= 4) break;
-      }
-    }
-  }
-
-  const topHotspots = distinctHotspots.map((item, idx) => ({
-    x: item.x,
-    y: item.y,
-    score: item.score,
-    geochem: item.geochem,
-    risk: item.risk,
-    label: item.id.slice(0, 14) || `Zona ${idx + 1}`,
-  }));
-
-  const meshPoints = sorted.slice(0, 260).map((item) => ({
-    x: item.x,
-    y: item.y,
-    score: item.score,
-    id: item.id,
-  }));
-
-  return { topTargets, topHotspots, meshPoints, strongCount: sorted.filter((item) => item.score >= 80).length, totalScored: sorted.length };
-}
-
-function deriveDatasetQuality(profile) {
-  const variableBonus = Math.min(6, Math.floor(profile.variables / 3));
-  const samplePenalty = profile.samples < 30 ? 9 : profile.samples < 80 ? 4 : 0;
-  const integrity = Math.max(78, Math.min(98, 90 + variableBonus - samplePenalty));
-  const outliers = Math.max(3, Math.round(profile.samples * 0.11));
-  return { integrity, outliers };
-}
-
-async function applyParsedDataset(name, profile) {
-  if (!profile) {
-    showToast("Arquivo sem linhas suficientes para a demo.");
+    showToast(profile?.reason || "Arquivo sem linhas suficientes para a demo.");
     return;
   }
 
-  const quality = deriveDatasetQuality(profile);
-  const mapped = buildRealTargetsFromRows(profile.rows, profile.headers);
+  const mapped = dataParser.buildRealTargetsFromRows(profile.rows, profile.headers);
+  if (!mapped || mapped.ok === false) {
+    showMapEmptyState({
+      title: `Colunas ausentes em "${name}"`,
+      reason: mapped?.reason || "Não foi possível projetar as amostras deste arquivo.",
+      missingColumns: mapped?.missingColumns || [],
+      detectedHeaders: mapped?.detectedHeaders || profile.headers,
+    });
+    showToast("CSV sem colunas de coordenadas válidas (lat/lon ou x/y).");
+    return;
+  }
+
+  hideMapEmptyState();
+  const quality = dataParser.deriveDatasetQuality(profile);
+  const title = options.title || name;
+  const presetKey = options.presetKey || "custom";
 
   datasetState = {
     name,
+    title,
     samples: profile.samples,
     variables: profile.variables,
     integrity: quality.integrity,
-    outliers: mapped ? Math.max(3, mapped.strongCount) : quality.outliers,
+    outliers: Math.max(3, mapped.strongCount),
+    coordinateMode: mapped.coordinateMode,
   };
 
-  if (mapped && mapped.topTargets.length > 0) {
-    targets.splice(0, targets.length, ...mapped.topTargets);
-    terrainHotspots.splice(0, terrainHotspots.length, ...mapped.topHotspots);
-    samplePoints.splice(0, samplePoints.length, ...(mapped.meshPoints || []));
-    scenarios.base.targets = Math.min(profile.samples, Math.max(mapped.topTargets.length, mapped.strongCount + 8));
-    scenarios.base.strong = Math.max(1, mapped.strongCount);
-    const scoresAsc = [...mapped.topTargets].map((t) => t.score).sort((a, b) => a - b);
-    scenarios.base.confidence = `${scoresAsc[0]}% - ${scoresAsc.at(-1)}%`;
-  } else {
-    const simulatedTargets = Math.max(8, Math.round(profile.samples * 0.18));
-    const simulatedStrong = Math.max(3, Math.round(simulatedTargets * 0.3));
-    scenarios.base.targets = simulatedTargets;
-    scenarios.base.strong = simulatedStrong;
-  }
+  mapMeta.datasetTitle = title;
+  mapMeta.presetKey = presetKey;
+  mapMeta.coordinateMode = mapped.coordinateMode;
+  mapMeta.geoBounds = mapped.geoBounds;
 
+  targets.splice(0, targets.length, ...mapped.topTargets);
+  terrainHotspots.splice(0, terrainHotspots.length, ...mapped.topHotspots);
+  samplePoints.splice(0, samplePoints.length, ...(mapped.meshPoints || []));
+  scenarios.base.targets = Math.min(profile.samples, Math.max(mapped.topTargets.length, mapped.strongCount + 8));
+  scenarios.base.strong = Math.max(1, mapped.strongCount);
+  const scoresAsc = [...mapped.topTargets].map((t) => t.score).sort((a, b) => a - b);
+  scenarios.base.confidence = `${scoresAsc[0]}% - ${scoresAsc.at(-1)}%`;
+
+  setActivePresetButton(presetKey);
   updateDatasetUI();
   updateScenario(activeScenario);
   renderTargets();
@@ -1078,22 +902,26 @@ async function applyParsedDataset(name, profile) {
   if (window.OrenAISubsurfaceScene && typeof window.OrenAISubsurfaceScene.refreshData === "function") {
     window.OrenAISubsurfaceScene.refreshData();
   }
-  reportCard.textContent = `${name} processado com coordenadas e variáveis reais: ${targets[0]?.id} lidera com score ${targets[0]?.score}% (${targets[0]?.factors.join(" / ")}).`;
-  showToast(`${name} importado e projetado nos mapas 2D/3D.`);
+  reportCard.textContent = `${title} processado com coordenadas e variáveis reais: ${targets[0]?.id} lidera com score ${targets[0]?.score}% (${targets[0]?.factors.join(" / ")}).`;
+  if (!options.silentToast) {
+    showToast(`${title} importado e projetado nos mapas 2D/3D.`);
+  }
 }
 
 async function handleFileUpload(file) {
   const text = await file.text();
-  const profile = file.name.toLowerCase().endsWith(".json") ? parseJsonProfile(text) : parseCsvProfile(text);
-  await applyParsedDataset(file.name, profile);
+  const profile = file.name.toLowerCase().endsWith(".json")
+    ? dataParser.parseJsonProfile(text)
+    : dataParser.parseCsvProfile(text);
+  await applyParsedDataset(file.name, profile, { title: file.name, presetKey: "custom" });
 }
 
-async function loadPresetDataset(path, label) {
+async function loadPresetDataset(path, fileName, options = {}) {
   const res = await fetch(path);
   if (!res.ok) throw new Error("Falha ao carregar dataset");
   const text = await res.text();
-  const profile = parseCsvProfile(text);
-  await applyParsedDataset(label, profile);
+  const profile = dataParser.parseCsvProfile(text);
+  await applyParsedDataset(fileName, profile, options);
 }
 
 function runAnalysis() {
@@ -1150,18 +978,22 @@ function populateReportDialog() {
   const topTargets = [...targets].sort((left, right) => right.score - left.score).slice(0, 3);
   const confirmed = targets.filter((target) => target.status === "confirmado").length;
 
+  const topSummary = topTargets
+    .map((target) => `${escapeHtml(target.id)} (${escapeHtml(target.region)}, ${escapeHtml(target.score)}%)`)
+    .join(" · ");
+
   reportSummary.innerHTML = `
     <article>
       <span>Resumo</span>
-      <p>${data.targets} alvos priorizados, ${data.strong} anomalias fortes e confiança estimada em ${data.confidence}. A tela usa dados simulados para demonstrar a proposta comercial.</p>
+      <p>${escapeHtml(data.targets)} alvos priorizados, ${escapeHtml(data.strong)} anomalias fortes e confiança estimada em ${escapeHtml(data.confidence)}. A tela usa dados do dataset ${escapeHtml(datasetState.title)}.</p>
     </article>
     <article>
       <span>Top 3 alvos</span>
-      <p>${topTargets.map((target) => `${target.id} (${target.region}, ${target.score}%)`).join(" · ")}</p>
+      <p>${topSummary}</p>
     </article>
     <article>
       <span>Revisão HITL</span>
-      <p>${confirmed} amostras confirmadas até agora. A decisão final continua com o geólogo, usando o modelo como apoio e não como verdade absoluta.</p>
+      <p>${escapeHtml(confirmed)} amostras confirmadas até agora. A decisão final continua com o geólogo, usando o modelo como apoio e não como verdade absoluta.</p>
     </article>
   `;
 }
@@ -1205,9 +1037,75 @@ document.querySelectorAll("[data-map-view]").forEach((button) => {
     button.classList.add("active");
     activeMapView = button.dataset.mapView;
     drawTerrainHeatmap();
-    showToast(activeMapView === "subsurface" ? "Subsolo 3D aberto." : "Superficie 2D aplicada.");
+    if (activeMapView === "surface" && activeSurfaceMode === "geo" && leafletMap) {
+      window.setTimeout(() => leafletMap.resize(), 0);
+    }
+    showToast(activeMapView === "subsurface" ? "Subsolo 3D aberto." : "Superfície 2D aplicada.");
   });
 });
+
+document.querySelectorAll("[data-surface-mode]").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll("[data-surface-mode]").forEach((item) => item.classList.remove("active"));
+    button.classList.add("active");
+    activeSurfaceMode = button.dataset.surfaceMode;
+    drawTerrainHeatmap();
+    if (activeSurfaceMode === "geo" && leafletMap) {
+      window.setTimeout(() => leafletMap.resize(), 0);
+    }
+    showToast(activeSurfaceMode === "geo" ? "Mapa geográfico (OSM/Satélite) ativo." : "Canvas tático 2D ativo.");
+  });
+});
+
+document.querySelectorAll("[data-basemap]").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll("[data-basemap]").forEach((item) => item.classList.remove("active"));
+    button.classList.add("active");
+    activeBasemap = button.dataset.basemap;
+    if (leafletMap) {
+      leafletMap.setBasemap(activeBasemap, geoMapViewport, (msg) => showToast(msg));
+    }
+    showToast(activeBasemap === "satellite" ? "Camada Satélite aplicada." : "Camada OpenStreetMap aplicada.");
+  });
+});
+
+if (mapEmptyState) {
+  mapEmptyState.addEventListener("click", (event) => {
+    const actionBtn = event.target.closest("button[data-empty-action]");
+    if (!actionBtn) return;
+    const action = actionBtn.dataset.emptyAction;
+    if (action === "load-crixas") {
+      loadPresetDataset("./demo-data/orenai-crixas-modelo-predicoes-real.csv", "orenai-crixas-modelo-predicoes-real.csv", {
+        title: "Modelo Crixás (MAPDA)",
+        presetKey: "crixas-model",
+      }).catch(() => showToast("Não consegui carregar o Modelo Crixás."));
+    } else if (action === "retry-upload") {
+      fileInput.click();
+    } else {
+      hideMapEmptyState();
+    }
+  });
+}
+
+if (geoMapNotice) {
+  geoMapNotice.addEventListener("click", (event) => {
+    const actionBtn = event.target.closest("button[data-geo-notice]");
+    if (!actionBtn) return;
+    const action = actionBtn.dataset.geoNotice;
+    if (action === "load-crixas") {
+      loadPresetDataset("./demo-data/orenai-crixas-modelo-predicoes-real.csv", "orenai-crixas-modelo-predicoes-real.csv", {
+        title: "Modelo Crixás (MAPDA)",
+        presetKey: "crixas-model",
+      }).catch(() => showToast("Não consegui carregar o Modelo Crixás."));
+    } else if (action === "use-tactical") {
+      activeSurfaceMode = "tactical";
+      document.querySelectorAll("[data-surface-mode]").forEach((item) => {
+        item.classList.toggle("active", item.dataset.surfaceMode === "tactical");
+      });
+      drawTerrainHeatmap();
+    }
+  });
+}
 
 document.querySelectorAll("[data-layer]").forEach((button) => {
   button.addEventListener("click", () => {
@@ -1238,8 +1136,8 @@ document.querySelectorAll(".nav-item").forEach((button) => {
 targetRows.addEventListener("click", (event) => {
   const button = event.target.closest("button[data-action]");
   if (!button) return;
-  const sortedTargets = [...targets].sort((left, right) => right.score - left.score);
-  const target = sortedTargets[Number(button.dataset.index)];
+  const target = targets.find((item) => item.id === button.dataset.targetId);
+  if (!target) return;
   const statusByAction = {
     confirmar: "confirmado",
     rejeitar: "rejeitado",
@@ -1260,7 +1158,10 @@ document.querySelector("#uploadButton").addEventListener("click", () => {
 const loadCrixasModelButton = document.querySelector("#loadCrixasModelButton");
 if (loadCrixasModelButton) {
   loadCrixasModelButton.addEventListener("click", () => {
-    loadPresetDataset("./demo-data/orenai-crixas-modelo-predicoes-real.csv", "orenai-crixas-modelo-predicoes-real.csv").catch(() => {
+    loadPresetDataset("./demo-data/orenai-crixas-modelo-predicoes-real.csv", "orenai-crixas-modelo-predicoes-real.csv", {
+      title: "Modelo Crixás (MAPDA)",
+      presetKey: "crixas-model",
+    }).catch(() => {
       showToast("Não consegui carregar as predições do modelo MAPDA em Crixás.");
     });
   });
@@ -1269,7 +1170,10 @@ if (loadCrixasModelButton) {
 const loadCrixasAnmButton = document.querySelector("#loadCrixasAnmButton");
 if (loadCrixasAnmButton) {
   loadCrixasAnmButton.addEventListener("click", () => {
-    loadPresetDataset("./demo-data/orenai-crixas-anm-sgb-real.csv", "orenai-crixas-anm-sgb-real.csv").catch(() => {
+    loadPresetDataset("./demo-data/orenai-crixas-anm-sgb-real.csv", "orenai-crixas-anm-sgb-real.csv", {
+      title: "Crixás ANM/SGB",
+      presetKey: "crixas-anm",
+    }).catch(() => {
       showToast("Não consegui carregar o recorte ANM/SGB de Crixás.");
     });
   });
@@ -1278,7 +1182,10 @@ if (loadCrixasAnmButton) {
 const loadGoiasBeltButton = document.querySelector("#loadGoiasBeltButton");
 if (loadGoiasBeltButton) {
   loadGoiasBeltButton.addEventListener("click", () => {
-    loadPresetDataset("./demo-data/orenai-goias-crixas-belt-real.csv", "orenai-goias-crixas-belt-real.csv").catch(() => {
+    loadPresetDataset("./demo-data/orenai-goias-crixas-belt-real.csv", "orenai-goias-crixas-belt-real.csv", {
+      title: "Faixa Goiás (SGB)",
+      presetKey: "goias-belt",
+    }).catch(() => {
       showToast("Não consegui carregar a geoquímica da Faixa Goiás/Crixás.");
     });
   });
@@ -1309,7 +1216,12 @@ document.querySelector("#resetButton").addEventListener("click", () => {
   showToast("Revisão voltou ao estado inicial.");
 });
 
-window.addEventListener("resize", resizeCanvases);
+window.addEventListener("resize", () => {
+  resizeCanvases();
+  if (leafletMap && activeMapView === "surface" && activeSurfaceMode === "geo") {
+    leafletMap.resize();
+  }
+});
 window.addEventListener("orenai:subsurface-ready", syncSubsurfaceScene);
 
 updateDatasetUI();
@@ -1317,6 +1229,14 @@ updateScenario(activeScenario);
 renderTargets();
 refreshIcons();
 resizeCanvases();
+
+loadPresetDataset("./demo-data/orenai-crixas-modelo-predicoes-real.csv", "orenai-crixas-modelo-predicoes-real.csv", {
+  title: "Modelo Crixás (MAPDA)",
+  presetKey: "crixas-model",
+  silentToast: true,
+}).catch(() => {
+  // Keep in-memory fallback demo when opened without an HTTP server.
+});
 
 if (window.location.hash === "#report") {
   window.setTimeout(openReport, 0);

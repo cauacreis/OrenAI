@@ -72,20 +72,10 @@ Objetivo: criar a base de backend, testes unitários iniciais e desacoplar o fro
   .\.venv\Scripts\python.exe -m pytest tests/ml/test_mapda_crixas.py -v
   ```
 
-### `TASK-R1` — Modularização da UI MVP + Camada 2D de Mapa Geográfico Real (Leaflet/OSM)
-- **Responsável:** Rafael
-- **Branch:** `feat/rafael-leaflet-2d-layer`
-- **Arquivos alvo:**
-  - `mvp/index.html`, `mvp/app.js`, `mvp/subsurface-three.js` (ou módulos ES em `mvp/modules/`)
-- **Escopo:**
-  - Manter o canvas tático atual funcionando sem regressão e adicionar alternância opcional de **Mapa Geográfico (Leaflet + OpenStreetMap/Satélite)** na aba `Superfície 2D` para visualizar os pontos reais de Crixás/Goiás sobre estradas, rios e limites reais.
-  - Adicionar legenda visual clara de escala (km), título ativo (`Modelo Crixás (MAPDA)`, `Crixás ANM/SGB`, `Faixa Goiás`) e estado vazio amigável se CSV importado não tiver colunas esperadas.
-- **Critérios de Aceite (DoD):**
-  - `node --check mvp/app.js` e `node --check mvp/subsurface-three.js` passam com exit code 0.
-  - Todos os 3 presets (`Modelo Crixás (MAPDA)`, `Crixás ANM/SGB`, `Faixa Goiás`) + `Importar CSV` carregam sem erro no console do navegador.
-  - Zero regressão na aba `Subsolo 3D`.
-- **Teste obrigatório no PR:**
-  - Print da aba `Superfície 2D` com mapa ativo e da aba `Subsolo 3D` em `http://localhost:8787/`, mais console limpo (0 erros JS).
+### `TASK-R1` — Modularização da UI MVP + Camada 2D de Mapa Geográfico Real (Leaflet/OSM) ✅ CONCLUÍDA (PR #3)
+- **Responsável:** Rafael (`DevFarias11`)
+- **Status:** Mergeada na `main` em `3c91afa` (commit `48bf041`).
+- **Entregue:** `mvp/modules/ui-helpers.js`, `mvp/modules/data-parser.js`, `mvp/modules/leaflet-map.js`, `mvp/assets/leaflet/`, alternância `Tático 2D` / `Mapa Geográfico` (OSM e Satélite Esri), escala métrica, popups com `Lat, Lon` (5 casas) e estado vazio amigável.
 
 ---
 
@@ -166,12 +156,14 @@ Objetivo: conectar Frontend -> Backend FastAPI -> Motor MAPDA + Agentes MAS + Pe
 - **Escopo:** Consumir decisões HITL confirmadas/rejeitadas pelo geólogo para recalibrar pesos do ensemble e gerar coluna `uncertainty` (entropia / variância entre XGBoost, HistGB e RandomForest) destacando exatamente onde o modelo tem alta incerteza (candidatos a amostragem adicional).
 - **Teste:** `pytest tests/ml/test_active_learning.py` comprovando melhora ou preservação do Recall@Top20 após simulação de feedback.
 
-### `TASK-R3` — Camada 3D de Incerteza, Seção Transversal (Cross-Section) & Modo Apresentação Executiva
+### `TASK-R3` — Camada 3D de Incerteza, Satélite no Topo do Bloco 3D, Cross-Section & Modo Apresentação
 - **Responsável:** Rafael
 - **Branch:** `feat/rafael-3d-cross-section-pitch-mode`
 - **Arquivos alvo:** `mvp/subsurface-three.js`, `mvp/app.js`, `mvp/index.html`
-- **Escopo:** Adicionar plano de corte vertical interativo (`Cross-Section`) no `Subsolo 3D` para inspecionar o corpo mineralizado em profundidade sem oclusão visual, toggle de visualização de Incerteza vs Score e modo **Apresentação (tela cheia limpa)** para usar em reuniões em Crixás/investidores.
-- **Teste:** Print comparativo do plano de corte 3D + teste manual de FPS/interação suave sem travamento + `node --check`.
+- **Escopo:**
+  - Projetar textura de mapa/satélite real (alinhada à bounding box WGS84 com proporção geográfica correta) no plano superior (`createSurface()`) do `Subsolo 3D`, conectando visualmente a superfície real às camadas abaixo — mantendo aviso explícito de que as camadas inferiores são projeção de score/incerteza até haver geofísica/sondagem em profundidade.
+  - Adicionar plano de corte vertical interativo (`Cross-Section`) no `Subsolo 3D`, toggle de visualização de Incerteza vs Score e modo **Apresentação (tela cheia limpa)** para usar em reuniões em Crixás/investidores.
+- **Teste:** Print comparativo do plano de corte 3D + textura de satélite alinhada + teste manual de FPS/interação suave + `node --check`.
 
 ---
 
@@ -190,17 +182,21 @@ Objetivo: conectar Frontend -> Backend FastAPI -> Motor MAPDA + Agentes MAS + Pe
 - **Escopo:** calcular a fração das ocorrências conhecidas que caem no quartil superior e o percentil de cada alvo, no teste cego de Crixás, e gerar a tabela para o pitch.
 - **Teste:** `.\.venv\Scripts\python.exe -m pytest tests/ml/test_percentile_metrics.py -v`
 
-### `TASK-R4` — Botão "Exportar para GIS" e coluna de percentil na tabela de alvos
-- **Responsável:** Rafael | **Branch:** `feat/rafael-gis-export-ui` | **Depende de:** `TASK-C4`, `TASK-G4`
-- **Arquivos alvo:** `mvp/app.js`, `mvp/index.html`
-- **DoD:** botão baixa o arquivo (ou GeoJSON gerado no navegador no modo offline); `node --check` passa e há print no PR.
+### `TASK-R4` — Coordenadas na Tabela, Alerta de Dado Zerado, Exportação KML/GIS & Percentil
+- **Responsável:** Rafael | **Branch:** `feat/rafael-gis-export-ui` | **Depende de:** `TASK-C4` e `TASK-G4` (a parte de `.kml` offline + coluna `Lat, Lon` + alerta de dado zerado pode ser feita antes, independente do backend)
+- **Arquivos alvo:** `mvp/app.js`, `mvp/modules/data-parser.js`, `mvp/index.html`
+- **Escopo:**
+  - Exibir `Lat, Lon` com cópia rápida direto na tabela de alvos (`renderTargets`) e no modal de relatório.
+  - Mostrar badge de alerta quando uma amostra tiver variáveis geoquímicas zeradas/ausentes (ex.: `Fe = 0.0` e `Mn = 0` em Serra do Cotovelo) para evitar falso senso de certeza.
+  - Botão **Exportar KML (Google Earth)** e **Exportar GIS (GeoJSON/GeoPackage)** usando os alvos ativos/filtrados + coluna de percentil quando disponível.
+- **DoD:** botão baixa `.kml` (abre no Google Earth) e `.geojson`/`.gpkg` (modo conectado ou fallback offline); `node --check` passa e há print no PR.
 
 ---
 
-## 6. Resumo Rápido: O que cada um puxa HOJE
+## 6. Resumo Rápido: O que cada um puxa AGORA
 
 1. **Cauã:** cria `feat/caua-fastapi-contract` -> escreve `docs/API_CONTRACT.md` + `backend/` (`TASK-C1`).
 2. **Gabryel:** cria `ml/gabryel-mapda-tests` -> modulariza `mapda/` + `xai/` + testes de regressão Crixás (`TASK-G1`).
-3. **Rafael:** cria `feat/rafael-leaflet-2d-layer` -> coloca camada geográfica 2D real no `mvp/` mantendo o Subsolo 3D estável (`TASK-R1`).
+3. **Rafael:** `TASK-R1` concluída (PR #3). Próximo passo imediato: puxar a `main` atualizada e escolher entre `TASK-R4` (parte offline: `Lat/Lon` na tabela + alerta de dado zerado + exportar `.kml`/GeoJSON) ou aguardar `TASK-C1` para `TASK-R2`, ou já atacar `TASK-R3` (satélite no topo do `Subsolo 3D` + Cross-Section).
 
 **Regra de Ouro:** ninguém faz `git push origin main` direto e ninguém edita fora das próprias pastas sem combinar no PR antes.

@@ -28,6 +28,11 @@ jobs:
         run: |
           node --check mvp/app.js
           node --check mvp/subsurface-three.js
+          if [ -d "mvp/modules" ]; then
+            for f in mvp/modules/*.js; do
+              node --check "$f"
+            done
+          fi
 
       - name: Check Python syntax
         run: |

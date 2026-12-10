@@ -986,6 +986,145 @@ canvas {
   color: var(--teal);
 }
 
+.subsurface-controls {
+  align-items: center;
+}
+
+.slice-slider-wrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-raised);
+}
+
+.slice-slider-wrap[hidden] {
+  display: none;
+}
+
+.slice-slider-wrap input[type="range"] {
+  width: 112px;
+  accent-color: var(--teal);
+  cursor: pointer;
+}
+
+.slice-slider-wrap output {
+  min-width: 34px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--teal-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.subsurface-disclaimer {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 590;
+  max-width: min(520px, calc(100% - 24px));
+  padding: 6px 11px;
+  border-radius: 6px;
+  border: 1px solid rgba(201, 135, 43, 0.35);
+  background: rgba(255, 252, 245, 0.92);
+  color: var(--amber-ink);
+  font-size: 11.5px;
+  font-weight: 650;
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+
+.subsurface-disclaimer[hidden] {
+  display: none;
+}
+
+.pitch-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 14px;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-raised);
+}
+
+.pitch-hud[hidden] {
+  display: none;
+}
+
+.pitch-hud-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pitch-hud-brand strong {
+  font-size: 16px;
+  color: var(--teal-dark);
+}
+
+.pitch-hud-kpis {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--muted-strong);
+}
+
+.pitch-hud-kpis strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+body.is-pitch-mode .sidebar,
+body.is-pitch-mode .page-header,
+body.is-pitch-mode .scenario-strip,
+body.is-pitch-mode .metric-row,
+body.is-pitch-mode .dashboard-grid,
+body.is-pitch-mode .insight-panel,
+body.is-pitch-mode .table-panel {
+  display: none !important;
+}
+
+body.is-pitch-mode .app-shell {
+  grid-template-columns: 1fr;
+}
+
+body.is-pitch-mode .main-panel {
+  padding: 14px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+body.is-pitch-mode .terrain-grid {
+  grid-template-columns: 1fr;
+  margin-top: 0;
+  flex: 1;
+  min-height: 0;
+}
+
+body.is-pitch-mode .heatmap-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+body.is-pitch-mode .heatmap-wrap,
+body.is-pitch-mode #terrainHeatmap,
+body.is-pitch-mode .geo-map-viewport,
+body.is-pitch-mode .subsurface-viewport {
+  flex: 1;
+  height: calc(100vh - 178px) !important;
+  min-height: 460px;
+}
+
 .insight-panel {
   padding-top: 2px;
 }

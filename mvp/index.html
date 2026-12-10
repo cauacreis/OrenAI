@@ -71,6 +71,22 @@
         </aside>
 
         <main class="main-panel">
+          <div class="pitch-hud" id="pitchHud" hidden role="region" aria-label="Barra do Modo Apresentação">
+            <div class="pitch-hud-brand">
+              <strong>OrenAI MAPDA</strong>
+              <span class="dataset-pill" id="pitchDatasetBadge">Modelo Crixás (MAPDA)</span>
+            </div>
+            <div class="pitch-hud-kpis">
+              <span>Líder: <strong id="pitchTopScore">—</strong></span>
+              <span>Anomalias fortes: <strong id="pitchStrongCount">—</strong></span>
+              <span>HITL confirmados: <strong id="pitchConfirmedCount">—</strong></span>
+            </div>
+            <button class="ghost-button small" type="button" id="exitPitchModeButton">
+              <i data-lucide="minimize-2"></i>
+              Sair (Esc)
+            </button>
+          </div>
+
           <header class="page-header">
             <div>
               <div class="header-kicker-row">
@@ -112,6 +128,10 @@
               <button class="ghost-button" type="button" id="reportButton">
                 <i data-lucide="file-text"></i>
                 Gerar relatório
+              </button>
+              <button class="ghost-button" type="button" id="pitchModeButton" title="Abrir tela cheia limpa para reuniões e apresentações">
+                <i data-lucide="maximize-2"></i>
+                Apresentação
               </button>
               <input id="fileInput" type="file" accept=".csv,.json" hidden />
             </div>
@@ -255,6 +275,29 @@
                     <button class="map-chip active" type="button" data-layer="prospectivity">Score</button>
                     <button class="map-chip" type="button" data-layer="geochemistry">Geoquímica</button>
                     <button class="map-chip" type="button" data-layer="risk">Risco</button>
+                    <button class="map-chip" type="button" data-layer="uncertainty">Incerteza</button>
+                  </div>
+                  <div class="map-controls subsurface-controls" id="subsurfaceControlsBar" role="group" aria-label="Controles do Subsolo 3D" hidden>
+                    <button class="map-chip active" type="button" id="toggle3dSatelliteBtn" aria-pressed="true">
+                      Satélite no Topo
+                    </button>
+                    <button class="map-chip" type="button" id="toggleCrossSectionBtn" aria-pressed="false">
+                      Corte 3D (Cross-Section)
+                    </button>
+                    <div class="slice-slider-wrap" id="crossSectionControls" hidden>
+                      <button class="map-chip active" type="button" data-slice-axis="x">Leste–Oeste</button>
+                      <button class="map-chip" type="button" data-slice-axis="z">Norte–Sul</button>
+                      <input
+                        id="crossSectionSlider"
+                        type="range"
+                        min="5"
+                        max="95"
+                        step="1"
+                        value="50"
+                        aria-label="Posição do plano de corte 3D"
+                      />
+                      <output id="crossSectionValue" for="crossSectionSlider">50%</output>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -318,6 +361,9 @@
                 <div id="geoMapNotice" class="map-overlay-state" role="status" hidden></div>
                 <div id="mapEmptyState" class="map-empty-state" role="status" hidden></div>
                 <div id="subsurfaceViewport" class="subsurface-viewport" aria-label="Visualização 3D do subsolo" hidden></div>
+                <div id="subsurfaceDisclaimer" class="subsurface-disclaimer" role="note" hidden>
+                  Projeção visual de score/incerteza em profundidade — indicativo até integração de geofísica ou sondagem.
+                </div>
               </div>
             </article>
 

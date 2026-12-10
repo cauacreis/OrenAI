@@ -42,6 +42,20 @@ const clearFiltersButton = document.querySelector("#clearFiltersButton");
 const exportKmlButton = document.querySelector("#exportKmlButton");
 const exportGisButton = document.querySelector("#exportGisButton");
 const gisFormatSelect = document.querySelector("#gisFormatSelect");
+const subsurfaceControlsBar = document.querySelector("#subsurfaceControlsBar");
+const toggle3dSatelliteBtn = document.querySelector("#toggle3dSatelliteBtn");
+const toggleCrossSectionBtn = document.querySelector("#toggleCrossSectionBtn");
+const crossSectionControls = document.querySelector("#crossSectionControls");
+const crossSectionSlider = document.querySelector("#crossSectionSlider");
+const crossSectionValue = document.querySelector("#crossSectionValue");
+const subsurfaceDisclaimer = document.querySelector("#subsurfaceDisclaimer");
+const pitchModeButton = document.querySelector("#pitchModeButton");
+const pitchHud = document.querySelector("#pitchHud");
+const pitchDatasetBadge = document.querySelector("#pitchDatasetBadge");
+const pitchTopScore = document.querySelector("#pitchTopScore");
+const pitchStrongCount = document.querySelector("#pitchStrongCount");
+const pitchConfirmedCount = document.querySelector("#pitchConfirmedCount");
+const exitPitchModeButton = document.querySelector("#exitPitchModeButton");
 
 const { escapeHtml, computeScaleBar } = window.OrenAIHelpers || {
   escapeHtml: (value) => String(value ?? ""),
@@ -238,6 +252,59 @@ const tableFilters = {
 };
 
 let lastReportPayload = null;
+let isPitchMode = false;
+let is3dSatelliteEnabled = true;
+const crossSectionState = {
+  enabled: false,
+  axis: "x",
+  position: 0.5,
+};
+
+function updatePitchHud() {
+  if (!pitchHud) return;
+  if (pitchDatasetBadge) {
+    pitchDatasetBadge.textContent = datasetState.title || datasetState.name;
+  }
+  const sorted = [...allTargets].sort((a, b) => (b.score || 0) - (a.score || 0));
+  const leader = sorted[0];
+  if (pitchTopScore) {
+    pitchTopScore.textContent = leader ? `${leader.id} (${leader.score}%)` : "—";
+  }
+  if (pitchStrongCount) {
+    pitchStrongCount.textContent = String(scenarios[activeScenario]?.strong ?? allTargets.filter((t) => t.score >= 80).length);
+  }
+  if (pitchConfirmedCount) {
+    const confirmed = allTargets.filter((t) => t.status === "confirmado").length;
+    pitchConfirmedCount.textContent = `${confirmed} / ${allTargets.length}`;
+  }
+}
+
+function setPitchMode(enabled, options = {}) {
+  isPitchMode = Boolean(enabled);
+  document.body.classList.toggle("is-pitch-mode", isPitchMode);
+  if (pitchHud) pitchHud.hidden = !isPitchMode;
+  updatePitchHud();
+
+  if (isPitchMode && options.requestFullscreen !== false) {
+    const el = document.documentElement;
+    if (el && typeof el.requestFullscreen === "function" && !document.fullscreenElement) {
+      el.requestFullscreen().catch(() => {
+        // Fallback smoothly to CSS-only presentation mode.
+      });
+    }
+  } else if (!isPitchMode && document.fullscreenElement && typeof document.exitFullscreen === "function") {
+    document.exitFullscreen().catch(() => {
+      // Ignore exit fullscreen error.
+    });
+  }
+
+  window.setTimeout(() => {
+    resizeCanvases();
+    if (leafletMap && activeMapView === "surface" && activeSurfaceMode === "geo") {
+      leafletMap.resize();
+    }
+  }, 60);
+}
 
 function getActiveDatasetKey() {
   if (hitlStore && typeof hitlStore.makeDatasetKey === "function") {
@@ -426,6 +493,7 @@ function updateLegendControl() {
       prospectivity: "Concentração de Score MAPDA",
       geochemistry: "Intensidade geoquímica da malha",
       risk: "Zonas com maior risco / ruído",
+      uncertainty: "Áreas de alta incerteza (prioridade de nova amostragem)",
     };
     legendHeatHint.textContent = hints[activeLayer] || hints.prospectivity;
   }
@@ -518,6 +586,12 @@ function updateMapVisibility() {
   if (surfaceModeControls) {
     surfaceModeControls.hidden = !isSurface;
   }
+  if (subsurfaceControlsBar) {
+    subsurfaceControlsBar.hidden = isSurface;
+  }
+  if (subsurfaceDisclaimer) {
+    subsurfaceDisclaimer.hidden = isSurface;
+  }
   if (basemapDivider) {
     basemapDivider.hidden = !isGeo;
   }
@@ -598,6 +672,12 @@ function syncSubsurfaceScene() {
   if (window.OrenAISubsurfaceScene) {
     window.OrenAISubsurfaceScene.setLayer(activeLayer);
     window.OrenAISubsurfaceScene.setView(activeMapView);
+    if (typeof window.OrenAISubsurfaceScene.setSatelliteEnabled === "function") {
+      window.OrenAISubsurfaceScene.setSatelliteEnabled(is3dSatelliteEnabled);
+    }
+    if (typeof window.OrenAISubsurfaceScene.setCrossSection === "function") {
+      window.OrenAISubsurfaceScene.setCrossSection(crossSectionState);
+    }
     window.OrenAISubsurfaceScene.resize();
   }
 }
@@ -788,20 +868,33 @@ function drawTerrainHeatmap() {
   context.fillStyle = surface;
   context.fillRect(0, 0, width, height);
 
-  const metricKey = activeLayer === "prospectivity" ? "score" : activeLayer === "geochemistry" ? "geochem" : "risk";
+  const metricKey =
+    activeLayer === "prospectivity"
+      ? "score"
+      : activeLayer === "geochemistry"
+        ? "geochem"
+        : activeLayer === "uncertainty"
+          ? "uncertaintyPct"
+          : "risk";
   const activeHotspots = terrainHotspots.map((hotspot) => ({
     ...hotspot,
-    metric: hotspot[metricKey],
+    metric: Number.isFinite(Number(hotspot[metricKey]))
+      ? Number(hotspot[metricKey])
+      : activeLayer === "uncertainty"
+        ? Math.min(95, Math.max(20, Math.round((hotspot.risk || 30) * 1.15)))
+        : hotspot.score || 60,
   }));
 
   function hotspotIntensity(metric) {
     if (activeLayer === "risk") return Math.min(1, Math.max(0.22, metric / 72));
+    if (activeLayer === "uncertainty") return Math.min(1, Math.max(0.22, metric / 85));
     return Math.min(1, Math.max(0.22, metric / 92));
   }
 
   function layerLabel() {
     if (activeLayer === "risk") return "Camada: risco";
     if (activeLayer === "geochemistry") return "Camada: geoquímica";
+    if (activeLayer === "uncertainty") return "Camada: incerteza";
     return "Camada: score MAPDA";
   }
 
@@ -922,10 +1015,17 @@ function drawTerrainHeatmap() {
       const intensity = hotspotIntensity(hotspot.metric);
       const radius = Math.min(map.w, map.h) * (0.22 + intensity * 0.12);
       const gradient = context.createRadialGradient(center.x, center.y, 0, center.x, center.y, radius);
-      gradient.addColorStop(0, `rgba(191, 36, 31, ${0.16 + intensity * 0.28})`);
-      gradient.addColorStop(0.34, `rgba(240, 122, 50, ${0.14 + intensity * 0.22})`);
-      gradient.addColorStop(0.72, `rgba(255, 211, 122, ${0.08 + intensity * 0.12})`);
-      gradient.addColorStop(1, "rgba(255, 211, 122, 0)");
+      if (activeLayer === "uncertainty") {
+        gradient.addColorStop(0, `rgba(217, 119, 6, ${0.16 + intensity * 0.28})`);
+        gradient.addColorStop(0.36, `rgba(2, 132, 199, ${0.14 + intensity * 0.22})`);
+        gradient.addColorStop(0.74, `rgba(147, 197, 253, ${0.08 + intensity * 0.12})`);
+        gradient.addColorStop(1, "rgba(147, 197, 253, 0)");
+      } else {
+        gradient.addColorStop(0, `rgba(191, 36, 31, ${0.16 + intensity * 0.28})`);
+        gradient.addColorStop(0.34, `rgba(240, 122, 50, ${0.14 + intensity * 0.22})`);
+        gradient.addColorStop(0.72, `rgba(255, 211, 122, ${0.08 + intensity * 0.12})`);
+        gradient.addColorStop(1, "rgba(255, 211, 122, 0)");
+      }
       context.fillStyle = gradient;
       context.beginPath();
       context.ellipse(center.x, center.y, radius * 1.2, radius * 0.72, -0.14, 0, Math.PI * 2);
@@ -1251,6 +1351,7 @@ function renderTargets() {
   renderExecutiveInsights();
   renderSidebarDrivers();
   updateReviewedCount();
+  updatePitchHud();
   drawTerrainHeatmap();
   refreshIcons();
 }
@@ -2249,6 +2350,84 @@ if ("CommandEvent" in window) {
     if (targetEl) handleCopyCommand(button, targetEl);
   });
 }
+
+if (toggle3dSatelliteBtn) {
+  toggle3dSatelliteBtn.addEventListener("click", () => {
+    is3dSatelliteEnabled = !is3dSatelliteEnabled;
+    toggle3dSatelliteBtn.classList.toggle("active", is3dSatelliteEnabled);
+    toggle3dSatelliteBtn.setAttribute("aria-pressed", String(is3dSatelliteEnabled));
+    if (window.OrenAISubsurfaceScene && typeof window.OrenAISubsurfaceScene.setSatelliteEnabled === "function") {
+      window.OrenAISubsurfaceScene.setSatelliteEnabled(is3dSatelliteEnabled);
+    }
+    showToast(is3dSatelliteEnabled ? "Textura de satélite no topo do 3D ativada." : "Textura de satélite desativada.");
+  });
+}
+
+if (toggleCrossSectionBtn) {
+  toggleCrossSectionBtn.addEventListener("click", () => {
+    crossSectionState.enabled = !crossSectionState.enabled;
+    toggleCrossSectionBtn.classList.toggle("active", crossSectionState.enabled);
+    toggleCrossSectionBtn.setAttribute("aria-pressed", String(crossSectionState.enabled));
+    if (crossSectionControls) crossSectionControls.hidden = !crossSectionState.enabled;
+    if (window.OrenAISubsurfaceScene && typeof window.OrenAISubsurfaceScene.setCrossSection === "function") {
+      window.OrenAISubsurfaceScene.setCrossSection(crossSectionState);
+    }
+    showToast(
+      crossSectionState.enabled
+        ? "Corte 3D (Cross-Section) ativo — arraste o controle para inspecionar o subsolo."
+        : "Corte 3D desativado.",
+    );
+  });
+}
+
+document.querySelectorAll("[data-slice-axis]").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll("[data-slice-axis]").forEach((item) => item.classList.remove("active"));
+    button.classList.add("active");
+    crossSectionState.axis = button.dataset.sliceAxis === "z" ? "z" : "x";
+    if (window.OrenAISubsurfaceScene && typeof window.OrenAISubsurfaceScene.setCrossSection === "function") {
+      window.OrenAISubsurfaceScene.setCrossSection(crossSectionState);
+    }
+  });
+});
+
+if (crossSectionSlider) {
+  crossSectionSlider.addEventListener("input", () => {
+    const pct = Number.parseInt(crossSectionSlider.value, 10) || 50;
+    crossSectionState.position = pct / 100;
+    if (crossSectionValue) crossSectionValue.textContent = `${pct}%`;
+    if (window.OrenAISubsurfaceScene && typeof window.OrenAISubsurfaceScene.setCrossSection === "function") {
+      window.OrenAISubsurfaceScene.setCrossSection(crossSectionState);
+    }
+  });
+}
+
+if (pitchModeButton) {
+  pitchModeButton.addEventListener("click", () => {
+    setPitchMode(!isPitchMode);
+    if (isPitchMode) {
+      showToast("Modo Apresentação ativo. Pressione Esc para sair.");
+    }
+  });
+}
+
+if (exitPitchModeButton) {
+  exitPitchModeButton.addEventListener("click", () => {
+    setPitchMode(false);
+  });
+}
+
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && isPitchMode) {
+    setPitchMode(false, { requestFullscreen: false });
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && isPitchMode && (!reportDialog || !reportDialog.open)) {
+    setPitchMode(false, { requestFullscreen: false });
+  }
+});
 
 if (exportKmlButton) {
   exportKmlButton.addEventListener("click", () => {

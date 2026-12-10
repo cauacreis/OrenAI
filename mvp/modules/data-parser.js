@@ -130,6 +130,26 @@
     };
   }
 
+  function computeUncertaintyMetrics({ score, risk, missingChemWarning, rawUncertainty }) {
+    const parsedRaw = Number(rawUncertainty);
+    if (Number.isFinite(parsedRaw) && parsedRaw >= 0) {
+      const normalized = parsedRaw > 1 ? Math.min(1, parsedRaw / 100) : Math.min(1, parsedRaw);
+      const uncertainty = Number(normalized.toFixed(4));
+      const uncertaintyPct = Math.round(uncertainty * 100);
+      const uncertaintyLevel = uncertainty >= 0.65 ? "ALTA" : uncertainty >= 0.35 ? "MEDIA" : "BAIXA";
+      return { uncertainty, uncertaintyPct, uncertaintyLevel };
+    }
+
+    const p = Math.min(0.98, Math.max(0.02, (Number(score) || 50) / 100));
+    const entropy = -(p * Math.log2(p) + (1 - p) * Math.log2(1 - p));
+    const riskNorm = Math.min(1, Math.max(0, (Number(risk) || 30) / 100));
+    const chemBoost = missingChemWarning ? 0.22 : 0;
+    const uncertainty = Number(Math.min(0.98, Math.max(0.08, 0.45 * entropy + 0.35 * riskNorm + chemBoost)).toFixed(4));
+    const uncertaintyPct = Math.round(uncertainty * 100);
+    const uncertaintyLevel = uncertainty >= 0.65 ? "ALTA" : uncertainty >= 0.35 ? "MEDIA" : "BAIXA";
+    return { uncertainty, uncertaintyPct, uncertaintyLevel };
+  }
+
   function quartileForPercentile(percentile) {
     const p = Number(percentile);
     if (!Number.isFinite(p)) return "Q2";
@@ -205,6 +225,7 @@
     const scoreKey =
       headers.find((h) => /^score_anomalia_mapda$/i.test(h)) || headers.find((h) => /score/i.test(h));
     const percentileKey = headers.find((h) => /^percentil(_mapda)?$|^percentile$/i.test(h));
+    const uncertaintyKey = headers.find((h) => /^uncertainty(_pct)?$|^incerteza$/i.test(h));
     const factorKey =
       headers.find((h) => /^fatores_dominantes$/i.test(h)) || headers.find((h) => /factors/i.test(h));
     const phaseKey =
@@ -321,6 +342,13 @@
       }
 
       const rawPercentile = percentileKey ? Number.parseFloat(row[percentileKey]) : NaN;
+      const rawUncertainty = uncertaintyKey ? Number.parseFloat(row[uncertaintyKey]) : NaN;
+      const uncertaintyInfo = computeUncertaintyMetrics({
+        score,
+        risk,
+        missingChemWarning,
+        rawUncertainty,
+      });
       const distGoldRaw = Number.parseFloat(row.dist_ouro_real_km ?? "");
       const distGoldKm = Number.isFinite(distGoldRaw) ? distGoldRaw : null;
 
@@ -331,6 +359,9 @@
         score,
         percentile: Number.isFinite(rawPercentile) ? rawPercentile : NaN,
         quartile: "",
+        uncertainty: uncertaintyInfo.uncertainty,
+        uncertaintyPct: uncertaintyInfo.uncertaintyPct,
+        uncertaintyLevel: uncertaintyInfo.uncertaintyLevel,
         factors: factors.length ? factors.slice(0, 3) : ["Geoq.", "ESP"],
         shapBreakdown: [],
         dataWarnings,
@@ -454,6 +485,7 @@
       score: item.score,
       geochem: item.geochem,
       risk: item.risk,
+      uncertaintyPct: item.uncertaintyPct,
       label: item.id.slice(0, 14) || `Zona ${idx + 1}`,
     }));
 
@@ -465,6 +497,7 @@
       score: item.score,
       geochem: item.geochem,
       risk: item.risk,
+      uncertaintyPct: item.uncertaintyPct,
       id: item.id,
       region: item.region,
     }));
@@ -527,6 +560,12 @@
       const warnings = Array.isArray(item.data_warnings) ? item.data_warnings.map((w) => String(w)) : [];
       const missingChemWarning = warnings.some((w) => /fe\s*e\s*mn\s*zerad|dado\s*ausente|zerad/i.test(w));
       const apiPct = Number(item.percentile ?? item.percentil_mapda);
+      const uncertaintyInfo = computeUncertaintyMetrics({
+        score,
+        risk,
+        missingChemWarning,
+        rawUncertainty: item.uncertainty,
+      });
 
       return {
         id: sid,
@@ -535,6 +574,9 @@
         score,
         percentile: Number.isFinite(apiPct) ? apiPct : NaN,
         quartile: String(item.quartile || item.quartil_mapda || ""),
+        uncertainty: uncertaintyInfo.uncertainty,
+        uncertaintyPct: uncertaintyInfo.uncertaintyPct,
+        uncertaintyLevel: String(item.uncertainty_level || uncertaintyInfo.uncertaintyLevel),
         confidence: String(item.confidence || (score >= 80 ? "alta" : score >= 65 ? "media" : "baixa")),
         factors: factors.length > 0 ? factors : ["MAPDA", "TreeSHAP"],
         shapBreakdown: breakdown,
@@ -625,6 +667,7 @@
       score: item.score,
       geochem: item.geochem,
       risk: item.risk,
+      uncertaintyPct: item.uncertaintyPct,
       label: item.id.slice(0, 14) || `Zona ${idx + 1}`,
     }));
 
@@ -636,6 +679,7 @@
       score: item.score,
       geochem: item.geochem,
       risk: item.risk,
+      uncertaintyPct: item.uncertaintyPct,
       id: item.id,
       region: item.region,
     }));
@@ -702,6 +746,7 @@
     splitCsvLine,
     parseCsvProfile,
     parseJsonProfile,
+    computeUncertaintyMetrics,
     computeEmpiricalPercentiles,
     quartileForPercentile,
     buildRealTargetsFromRows,

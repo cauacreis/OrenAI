@@ -42,20 +42,10 @@ Objetivo: criar a base de backend, testes unitários iniciais e desacoplar o fro
   .\.venv\Scripts\python.exe -m pytest tests/backend/test_health_and_predict.py -v
   ```
 
-### `TASK-G1` — Refatoração do Pipeline MAPDA + Suíte de Testes do Modelo Crixás
-- **Responsável:** Gabryel
-- **Branch:** `ml/gabryel-mapda-tests`
-- **Arquivos alvo:**
-  - `mapda/__init__.py`, `mapda/features.py`, `mapda/spatial_cv.py`, `mapda/inference.py`
-  - `xai/__init__.py`, `xai/shap_explainer.py`
-  - `tests/ml/test_mapda_crixas.py`
-- **Escopo:**
-  - Extrair a lógica de engenharia de atributos espaciais (distância a falhas, litologia, BIF/Greenstone, geoquímica) de `experiments/train_orenai_goias_gold_model.py` para pacote reutilizável `mapda/` (sem quebrar o script original).
-  - Expor função pura `predict_samples(df)` em `mapda/inference.py` que recebe DataFrame com lat/lon/elementos e devolve predições + top 3 fatores TreeSHAP reais.
-  - Garantir **zero data leakage**: validação explícita de que nenhum ponto dentro da bounding box de Crixás entra no conjunto de treino no teste de regressão.
-- **Critérios de Aceite (DoD):**
-  - `predict_samples` roda determinístico no CSV real de Crixás (`mvp/demo-data/orenai-crixas-modelo-predicoes-real.csv` ou amostra de teste) sem erro de NaN/colunas faltantes.
-  - Teste unitário verifica explicitamente que a distância de bloqueio espacial (Spatial CV) não vaza alvos de validação para o treino.
+### `TASK-G1` — Refatoração do Pipeline MAPDA + Suíte de Testes do Modelo Crixás ✅ CONCLUÍDA (PR #5)
+- **Responsável:** Gabryel (`gabryelrodr7gues`)
+- **Status:** Mergeada na `main` em `452af8d` (commit `ca89cf8`), já integrada ao `backend/services/predictor.py`.
+- **Entregue:** `mapda/__init__.py`, `mapda/features.py`, `mapda/spatial_cv.py`, `mapda/inference.py`, `xai/__init__.py`, `xai/shap_explainer.py`, `tests/ml/test_mapda_crixas.py`.
 - **Teste obrigatório no PR:**
   ```powershell
   .\.venv\Scripts\python.exe -m pytest tests/ml/test_mapda_crixas.py -v
@@ -170,7 +160,7 @@ Objetivo: conectar Frontend -> Backend FastAPI -> Motor MAPDA + Agentes MAS + Pe
 ## 6. Resumo Rápido: O que cada um puxa AGORA
 
 1. **Cauã:** `TASK-C1`, `TASK-C2`, `TASK-C3` e `TASK-C4` concluídas. Contrato travado em [`docs/API_CONTRACT.md`](API_CONTRACT.md). Próximo foco: apoiar a integração com `mapda/` (Gabryel) e `mvp/` (Rafael).
-2. **Gabryel:** cria `ml/gabryel-mapda-tests` -> modulariza `mapda/` (`predict_samples(df)` plugando direto no `backend/services/predictor.py`) + `xai/` + testes de regressão Crixás (`TASK-G1`).
+2. **Gabryel:** `TASK-G1` concluída (PR #5). Próximo passo: cria `ml/gabryel-sentinel2-ingestion` para `TASK-G2` Parte 1 (parser PT-BR, `<DL` e conversor UTM SIRGAS 2000 → WGS84) e depois `TASK-G4` (métrica quartil/percentil).
 3. **Rafael:** `TASK-R1` concluída. Com `docs/API_CONTRACT.md` + `TASK-C1..C4` no ar, já pode puxar `TASK-R2` (conectar MVP na API `:8000` com `X-API-Key: orenai-dev-crixas-key` + fallback offline), `TASK-R4` (exportação GIS/KML e percentil) ou `TASK-R3` (satélite no topo do `Subsolo 3D` + Cross-Section).
 
 **Regra de Ouro:** ninguém faz `git push origin main` direto e ninguém edita fora das próprias pastas sem combinar no PR antes.

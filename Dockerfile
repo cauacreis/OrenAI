@@ -14,6 +14,8 @@ RUN pip install --no-cache-dir --upgrade pip && \
 
 COPY backend /app/backend
 COPY agents /app/agents
+COPY mapda /app/mapda
+COPY xai /app/xai
 COPY experiments/models /app/experiments/models
 COPY docs/API_CONTRACT.md /app/docs/API_CONTRACT.md
 

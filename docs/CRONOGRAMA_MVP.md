@@ -10,7 +10,7 @@
 | :--- | :--- | :--- |
 | **Cauã** | `TASK-C1`, `C2`, `C3`, `C4` concluídas no PR #4 (`e7508ff`: FastAPI, MAS, HITL DB, GIS export, Auth JWT/API Key, Docker Compose, 11 testes) | Subir `docker compose up --build` com PostGIS vivo, plugar retorno `DataFrame` de `mapda.inference` em `backend/services/predictor.py` e revisar PRs |
 | **Rafael** | `TASK-R1` concluída no PR #3 (`48bf041` + melhorias de legenda retrátil, clique-para-mapa e Leitura Executiva dinâmica) | `TASK-R2` (conectar `mvp/` na API `:8000` com fallback offline) e `TASK-R4` (exportação GIS/KML e percentil) |
-| **Gabryel** | `TASK-G1` pronta na branch `ml/gabryel-mapda-tests` (`ca89cf8`: `mapda/`, `xai/` e 6 testes `pytest` passando — aguardando merge via PR) | `TASK-G2` Parte 1 (parser PT-BR / UTM SIRGAS 2000 / `<DL`) e `TASK-G4` (métrica quartil/percentil) |
+| **Gabryel** | `TASK-G1` concluída no PR #5 (`452af8d` / `ca89cf8`: `mapda/`, `xai/` e 6 testes `pytest` passando, já plugada no backend) | `TASK-G2` Parte 1 (parser PT-BR / UTM SIRGAS 2000 / `<DL`) e `TASK-G4` (métrica quartil/percentil) |
 
 ---
 

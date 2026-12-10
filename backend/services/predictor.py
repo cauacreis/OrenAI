@@ -249,13 +249,6 @@ def run_prediction(rows: list[dict[str, Any]]) -> dict[str, Any]:
     """Executa inferência MAPDA + TreeSHAP sobre amostras validadas."""
     df = normalize_input_rows(rows)
     has_mapda_pkg = is_mapda_package_available()
-
-    if has_mapda_pkg:
-        mod = importlib.import_module("mapda.inference")
-        pkg_result = mod.predict_samples(df)
-        if isinstance(pkg_result, dict) and "targets" in pkg_result:
-            return pkg_result
-
     bundle = _load_bundle(str(get_settings().model_path))
     has_precomputed = df["pre_score"].notna().all()
 
@@ -269,6 +262,46 @@ def run_prediction(rows: list[dict[str, Any]]) -> dict[str, Any]:
             shap_lists.append([{"feature": p, "contribution": round(0.42 - idx * 0.11, 3)} for idx, p in enumerate(parts)])
         engine_used = "mapda_precomputed"
         model_version = "orenai_mapda_goias_gold_v1"
+    elif has_mapda_pkg and bundle is not None:
+        mod = importlib.import_module("mapda.inference")
+        pkg_df = mod.predict_samples(df, bundle=bundle)
+        if isinstance(pkg_df, dict) and "targets" in pkg_df:
+            return pkg_df
+        targets_out: list[dict[str, Any]] = []
+        for _, row in pkg_df.iterrows():
+            score = float(row["score_anomalia_mapda"])
+            raw_shap = row.get("shap_factors") or []
+            breakdown = [
+                {
+                    "feature": str(item.get("label") or item.get("feature") or "Fator"),
+                    "contribution": round(float(item.get("shap_value", 0.0)), 4),
+                }
+                for item in raw_shap
+            ]
+            factors = [item["feature"] for item in breakdown]
+            confidence = "alta" if score >= 80 else "media" if score >= 65 else "baixa"
+            region_val = str(row.get("region") or row.get("unidade_litologica") or "Área importada")
+            targets_out.append(
+                {
+                    "sample_id": str(row["sample_id"]),
+                    "region": region_val,
+                    "latitude": round(float(row["latitude"]), 6),
+                    "longitude": round(float(row["longitude"]), 6),
+                    "score": round(score, 1),
+                    "confidence": confidence,
+                    "shap_factors": factors,
+                    "shap_breakdown": breakdown,
+                    "data_warnings": _collect_data_warnings(row, has_mapda_pkg),
+                    "dist_gold_km": row.get("dist_gold_km"),
+                    "status": "pendente",
+                }
+            )
+        targets_out.sort(key=lambda item: item["score"], reverse=True)
+        return {
+            "model_version": "orenai_mapda_goias_gold_v1",
+            "engine": "mapda_package_ensemble",
+            "targets": targets_out,
+        }
     elif bundle is not None:
         feature_cols: list[str] = bundle["feature_cols"]
         m_xgb, m_hgb, m_rf = bundle["models"]

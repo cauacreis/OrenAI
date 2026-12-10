@@ -70,7 +70,7 @@ def test_predict_json_valid_contract(client: TestClient) -> None:
     assert data["prediction_id"].startswith("pred_")
     assert data["tenant_id"] == "crixas-pilot"
     assert data["sample_count"] == 2
-    assert data["engine"] == "mapda_joblib_ensemble"
+    assert data["engine"] in {"mapda_package_ensemble", "mapda_joblib_ensemble"}
     assert data["cluster_summary"]["top_score"] >= 1.0
     assert len(data["targets"]) == 2
 

@@ -355,10 +355,27 @@
                 <h2>Alvos prioritários por amostra</h2>
                 <p>Fila de revisão humana antes do relatório final. Filtre por score, litologia ou status HITL.</p>
               </div>
-              <button class="ghost-button small" type="button" id="resetButton">
-                <i data-lucide="rotate-ccw"></i>
-                Resetar revisão
-              </button>
+              <div class="table-header-actions">
+                <button class="ghost-button small" type="button" id="exportKmlButton" title="Exportar alvos ativos em .kml para Google Earth">
+                  <i data-lucide="globe-2"></i>
+                  Exportar KML
+                </button>
+                <div class="gis-export-group" role="group" aria-label="Exportação para softwares GIS">
+                  <select id="gisFormatSelect" class="gis-format-select" aria-label="Formato de exportação GIS">
+                    <option value="geojson">GeoJSON</option>
+                    <option value="gpkg">GeoPackage (.gpkg)</option>
+                    <option value="shp">Shapefile (.zip)</option>
+                  </select>
+                  <button class="ghost-button small" type="button" id="exportGisButton" title="Exportar alvos para QGIS / ArcGIS">
+                    <i data-lucide="map"></i>
+                    Exportar GIS
+                  </button>
+                </div>
+                <button class="ghost-button small" type="button" id="resetButton">
+                  <i data-lucide="rotate-ccw"></i>
+                  Resetar revisão
+                </button>
+              </div>
             </div>
 
             <div class="table-filters" role="region" aria-label="Filtros da tabela de alvos">
@@ -408,8 +425,9 @@
                 <thead>
                   <tr>
                     <th>Amostra</th>
-                    <th>Litologia / Região</th>
+                    <th>Litologia / Coordenadas</th>
                     <th>Score</th>
+                    <th>Percentil</th>
                     <th>Fatores SHAP</th>
                     <th>Status</th>
                     <th>Ação</th>
@@ -475,6 +493,7 @@
     <script src="./modules/leaflet-map.js"></script>
     <script src="./modules/api-client.js"></script>
     <script src="./modules/hitl-store.js"></script>
+    <script src="./modules/gis-exporter.js"></script>
     <script src="./modules/report-exporter.js"></script>
     <script src="./app.js"></script>
     <script type="module" src="./subsurface-three.js"></script>

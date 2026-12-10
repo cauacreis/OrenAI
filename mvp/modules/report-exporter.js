@@ -142,6 +142,15 @@
     `;
   }
 
+  function formatPercentileBadge(target) {
+    if (target && Number.isFinite(Number(target.percentile))) {
+      const p = Number(target.percentile).toFixed(1);
+      const q = target.quartile ? ` · ${target.quartile}` : "";
+      return `P${p}${q}`;
+    }
+    return "—";
+  }
+
   function renderModalPreviewHtml(payload) {
     const engineClass = payload.engineMode === "online" ? "is-online" : "is-offline";
     const mapPreviewHtml = payload.mapImageDataUrl
@@ -168,6 +177,27 @@
         const warningHtml = warningText
           ? `<p class="report-warning">${escapeHtml(warningText)}</p>`
           : "";
+        const coordText = formatCoordPair(target);
+        const coordElId = `report-coord-${slugify(target.id)}`;
+        const hasCopyableCoords =
+          Number.isFinite(target.lat) && Number.isFinite(target.lon);
+        const copyControlHtml = hasCopyableCoords
+          ? `
+            <span class="copy-inline">
+              <button
+                type="button"
+                class="copy-coord-btn"
+                command="--copy"
+                commandfor="${escapeHtml(coordElId)}"
+                aria-label="Copiar coordenadas de ${escapeHtml(target.id)}"
+                title="Copiar Lat, Lon"
+              >
+                <i data-lucide="copy" aria-hidden="true"></i>
+              </button>
+              <span class="copy-tip" role="status"></span>
+            </span>
+          `
+          : "";
         return `
           <div class="report-target-card">
             <div class="report-target-head">
@@ -177,11 +207,15 @@
               </div>
               <div class="report-target-badges">
                 <span class="report-score-pill">${escapeHtml(target.score)}%</span>
+                <span class="percentile-pill">${escapeHtml(formatPercentileBadge(target))}</span>
                 <span class="status-badge ${escapeHtml(target.status)}">${escapeHtml(formatStatusLabel(target.status))}</span>
               </div>
             </div>
             <div class="report-target-meta">
-              <span>Coord.: ${escapeHtml(formatCoordPair(target))}</span>
+              <span class="report-coord-wrap">
+                Coord.: <span id="${escapeHtml(coordElId)}">${escapeHtml(coordText)}</span>
+                ${copyControlHtml}
+              </span>
               <span>Risco: ${escapeHtml(target.risk ?? "—")}%</span>
             </div>
             ${renderShapBreakdownHtml(target)}
@@ -252,6 +286,7 @@
           <td>${escapeHtml(t.lithology || t.region)}</td>
           <td class="mono">${escapeHtml(formatCoordPair(t))}</td>
           <td class="mono"><strong>${escapeHtml(t.score)}%</strong></td>
+          <td class="mono">${escapeHtml(formatPercentileBadge(t))}</td>
           <td class="mono">${escapeHtml(t.risk ?? "—")}%</td>
           <td>${escapeHtml((t.factors || []).join(", "))}</td>
           <td><span class="badge ${escapeHtml(t.status)}">${escapeHtml(formatStatusLabel(t.status))}</span></td>
@@ -479,13 +514,14 @@
             <th>Litologia / Região</th>
             <th>Coordenadas</th>
             <th>Score</th>
+            <th>Percentil</th>
             <th>Risco</th>
             <th>Fatores Dominantes</th>
             <th>Status HITL</th>
           </tr>
         </thead>
         <tbody>
-          ${tableRows || '<tr><td colspan="8">Nenhum alvo selecionado nos filtros atuais.</td></tr>'}
+          ${tableRows || '<tr><td colspan="9">Nenhum alvo selecionado nos filtros atuais.</td></tr>'}
         </tbody>
       </table>
     </section>

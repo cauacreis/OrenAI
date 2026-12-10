@@ -252,6 +252,80 @@
     return requestJson(`/api/v1/feedback${query}`, { method: "GET", requireAuth: true }, 8000);
   }
 
+  async function exportGis({ format = "geojson", crs = "epsg4326", predictionId = null, status = null } = {}) {
+    const fetchFn = globalScope.fetch;
+    if (typeof fetchFn !== "function") {
+      return {
+        ok: false,
+        isNetworkError: true,
+        status: 0,
+        detail: "Fetch API indisponível neste ambiente.",
+      };
+    }
+
+    const { baseUrl, apiKey } = getConfig();
+    const params = new URLSearchParams();
+    params.set("format", format);
+    params.set("crs", crs);
+    if (predictionId) params.set("prediction_id", predictionId);
+    if (status) params.set("status", status);
+
+    const url = `${baseUrl}/api/v1/export?${params.toString()}`;
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = controller ? globalScope.setTimeout(() => controller.abort(), 15000) : null;
+    const headers = {};
+    if (apiKey) headers["X-API-Key"] = apiKey;
+
+    try {
+      const response = await fetchFn(url, {
+        method: "GET",
+        headers,
+        signal: controller ? controller.signal : undefined,
+      });
+
+      if (!response.ok) {
+        let detail = `Erro HTTP ${response.status} ao exportar GIS.`;
+        try {
+          const payload = await response.json();
+          if (payload && payload.detail) detail = String(payload.detail);
+        } catch (_) {
+          // Ignore non-JSON error body.
+        }
+        return {
+          ok: false,
+          isNetworkError: response.status >= 502 && response.status <= 504,
+          status: response.status,
+          detail,
+        };
+      }
+
+      const blob = await response.blob();
+      const disposition = (response.headers && response.headers.get("content-disposition")) || "";
+      const match = disposition.match(/filename="?([^";]+)"?/i);
+      const fileName = match ? match[1] : null;
+      return {
+        ok: true,
+        isNetworkError: false,
+        status: response.status,
+        blob,
+        fileName,
+        contentType: (response.headers && response.headers.get("content-type")) || "",
+      };
+    } catch (error) {
+      const isAbort = error && error.name === "AbortError";
+      return {
+        ok: false,
+        isNetworkError: true,
+        status: 0,
+        detail: isAbort
+          ? `Tempo esgotado ao exportar GIS em ${baseUrl}.`
+          : `API local indisponível em ${baseUrl}.`,
+      };
+    } finally {
+      if (timer !== null) globalScope.clearTimeout(timer);
+    }
+  }
+
   globalScope.OrenAIApiClient = {
     DEFAULT_BASE_URL,
     DEFAULT_API_KEY,
@@ -263,5 +337,6 @@
     predictJson,
     submitFeedback,
     listFeedback,
+    exportGis,
   };
 })(typeof window !== "undefined" ? window : globalThis);

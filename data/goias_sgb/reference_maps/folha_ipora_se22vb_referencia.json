@@ -1,0 +1,39 @@
+{
+  "folha": "SE.22-V-B (Iporá)",
+  "escala": "1:250.000",
+  "fonte": "CPRM/PLGB (2001) — Síntese Técnica Seção 6 do Guia Mestre",
+  "bbox_wgs84": {
+    "lat_min": -17.0,
+    "lat_max": -16.0,
+    "lon_min": -52.5,
+    "lon_max": -51.0
+  },
+  "clima_koppen": "Aw (seca abril-setembro, chuvosa outubro-março)",
+  "unidades_metalogeneticas_chave": [
+    {
+      "sigla": "Nbj / Nap / Nia",
+      "nome": "Sequências Metavulcano-sedimentares Bom Jardim de Goiás, Arenópolis-Piranhas e Iporá-Amorinópolis",
+      "relevancia_ouro": "Metalotecto de 1ª ordem para Ouro (Au) e metais-base (Cu, Pb, Zn); reserva de 4.575.660 t @ 0,92% Cu e até 0,9 ppm Au em Bom Jardim de Goiás.",
+      "classe_favorabilidade": "Favorável (Arco Vulcano-Sedimentar)"
+    },
+    {
+      "sigla": "Krvi",
+      "nome": "Província Alcalina Rio Verde-Iporá",
+      "relevancia_ouro": "Rochas máficas/ultramáficas alcalinas; fonte de 81.342.819 t @ 1,32% Ni laterítico (Montes Claros 52,57 Mt, Morro dos Macacos 17,14 Mt, Rio dos Bois 11,64 Mt). Alto risco de falso positivo Ni/Cr/Co/Fe-Mn sem halo de As/Sb.",
+      "classe_favorabilidade": "Controle Ultramáfico / Níquel Laterítico"
+    },
+    {
+      "sigla": "JKsg",
+      "nome": "Formação Serra Geral (Basaltos e Diabásios)",
+      "relevancia_ouro": "Cobertura basáltica gerando latossolos férteis ricos em Fe/Mn; tende a mascarar embasamento e produzir anomalias lateríticas estéreis.",
+      "classe_favorabilidade": "Cobertura Basáltica (Filtro Fe/Mn)"
+    },
+    {
+      "sigla": "Qpa / Qa / TQdl",
+      "nome": "Aluviões e Coberturas Detrito-Lateríticas",
+      "relevancia_ouro": "Garimpos aluvionares de diamante e ouro (Araguaia, Caiapó, Claro) e perfis lateríticos até 50 m.",
+      "classe_favorabilidade": "Cobertura Supergênica / Aluvionar"
+    }
+  ],
+  "jazimentos_catalogados": 69
+}

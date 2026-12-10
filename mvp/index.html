@@ -39,7 +39,7 @@
               <i data-lucide="check-circle-2"></i>
               <span>
                 <strong>Revisão HITL</strong>
-                <small>7 pendentes</small>
+                <small id="pendingNavHint">7 pendentes</small>
               </span>
             </button>
             <button class="nav-item" type="button" data-view="report">
@@ -51,27 +51,41 @@
             </button>
           </section>
 
-          <section class="sidebar-section drivers">
+          <section class="sidebar-section drivers" id="sidebarDrivers">
             <p class="eyebrow">Drivers do alvo</p>
-            <article>
-              <span>Au + As</span>
-              <strong>+42%</strong>
-            </article>
-            <article>
-              <span>Cu / Zn</span>
-              <strong>+18%</strong>
-            </article>
-            <article>
-              <span>Ruído espacial</span>
-              <strong class="negative">-9%</strong>
-            </article>
+            <div id="sidebarDriversList">
+              <article>
+                <span>Au + As</span>
+                <strong>+42%</strong>
+              </article>
+              <article>
+                <span>Cu / Zn</span>
+                <strong>+18%</strong>
+              </article>
+              <article>
+                <span>Ruído espacial</span>
+                <strong class="negative">-9%</strong>
+              </article>
+            </div>
           </section>
         </aside>
 
         <main class="main-panel">
           <header class="page-header">
             <div>
-              <p class="section-label">Prospecção mineral</p>
+              <div class="header-kicker-row">
+                <p class="section-label">Prospecção mineral</p>
+                <button
+                  class="engine-status-badge is-checking"
+                  type="button"
+                  id="apiStatusBadge"
+                  title="Clique para verificar conexão com a API local (:8000)"
+                  aria-live="polite"
+                >
+                  <span class="engine-status-dot" aria-hidden="true"></span>
+                  <span id="apiStatusLabel">Verificando motor...</span>
+                </button>
+              </div>
               <h1>MAPDA Geological Analysis</h1>
             </div>
             <div class="header-actions">
@@ -93,7 +107,7 @@
               </button>
               <button class="primary-button" type="button" id="runAnalysisButton">
                 <i data-lucide="sparkles"></i>
-                Rodar análise
+                Rodar Motor MAPDA
               </button>
               <button class="ghost-button" type="button" id="reportButton">
                 <i data-lucide="file-text"></i>
@@ -339,7 +353,7 @@
             <div class="panel-header">
               <div>
                 <h2>Alvos prioritários por amostra</h2>
-                <p>Fila de revisão humana antes do relatório final.</p>
+                <p>Fila de revisão humana antes do relatório final. Filtre por score, litologia ou status HITL.</p>
               </div>
               <button class="ghost-button small" type="button" id="resetButton">
                 <i data-lucide="rotate-ccw"></i>
@@ -347,12 +361,54 @@
               </button>
             </div>
 
-            <div class="table-scroll">
+            <div class="table-filters" role="region" aria-label="Filtros da tabela de alvos">
+              <label class="filter-field filter-score">
+                <span>Score mínimo</span>
+                <div class="filter-range-wrap">
+                  <input
+                    id="filterMinScore"
+                    type="range"
+                    min="0"
+                    max="95"
+                    step="5"
+                    value="0"
+                    aria-label="Filtrar por score mínimo"
+                  />
+                  <output id="filterMinScoreValue" for="filterMinScore">0%</output>
+                </div>
+              </label>
+
+              <label class="filter-field filter-lithology">
+                <span>Litologia / Unidade</span>
+                <select id="filterLithology" aria-label="Filtrar por litologia">
+                  <option value="all">Todas as litologias</option>
+                </select>
+              </label>
+
+              <div class="filter-field filter-status">
+                <span>Status HITL</span>
+                <div class="filter-chip-group" role="group" aria-label="Filtrar por status HITL">
+                  <button class="map-chip active" type="button" data-filter-status="all">Todos</button>
+                  <button class="map-chip" type="button" data-filter-status="pendente">Pendentes</button>
+                  <button class="map-chip" type="button" data-filter-status="confirmado">Confirmados</button>
+                  <button class="map-chip" type="button" data-filter-status="rejeitado">Rejeitados</button>
+                </div>
+              </div>
+
+              <div class="filter-meta-actions">
+                <span class="filter-count" id="filterResultCount">Exibindo 0 de 0</span>
+                <button class="ghost-button small" type="button" id="clearFiltersButton" hidden>
+                  Limpar filtros
+                </button>
+              </div>
+            </div>
+
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabela de alvos prioritários">
               <table>
                 <thead>
                   <tr>
                     <th>Amostra</th>
-                    <th>Região</th>
+                    <th>Litologia / Região</th>
                     <th>Score</th>
                     <th>Fatores SHAP</th>
                     <th>Status</th>
@@ -367,12 +423,12 @@
       </div>
     </div>
 
-    <dialog class="report-dialog" id="reportDialog" aria-labelledby="reportTitle">
+    <dialog class="report-dialog" id="reportDialog" closedby="any" aria-labelledby="reportTitle">
       <form method="dialog">
         <div class="dialog-header">
           <div>
-            <span class="section-label">Relatório simulado</span>
-            <h2 id="reportTitle">OrenAI MAPDA Brief</h2>
+            <span class="section-label">Briefing técnico MAPDA &amp; TreeSHAP</span>
+            <h2 id="reportTitle">OrenAI MAPDA Report</h2>
           </div>
           <button class="icon-action" type="submit" aria-label="Fechar relatório">
             <i data-lucide="x"></i>
@@ -382,11 +438,19 @@
         <div class="report-summary" id="reportSummary"></div>
 
         <div class="dialog-actions">
-          <button class="ghost-button" type="button" id="downloadReportButton">
-            <i data-lucide="download"></i>
+          <button class="ghost-button small" type="button" id="downloadReportButton">
+            <i data-lucide="file-text"></i>
             Baixar .txt
           </button>
-          <button class="primary-button" type="submit">
+          <button class="ghost-button" type="button" id="downloadHtmlReportButton">
+            <i data-lucide="download"></i>
+            Baixar .html
+          </button>
+          <button class="primary-button" type="button" id="printReportButton">
+            <i data-lucide="printer"></i>
+            Imprimir / PDF
+          </button>
+          <button class="ghost-button" type="submit">
             <i data-lucide="check"></i>
             Fechar
           </button>
@@ -409,6 +473,9 @@
     <script src="./modules/ui-helpers.js"></script>
     <script src="./modules/data-parser.js"></script>
     <script src="./modules/leaflet-map.js"></script>
+    <script src="./modules/api-client.js"></script>
+    <script src="./modules/hitl-store.js"></script>
+    <script src="./modules/report-exporter.js"></script>
     <script src="./app.js"></script>
     <script type="module" src="./subsurface-three.js"></script>
   </body>

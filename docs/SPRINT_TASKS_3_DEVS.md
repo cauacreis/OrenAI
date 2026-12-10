@@ -33,21 +33,10 @@ Três devs gastando tokens em paralelo multiplicam conflitos de merge se mexerem
 
 Objetivo: criar a base de backend, testes unitários iniciais e desacoplar o frontend em módulos sem quebrar o MVP atual da porta `8787`.
 
-### `TASK-C1` — Scaffold FastAPI + Contrato de API + Endpoint `/api/v1/predict` (Mock/Joblib)
+### `TASK-C1` — Scaffold FastAPI + Contrato de API + Endpoint `/api/v1/predict` (Joblib + TreeSHAP) ✅ CONCLUÍDA
 - **Responsável:** Cauã
-- **Branch:** `feat/caua-fastapi-contract`
-- **Arquivos alvo:**
-  - `docs/API_CONTRACT.md`
-  - `backend/main.py`, `backend/schemas.py`, `backend/routers/predict.py`, `backend/requirements.txt`
-  - `tests/backend/test_health_and_predict.py`
-- **Escopo:**
-  - Definir contrato JSON fechado para `/health`, `/api/v1/predict` (upload de CSV ou JSON de amostras -> retorna pontos com `score`, `confidence`, `shap_factors`, `cluster_summary`) e `/api/v1/feedback` (HITL confirm/reject).
-  - Subir servidor FastAPI servindo `orenai_mapda_goias_gold.joblib` quando disponível (ou fallback controlado com HTTP 422 para payload inválido).
-  - Configurar CORS liberando `http://localhost:8787` e `http://localhost:3000`.
-- **Critérios de Aceite (DoD):**
-  - OpenAPI (`/docs`) responde 200.
-  - Upload com CSV válido retorna JSON exatamente no schema de `docs/API_CONTRACT.md`.
-  - Upload sem `latitude`/`longitude` retorna `422` com mensagem clara em português.
+- **Entregue:** [`docs/API_CONTRACT.md`](API_CONTRACT.md), `backend/main.py`, `backend/config.py`, `backend/schemas.py`, `backend/routers/predict.py`, `backend/services/predictor.py`, `backend/requirements.txt`, `tests/backend/test_health_and_predict.py`.
+- **Observação:** roda o bundle real `experiments/models/orenai_mapda_goias_gold.joblib` + `shap.TreeExplainer` e integra automaticamente com `mapda.inference.predict_samples` quando a `TASK-G1` entrar.
 - **Teste obrigatório no PR:**
   ```powershell
   .\.venv\Scripts\python.exe -m pytest tests/backend/test_health_and_predict.py -v
@@ -83,20 +72,9 @@ Objetivo: criar a base de backend, testes unitários iniciais e desacoplar o fro
 
 Objetivo: conectar Frontend -> Backend FastAPI -> Motor MAPDA + Agentes MAS + Persistência real das validações HITL.
 
-### `TASK-C2` — Orquestrador Multi-Agente (MAS) + Persistência HITL (SQLite/PostGIS)
+### `TASK-C2` — Orquestrador Multi-Agente (MAS) + Persistência HITL (SQLite/PostGIS) ✅ CONCLUÍDA
 - **Responsável:** Cauã
-- **Branch:** `feat/caua-mas-hitl-db`
-- **Depende de:** `TASK-C1`, `TASK-G1`
-- **Arquivos alvo:**
-  - `agents/orchestrator.py`, `agents/geologist_agent.py`, `agents/risk_agent.py`
-  - `backend/db.py`, `backend/routers/feedback.py`
-  - `tests/backend/test_hitl_and_agents.py`
-- **Escopo:**
-  - Implementar persistência local imediata (SQLite com schema compatível com PostgreSQL/PostGIS via SQLAlchemy) para guardar histórico de predições e decisões HITL (`confirmed`, `rejected`, `notes`, `geologist_id`, `timestamp`).
-  - Integrar fluxo MAS onde o Agente Geólogo gera justificativa estruturada baseada nos fatores TreeSHAP reais de `xai/shap_explainer.py` e o Agente de Risco sinaliza lacunas de dados (ex.: amostra sem ensaio de Au/As ou fora da cobertura SGB).
-- **Critérios de Aceite (DoD):**
-  - `POST /api/v1/feedback` persiste decisão e sobrevive a restart do servidor.
-  - Resposta do agente cita apenas fatores presentes no payload TreeSHAP (sem alucinação numérica).
+- **Entregue:** `agents/orchestrator.py`, `agents/geologist_agent.py`, `agents/risk_agent.py`, `backend/db.py`, `backend/routers/feedback.py`, `tests/backend/test_hitl_and_agents.py`.
 - **Teste obrigatório no PR:**
   ```powershell
   .\.venv\Scripts\python.exe -m pytest tests/backend/ -v
@@ -142,11 +120,9 @@ Objetivo: conectar Frontend -> Backend FastAPI -> Motor MAPDA + Agentes MAS + Pe
 
 ## 5. Onda 2 — Qualidade, Active Learning e Pacote Piloto (Paralela)
 
-### `TASK-C3` — Segurança, Auth JWT/API Key para Piloto + Docker Compose Completo
+### `TASK-C3` — Segurança, Auth JWT/API Key para Piloto + Docker Compose Completo ✅ CONCLUÍDA
 - **Responsável:** Cauã
-- **Branch:** `feat/caua-auth-docker-pilot`
-- **Arquivos alvo:** `backend/auth.py`, `Dockerfile`, `docker-compose.yml`, `tests/backend/test_auth_security.py`
-- **Escopo:** Proteger endpoints com API Key / JWT por tenant (cada mineradora sob NDA vê apenas seus próprios dados e modelos isolados), rate limit básico, validação estrita contra path traversal/CSV injection e `docker-compose up` subindo PostGIS + FastAPI + Frontend numa tacada só.
+- **Entregue:** `backend/auth.py`, `backend/security.py`, `Dockerfile`, `docker-compose.yml`, `tests/backend/test_auth_security.py`.
 - **Teste:** `pytest tests/backend/test_auth_security.py` + `docker compose config`.
 
 ### `TASK-G3` — Loop de Active Learning (Retreino com HITL) + Curva de Confiabilidade / Incerteza
@@ -169,11 +145,9 @@ Objetivo: conectar Frontend -> Backend FastAPI -> Motor MAPDA + Agentes MAS + Pe
 
 ## 5.1 Onda 2 — Itens vindos do comparativo com a MINML ([`COMPARATIVO_MINML.md`](COMPARATIVO_MINML.md))
 
-### `TASK-C4` — Exportação GIS (GeoPackage / GeoJSON / Shapefile)
-- **Responsável:** Cauã | **Branch:** `feat/caua-gis-export` | **Depende de:** `TASK-C1`
-- **Arquivos alvo:** `backend/routers/export.py`, `tests/backend/test_gis_export.py`
-- **Escopo:** endpoint `GET /api/v1/export?format=gpkg|geojson|shp` com alvos, score, fatores SHAP e status HITL, em WGS84 (EPSG:4326) e opção SIRGAS 2000.
-- **DoD:** arquivo abre no QGIS com os atributos corretos.
+### `TASK-C4` — Exportação GIS (GeoPackage / GeoJSON / Shapefile) ✅ CONCLUÍDA
+- **Responsável:** Cauã
+- **Entregue:** `backend/services/gis_export.py`, `backend/routers/export.py`, `tests/backend/test_gis_export.py` (GeoJSON, Shapefile `.zip` com `.prj` e OGC GeoPackage `.gpkg` em WGS84 e SIRGAS 2000).
 - **Teste:** `.\.venv\Scripts\python.exe -m pytest tests/backend/test_gis_export.py -v`
 
 ### `TASK-G4` — Métrica de validação no formato de mercado (percentil / quartil)
@@ -195,8 +169,8 @@ Objetivo: conectar Frontend -> Backend FastAPI -> Motor MAPDA + Agentes MAS + Pe
 
 ## 6. Resumo Rápido: O que cada um puxa AGORA
 
-1. **Cauã:** cria `feat/caua-fastapi-contract` -> escreve `docs/API_CONTRACT.md` + `backend/` (`TASK-C1`).
-2. **Gabryel:** cria `ml/gabryel-mapda-tests` -> modulariza `mapda/` + `xai/` + testes de regressão Crixás (`TASK-G1`).
-3. **Rafael:** `TASK-R1` concluída (PR #3). Próximo passo imediato: puxar a `main` atualizada e escolher entre `TASK-R4` (parte offline: `Lat/Lon` na tabela + alerta de dado zerado + exportar `.kml`/GeoJSON) ou aguardar `TASK-C1` para `TASK-R2`, ou já atacar `TASK-R3` (satélite no topo do `Subsolo 3D` + Cross-Section).
+1. **Cauã:** `TASK-C1`, `TASK-C2`, `TASK-C3` e `TASK-C4` concluídas. Contrato travado em [`docs/API_CONTRACT.md`](API_CONTRACT.md). Próximo foco: apoiar a integração com `mapda/` (Gabryel) e `mvp/` (Rafael).
+2. **Gabryel:** cria `ml/gabryel-mapda-tests` -> modulariza `mapda/` (`predict_samples(df)` plugando direto no `backend/services/predictor.py`) + `xai/` + testes de regressão Crixás (`TASK-G1`).
+3. **Rafael:** `TASK-R1` concluída. Com `docs/API_CONTRACT.md` + `TASK-C1..C4` no ar, já pode puxar `TASK-R2` (conectar MVP na API `:8000` com `X-API-Key: orenai-dev-crixas-key` + fallback offline), `TASK-R4` (exportação GIS/KML e percentil) ou `TASK-R3` (satélite no topo do `Subsolo 3D` + Cross-Section).
 
 **Regra de Ouro:** ninguém faz `git push origin main` direto e ninguém edita fora das próprias pastas sem combinar no PR antes.

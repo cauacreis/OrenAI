@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-orenai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-orenai_dev_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-orenai_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-orenai} -d ${POSTGRES_DB:-orenai_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-orenai}:${POSTGRES_PASSWORD:-orenai_dev_pass}@db:5432/${POSTGRES_DB:-orenai_db}
+      ORENAI_AUTH_REQUIRED: ${ORENAI_AUTH_REQUIRED:-true}
+      ORENAI_JWT_SECRET: ${ORENAI_JWT_SECRET:-change-this-secret-in-production}
+      ORENAI_CORS_ORIGINS: http://localhost:8787,http://localhost:3000
+    ports:
+      - "8000:8000"
+
+  frontend:
+    image: nginx:alpine
+    restart: unless-stopped
+    depends_on:
+      - backend
+    volumes:
+      - ./mvp:/usr/share/nginx/html:ro
+    ports:
+      - "8787:80"
+
+volumes:
+  pgdata:

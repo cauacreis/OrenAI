@@ -48,3 +48,9 @@ Desktop.ini
 *.log
 doc_dump.txt
 scratch/
+
+# Local SQLite databases & pytest cache
+*.db
+*.sqlite
+*.sqlite3
+.pytest_cache/

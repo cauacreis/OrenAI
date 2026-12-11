@@ -173,16 +173,16 @@ def normalize_input_rows(rows: list[dict[str, Any]]) -> pd.DataFrame:
         raw_factors = _lookup_case_insensitive(row, ("fatores_dominantes", "fatores_shap"))
 
         item: dict[str, Any] = {
-            "sample_id": str(sid or f"AM-{idx:03d}")[:120],
-            "region": str(region or "Área importada")[:180],
+            "sample_id": str(sid if sid is not None else f"AM-{idx:03d}").strip()[:120] or f"AM-{idx:03d}",
+            "region": str(region if region is not None else "Área importada").strip()[:180] or "Área importada",
             "latitude": lat,
             "longitude": lon,
-            "FONTE": str(fonte or "API_UPLOAD"),
-            "unidade_litologica": str(region or "N/D"),
+            "FONTE": str(fonte if fonte is not None else "API_UPLOAD").strip() or "API_UPLOAD",
+            "unidade_litologica": str(region if region is not None else "N/D").strip() or "N/D",
             "dist_falha_km": dist_fault,
             "dist_gold_km": dist_gold,
             "pre_score": pre_score,
-            "raw_factors": str(raw_factors) if raw_factors else "",
+            "raw_factors": str(raw_factors).strip() if raw_factors else "",
         }
         for elem, aliases in _ELEM_ALIASES.items():
             raw_val = _lookup_case_insensitive(row, aliases)

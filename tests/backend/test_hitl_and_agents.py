@@ -98,3 +98,26 @@ def test_mas_cites_only_present_shap_factors_and_isolates_commodity_silos(client
     rationale = target["geologist_rationale"]
     for factor in target["shap_factors"]:
         assert factor in rationale
+
+
+def test_hitl_trims_leading_whitespace_in_sample_ids_from_csv(client: TestClient) -> None:
+    csv_bytes = (
+        "sample_id,unidade_litologica,latitude,longitude,score_anomalia_mapda,fatores_dominantes\n"
+        "    40300114,Rio Vermelho,-14.59179,-49.96068,91.0,has_bif_ferro/Arqueano/Greenstone\n"
+    ).encode("utf-8")
+    pred = client.post(
+        "/api/v1/predict",
+        files={"file": ("crixas_spaces.csv", csv_bytes, "text/csv")},
+        headers=DEV_HEADERS_CRIXAS,
+    )
+    assert pred.status_code == 200
+    pred_id = pred.json()["prediction_id"]
+    assert pred.json()["targets"][0]["sample_id"] == "40300114"
+
+    fb = client.post(
+        "/api/v1/feedback",
+        json={"prediction_id": pred_id, "sample_id": "40300114", "status": "confirmado"},
+        headers=DEV_HEADERS_CRIXAS,
+    )
+    assert fb.status_code == 200
+    assert fb.json()["sample_id"] == "40300114"

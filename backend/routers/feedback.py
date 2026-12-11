@@ -32,24 +32,25 @@ def submit_feedback(
             detail="Execução de predição não encontrada para este tenant.",
         )
 
+    clean_sample_id = payload.sample_id.strip()
     target = db.scalar(
         select(PredictionTarget).where(
             PredictionTarget.prediction_id == payload.prediction_id,
             PredictionTarget.tenant_id == auth.tenant_id,
-            PredictionTarget.sample_id == payload.sample_id,
+            PredictionTarget.sample_id == clean_sample_id,
         )
     )
     if target is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Amostra '{payload.sample_id}' não pertence a esta predição.",
+            detail=f"Amostra '{clean_sample_id}' não pertence a esta predição.",
         )
 
     target.status = payload.status
     entry = HitlFeedback(
         prediction_id=payload.prediction_id,
         tenant_id=auth.tenant_id,
-        sample_id=payload.sample_id,
+        sample_id=clean_sample_id,
         status=payload.status,
         notes=payload.notes.strip(),
         geologist_id=payload.geologist_id.strip(),

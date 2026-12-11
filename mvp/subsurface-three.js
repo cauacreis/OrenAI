@@ -23,6 +23,12 @@ const layerConfig = {
     title: "Risco",
     heat: ["#f3d29a", "#e2763f", "#9b211b"],
   },
+  uncertainty: {
+    metric: "uncertaintyPct",
+    threshold: 30,
+    title: "Incerteza",
+    heat: ["#93c5fd", "#0284c7", "#d97706"],
+  },
 };
 
 const world = {
@@ -41,20 +47,43 @@ let surfaceMaterial;
 let heatTexture;
 let volumeGroup;
 let markerGroup;
+let depthSliceGroup;
+let crossSectionGroup;
 let targetPointsById = new Map();
 let focusRing = null;
 let selectedTargetId = null;
 let animationFrame = 0;
 let isReady = false;
 
+let satelliteEnabled = true;
+let satelliteCanvas = null;
+let satelliteSignature = "";
+let satelliteLoadToken = 0;
+
+const crossSection = {
+  enabled: false,
+  axis: "x",
+  position: 0.5,
+};
+const clippingPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
+
+function activeClippingPlanes() {
+  return crossSection.enabled ? [clippingPlane] : [];
+}
+
 function metricValue(hotspot) {
   const config = layerConfig[activeLayer] || layerConfig.prospectivity;
-  return hotspot[config.metric] || 0;
+  const val = hotspot[config.metric];
+  if (Number.isFinite(Number(val))) return Number(val);
+  if (activeLayer === "uncertainty") {
+    return Math.min(95, Math.max(20, Math.round((hotspot.risk || 30) * 1.15)));
+  }
+  return hotspot.score || 0;
 }
 
 function metricIntensity(hotspot) {
   const value = metricValue(hotspot);
-  const divisor = activeLayer === "risk" ? 72 : 92;
+  const divisor = activeLayer === "risk" ? 72 : activeLayer === "uncertainty" ? 85 : 92;
   return THREE.MathUtils.clamp(value / divisor, 0.18, 1);
 }
 
@@ -76,17 +105,19 @@ function setObjectOpacity(object, opacity) {
 }
 
 function createRenderer() {
+  const isMobile = /iPhone|iPad|Android/i.test(navigator.userAgent || "");
   renderer = new THREE.WebGLRenderer({
     antialias: true,
     alpha: true,
     preserveDrawingBuffer: true,
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.localClippingEnabled = true;
   container.appendChild(renderer.domElement);
 }
 
@@ -122,12 +153,123 @@ function createScene() {
   scene.add(warm);
 }
 
+function latLonToTileFloat(lat, lon, zoom) {
+  const n = 2 ** zoom;
+  const x = ((lon + 180) / 360) * n;
+  const latRad = (lat * Math.PI) / 180;
+  const y = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
+  return { x, y };
+}
+
+function requestSatelliteTextureForBounds() {
+  const meta = data.meta || {};
+  const bounds = meta.geoBounds;
+  if (
+    !satelliteEnabled ||
+    meta.coordinateMode !== "geographic" ||
+    !bounds ||
+    !Number.isFinite(bounds.minLat) ||
+    !Number.isFinite(bounds.maxLat) ||
+    !Number.isFinite(bounds.minLon) ||
+    !Number.isFinite(bounds.maxLon)
+  ) {
+    satelliteCanvas = null;
+    satelliteSignature = "";
+    return;
+  }
+
+  const sig = `${bounds.minLat.toFixed(4)}|${bounds.maxLat.toFixed(4)}|${bounds.minLon.toFixed(4)}|${bounds.maxLon.toFixed(4)}`;
+  if (sig === satelliteSignature && satelliteCanvas) return;
+  satelliteSignature = sig;
+  satelliteCanvas = null;
+
+  const token = ++satelliteLoadToken;
+  const spanDeg = Math.max(bounds.maxLat - bounds.minLat, bounds.maxLon - bounds.minLon, 0.02);
+  let zoom = 11;
+  if (spanDeg > 2.0) zoom = 8;
+  else if (spanDeg > 0.9) zoom = 9;
+  else if (spanDeg > 0.45) zoom = 10;
+  else if (spanDeg > 0.2) zoom = 11;
+  else if (spanDeg > 0.08) zoom = 12;
+  else zoom = 13;
+
+  const topLeft = latLonToTileFloat(bounds.maxLat, bounds.minLon, zoom);
+  const bottomRight = latLonToTileFloat(bounds.minLat, bounds.maxLon, zoom);
+  const minTx = Math.floor(topLeft.x);
+  const maxTx = Math.min(minTx + 4, Math.floor(bottomRight.x));
+  const minTy = Math.floor(topLeft.y);
+  const maxTy = Math.min(minTy + 4, Math.floor(bottomRight.y));
+
+  const cols = Math.max(1, maxTx - minTx + 1);
+  const rows = Math.max(1, maxTy - minTy + 1);
+  const mosaic = document.createElement("canvas");
+  mosaic.width = cols * 256;
+  mosaic.height = rows * 256;
+  const mctx = mosaic.getContext("2d");
+
+  const tileTasks = [];
+  for (let tx = minTx; tx <= maxTx; tx += 1) {
+    for (let ty = minTy; ty <= maxTy; ty += 1) {
+      tileTasks.push(
+        new Promise((resolve) => {
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => {
+            try {
+              mctx.drawImage(img, (tx - minTx) * 256, (ty - minTy) * 256, 256, 256);
+              resolve(true);
+            } catch (_) {
+              resolve(false);
+            }
+          };
+          img.onerror = () => resolve(false);
+          img.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${zoom}/${ty}/${tx}`;
+        }),
+      );
+    }
+  }
+
+  Promise.all(tileTasks).then((results) => {
+    if (token !== satelliteLoadToken || !satelliteEnabled) return;
+    if (!results.some(Boolean)) return;
+
+    const cropX = (topLeft.x - minTx) * 256;
+    const cropY = (topLeft.y - minTy) * 256;
+    const cropW = Math.max(32, (bottomRight.x - topLeft.x) * 256);
+    const cropH = Math.max(32, (bottomRight.y - topLeft.y) * 256);
+
+    const out = document.createElement("canvas");
+    out.width = 1024;
+    out.height = 656;
+    const octx = out.getContext("2d");
+    try {
+      octx.drawImage(mosaic, cropX, cropY, cropW, cropH, 0, 0, out.width, out.height);
+      // Verify canvas is not tainted before committing to WebGL texture
+      octx.getImageData(0, 0, 1, 1);
+      satelliteCanvas = out;
+      if (isReady) {
+        updateHeatLayer();
+        renderer.render(scene, camera);
+      }
+    } catch (_) {
+      satelliteCanvas = null;
+    }
+  });
+}
+
 function createHeatTexture() {
   const canvas = document.createElement("canvas");
   canvas.width = 1024;
   canvas.height = 656;
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (satelliteEnabled && satelliteCanvas) {
+    ctx.drawImage(satelliteCanvas, 0, 0, canvas.width, canvas.height);
+    // Subtle veil so markers and anomaly overlays remain readable over satellite imagery
+    ctx.fillStyle = "rgba(247, 246, 242, 0.22)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
 
   const config = layerConfig[activeLayer] || layerConfig.prospectivity;
   data.terrainHotspots.forEach((hotspot) => {
@@ -214,31 +356,168 @@ function createBoundingVolume() {
 }
 
 function createDepthSlices() {
+  if (depthSliceGroup) {
+    scene.remove(depthSliceGroup);
+    disposeGroup(depthSliceGroup);
+  }
+  depthSliceGroup = new THREE.Group();
+  const planes = activeClippingPlanes();
+
   const sliceMaterial = new THREE.MeshBasicMaterial({
     color: 0xd8cab6,
     transparent: true,
     opacity: 0.065,
     side: THREE.DoubleSide,
     depthWrite: false,
+    clippingPlanes: planes,
   });
   const lineMaterial = new THREE.LineBasicMaterial({
     color: 0x9a8f80,
     transparent: true,
     opacity: 0.22,
+    clippingPlanes: planes,
   });
 
   [-0.92, -1.78, -2.64].forEach((level) => {
     const plane = new THREE.Mesh(new THREE.PlaneGeometry(world.width, world.depth), sliceMaterial.clone());
     plane.rotation.x = -Math.PI / 2;
     plane.position.y = level;
-    scene.add(plane);
+    depthSliceGroup.add(plane);
 
     const edgeGeometry = new THREE.EdgesGeometry(new THREE.PlaneGeometry(world.width, world.depth));
     const edge = new THREE.LineSegments(edgeGeometry, lineMaterial);
     edge.rotation.x = -Math.PI / 2;
     edge.position.y = level + 0.01;
-    scene.add(edge);
+    depthSliceGroup.add(edge);
   });
+
+  scene.add(depthSliceGroup);
+}
+
+function createCrossSectionTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+
+  // Geological strata backdrop
+  const strata = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  strata.addColorStop(0, "rgba(247, 246, 242, 0.32)");
+  strata.addColorStop(0.32, "rgba(215, 206, 188, 0.26)");
+  strata.addColorStop(0.68, "rgba(182, 174, 158, 0.24)");
+  strata.addColorStop(1, "rgba(138, 132, 122, 0.28)");
+  ctx.fillStyle = strata;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Subtle horizontal depth lines
+  ctx.strokeStyle = "rgba(17, 126, 127, 0.28)";
+  ctx.lineWidth = 1;
+  ctx.setLineDash([6, 6]);
+  [0.27, 0.52, 0.78].forEach((ratio) => {
+    const y = canvas.height * ratio;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(canvas.width, y);
+    ctx.stroke();
+  });
+  ctx.setLineDash([]);
+
+  // Project nearby hotspots onto the cut wall
+  const config = layerConfig[activeLayer] || layerConfig.prospectivity;
+  const sliceNorm = crossSection.position;
+  data.terrainHotspots.forEach((hotspot, idx) => {
+    const distFromCut =
+      crossSection.axis === "x"
+        ? Math.abs(hotspot.x - sliceNorm)
+        : Math.abs(hotspot.y - sliceNorm);
+    const proximity = Math.max(0, 1 - distFromCut / 0.36);
+    if (proximity <= 0.04) return;
+
+    const intensity = metricIntensity(hotspot) * proximity;
+    const u = crossSection.axis === "x" ? hotspot.y : hotspot.x;
+    const cx = u * canvas.width;
+    const cy = canvas.height * (0.34 + intensity * 0.36 + (idx % 3) * 0.05);
+    const rx = canvas.width * (0.12 + intensity * 0.14);
+    const ry = canvas.height * (0.16 + intensity * 0.18);
+
+    const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, Math.max(rx, ry));
+    grad.addColorStop(0, `${config.heat[2]}cc`);
+    grad.addColorStop(0.45, `${config.heat[1]}88`);
+    grad.addColorStop(1, `${config.heat[0]}00`);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function updateCrossSectionVisuals() {
+  if (crossSectionGroup) {
+    scene.remove(crossSectionGroup);
+    crossSectionGroup.traverse((child) => {
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) {
+        if (child.material.map) child.material.map.dispose();
+        child.material.dispose();
+      }
+    });
+    crossSectionGroup = null;
+  }
+
+  const posNorm = THREE.MathUtils.clamp(Number(crossSection.position) || 0.5, 0.04, 0.96);
+  if (crossSection.axis === "z") {
+    const worldZ = (posNorm - 0.5) * world.depth;
+    clippingPlane.set(new THREE.Vector3(0, 0, -1), worldZ);
+  } else {
+    const worldX = (posNorm - 0.5) * world.width;
+    clippingPlane.set(new THREE.Vector3(-1, 0, 0), worldX);
+  }
+
+  if (!crossSection.enabled) return;
+
+  crossSectionGroup = new THREE.Group();
+  const isZ = crossSection.axis === "z";
+  const planeW = isZ ? world.width : world.depth;
+  const planeH = world.height;
+  const geom = new THREE.PlaneGeometry(planeW, planeH);
+  const tex = createCrossSectionTexture();
+  const mat = new THREE.MeshBasicMaterial({
+    map: tex,
+    transparent: true,
+    opacity: 0.78,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const wall = new THREE.Mesh(geom, mat);
+
+  const frame = new THREE.LineSegments(
+    new THREE.EdgesGeometry(geom),
+    new THREE.LineBasicMaterial({
+      color: 0x117e7f,
+      transparent: true,
+      opacity: 0.88,
+    }),
+  );
+
+  if (isZ) {
+    const worldZ = (posNorm - 0.5) * world.depth;
+    wall.position.set(0, -world.height / 2, worldZ);
+    frame.position.copy(wall.position);
+  } else {
+    const worldX = (posNorm - 0.5) * world.width;
+    wall.rotation.y = Math.PI / 2;
+    wall.position.set(worldX, -world.height / 2, 0);
+    frame.rotation.y = Math.PI / 2;
+    frame.position.copy(wall.position);
+  }
+
+  crossSectionGroup.add(wall);
+  crossSectionGroup.add(frame);
+  scene.add(crossSectionGroup);
 }
 
 function createHexGrid() {
@@ -525,6 +804,7 @@ function createDensityCloud(hotspot, center, index, intensity, colorStops) {
       vertexColors: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
+      clippingPlanes: activeClippingPlanes(),
     }),
   );
 }
@@ -568,7 +848,7 @@ function createVolumeBlob(hotspot, index, config) {
     const material = new THREE.MeshPhysicalMaterial({
       color,
       emissive: layerIndex === 2 ? 0x4c0c09 : 0x2d0806,
-      emissiveIntensity: layerIndex === 2 ? 0.18 : 0.08,
+      emissiveIntensity: activeLayer === "uncertainty" ? 0.06 : layerIndex === 2 ? 0.18 : 0.08,
       roughness: 0.46,
       clearcoat: 0.18,
       transmission: layerIndex === 0 ? 0.08 : 0,
@@ -576,6 +856,7 @@ function createVolumeBlob(hotspot, index, config) {
       opacity: scale[3],
       side: THREE.DoubleSide,
       depthWrite: false,
+      clippingPlanes: activeClippingPlanes(),
     });
     const mesh = new THREE.Mesh(sphere, material);
     mesh.position.copy(center).add(new THREE.Vector3(layerIndex * 0.08, layerIndex * 0.045, -layerIndex * 0.05));
@@ -627,8 +908,11 @@ function updateHeatLayer() {
   if (heatTexture) heatTexture.dispose();
   heatTexture = createHeatTexture();
   surfaceMaterial.map = heatTexture;
+  surfaceMaterial.opacity = satelliteEnabled && satelliteCanvas ? 0.82 : 0.48;
   surfaceMaterial.needsUpdate = true;
+  createDepthSlices();
   rebuildVolumes();
+  updateCrossSectionVisuals();
 }
 
 function setCameraForSize() {
@@ -673,6 +957,8 @@ function init() {
   createContourLines();
   createMarkers();
   rebuildVolumes();
+  updateCrossSectionVisuals();
+  requestSatelliteTextureForBounds();
   resize();
   animate();
   isReady = true;
@@ -696,10 +982,35 @@ window.OrenAISubsurfaceScene = {
   },
   refreshData() {
     if (!isReady) return;
+    requestSatelliteTextureForBounds();
     createMarkers();
     updateHeatLayer();
     setObjectOpacity(markerGroup || scene, activeView === "subsurface" ? 1 : 0.72);
     renderer.render(scene, camera);
+  },
+  setCrossSection({ enabled, axis, position } = {}) {
+    if (typeof enabled === "boolean") crossSection.enabled = enabled;
+    if (axis === "x" || axis === "z") crossSection.axis = axis;
+    if (Number.isFinite(Number(position))) {
+      crossSection.position = THREE.MathUtils.clamp(Number(position), 0.04, 0.96);
+    }
+    if (!isReady) return;
+    createDepthSlices();
+    rebuildVolumes();
+    updateCrossSectionVisuals();
+    renderer.render(scene, camera);
+  },
+  setSatelliteEnabled(enabled) {
+    satelliteEnabled = Boolean(enabled);
+    if (!isReady) return;
+    if (satelliteEnabled) {
+      requestSatelliteTextureForBounds();
+    }
+    updateHeatLayer();
+    renderer.render(scene, camera);
+  },
+  setAutoRotate(enabled) {
+    if (controls) controls.autoRotate = Boolean(enabled);
   },
   focusTarget(targetId) {
     selectedTargetId = targetId || null;
@@ -730,6 +1041,9 @@ window.OrenAISubsurfaceScene = {
       volumes: volumeGroup ? volumeGroup.children.length : 0,
       markers: markerGroup ? markerGroup.children.length : 0,
       animationFrame: Boolean(animationFrame),
+      satelliteEnabled,
+      satelliteLoaded: Boolean(satelliteCanvas),
+      crossSection: { ...crossSection },
       width: container ? container.clientWidth : 0,
       height: container ? container.clientHeight : 0,
     };

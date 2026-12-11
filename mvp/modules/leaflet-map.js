@@ -113,10 +113,16 @@
   function metricKeyForLayer(activeLayer) {
     if (activeLayer === "geochemistry") return "geochem";
     if (activeLayer === "risk") return "risk";
+    if (activeLayer === "uncertainty") return "uncertaintyPct";
     return "score";
   }
 
   function samplePointColor(value, activeLayer) {
+    if (activeLayer === "uncertainty") {
+      if (value >= 65) return "#d97706";
+      if (value >= 40) return "#0284c7";
+      return "#64748b";
+    }
     if (activeLayer === "risk") {
       if (value >= 55) return "#bf241f";
       if (value >= 35) return "#f07a32";
@@ -191,10 +197,15 @@
       const intensity = Math.min(1, Math.max(0.24, value / (activeLayer === "risk" ? 72 : 92)));
       const radiusM = baseRadiusMeters * (0.7 + intensity * 0.65);
 
+      const heatColors =
+        activeLayer === "uncertainty"
+          ? ["#93c5fd", "#0284c7", "#d97706"]
+          : ["#ffd37a", "#f07a32", "#bf241f"];
+
       L.circle([hotspot.lat, hotspot.lon], {
         radius: radiusM,
         stroke: false,
-        fillColor: "#ffd37a",
+        fillColor: heatColors[0],
         fillOpacity: 0.16 + intensity * 0.12,
         interactive: false,
       }).addTo(heatLayerGroup);
@@ -202,7 +213,7 @@
       L.circle([hotspot.lat, hotspot.lon], {
         radius: radiusM * 0.56,
         stroke: false,
-        fillColor: "#f07a32",
+        fillColor: heatColors[1],
         fillOpacity: 0.2 + intensity * 0.16,
         interactive: false,
       }).addTo(heatLayerGroup);
@@ -210,7 +221,7 @@
       L.circle([hotspot.lat, hotspot.lon], {
         radius: radiusM * 0.28,
         stroke: false,
-        fillColor: "#bf241f",
+        fillColor: heatColors[2],
         fillOpacity: 0.24 + intensity * 0.2,
         interactive: false,
       }).addTo(heatLayerGroup);

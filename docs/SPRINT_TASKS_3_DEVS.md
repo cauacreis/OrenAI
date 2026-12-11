@@ -1,21 +1,19 @@
-# Plano de Execução Paralela — OrenAI (3 Devs + Agentes de IA)
+# Plano de Execução Paralela — OrenAI (4 Devs + Agentes de IA)
 
-Este documento organiza o backlog em **3 Ondas paralelas** para **Cauã**, **Gabryel** e **Rafael** trabalharem simultaneamente sem colidir nos mesmos arquivos.
+Este documento organiza o backlog em ondas paralelas para **Cauã**, **Gabryel**, **Rafael** e **Alerrandro** trabalharem simultaneamente sem colidir nos mesmos arquivos.
 
 > **Leia antes de abrir a primeira branch:** [`CONTRIBUTING.md`](../CONTRIBUTING.md)
 
 ---
 
-## 1. Alerta de Coordenação (Obrigatório antes da Onda 1)
+## 1. Alerta de Coordenação (Obrigatório antes de iniciar a Onda 3)
 
-Três devs gastando tokens em paralelo multiplicam conflitos de merge se mexerem em arquivos compartilhados antes de travar os contratos. Para evitar retrabalho:
+Quatro devs gastando tokens em paralelo multiplicam conflitos de merge se mexerem em arquivos compartilhados antes de travar os contratos. Para evitar retrabalho:
 
-1. **Onda 0 (Desbloqueio — 1ª hora):** Cauã publica o contrato de API (`docs/API_CONTRACT.md` + schemas Pydantic) e Gabryel trava o formato de saída dos modelos/CSV antes de Rafael conectar a UI nova.
-2. **Regra de Pasta Única no Frontend:** Todo trabalho novo de UI vai exclusivamente em `mvp/` (`mvp/index.html`, `mvp/app.js`, `mvp/subsurface-three.js`). **Não edite manualmente** `Modelo De MVP/extracted_mvp/`.
-3. **Branch Protection no GitHub UI (manual):** Os arquivos em `.github/` já definem template de PR e CI, mas **não bloqueiam push direto na `main` sozinhos**. O administrador do repositório precisa ativar em `Settings → Branches → Add branch protection rule (main)`:
-   - [x] *Require a pull request before merging* (mínimo `1` approval)
-   - [x] *Require status checks to pass before merging* (`validate-code-and-data`)
-   - [x] *Do not allow bypassing the above settings* (recomendado após a Onda 0)
+1. **Regra de Pasta Única no Frontend:** Todo trabalho novo de UI vai exclusivamente em `mvp/` (`mvp/index.html`, `mvp/app.js`, `mvp/subsurface-three.js`, `mvp/modules/`). **Não edite manualmente** `Modelo De MVP/extracted_mvp/`.
+2. **Alerrandro entra sem colidir:** assume **`tests/e2e/`**, **`tests/integration/`**, **`data/`**, **`scripts/`** e **`infra/`** (Docker/PostGIS + validação dos 12 datasets SGB + QA ponta a ponta), sem precisar editar `mvp/` ou `backend/routers/`.
+3. **Contrato travado:** qualquer campo novo no JSON da API (`POST /api/v1/retrain`, `POST /api/v1/reports/{id}`) precisa entrar em [`docs/API_CONTRACT.md`](API_CONTRACT.md) antes do frontend consumir.
+4. **Branch Protection no GitHub UI:** manter ativo em `Settings → Branches (main)` exigindo PR + 1 aprovação + check `validate-code-and-data`.
 
 ---
 
@@ -26,6 +24,7 @@ Três devs gastando tokens em paralelo multiplicam conflitos de merge se mexerem
 | **Cauã** | Tech Lead, Backend FastAPI, MAS, PostGIS, Auth/API | `backend/`, `agents/`, `tests/backend/`, `docs/API_CONTRACT.md` | `feat/caua-*`, `fix/caua-*` |
 | **Gabryel** | ML / MAPDA, TreeSHAP, Sentinel-2, Active Learning, Colab | `mapda/`, `xai/`, `experiments/`, `tests/ml/` | `ml/gabryel-*`, `fix/gabryel-*` |
 | **Rafael** | Frontend, Three.js 3D, Mapa 2D, HITL UX, Relatórios | `mvp/`, `tests/frontend/` | `feat/rafael-*`, `fix/rafael-*` |
+| **Alerrandro** | QA E2E, Dados Regionais SGB, Scripts & Infra Docker/PostGIS | `tests/e2e/`, `tests/integration/`, `data/`, `scripts/`, `infra/` | `qa/alerrandro-*`, `data/alerrandro-*`, `infra/alerrandro-*` |
 
 ---
 
@@ -120,12 +119,132 @@ Objetivo: conectar Frontend -> Backend FastAPI -> Motor MAPDA + Agentes MAS + Pe
 
 ---
 
-## 6. Estado Atual — Todas as Ondas Concluídas na `main`
+## 6. Onda 3 — Piloto Pago, Multi-Região & Hardening (4 Devs: Cauã, Gabryel, Rafael e Alerrandro)
 
-1. **Cauã:** `TASK-C1` a `TASK-C4` concluídas + integração final de `mapda/parsers.py`, `uncertainty` e `percentile` no `backend/` e exportação GIS.
-2. **Gabryel:** `TASK-G1` a `TASK-G4` concluídas (PRs #5 e #6).
-3. **Rafael:** `TASK-R1` a `TASK-R4` + datasets SGB/CPRM (`data/goias_sgb/`) concluídos (PRs #3, #7, #8, #9, #10).
+*As Ondas 0, 1 e 2 já estão concluídas na `main`. A Onda 3 fecha os ganhos reais que ainda estão desconectados: validação ao vivo no Docker/PostGIS, auditoria dos datasets SGB de `data/goias_sgb/`, plug do Active Learning + Sentinel-2 na API/UI e laudo técnico verificável com SHA-256.*
 
-**Próximo passo fora de código:** validar `docker compose up --build` no PostGIS vivo (quando forem demonstrar em campo) e iniciar prospecção de piloto sob NDA em Crixás/Goiás.
+### Alerrandro (QA E2E, Dados SGB & Infra Docker/PostGIS)
+
+#### `TASK-A1` — Subida Real Docker + PostGIS + Teste E2E de Piloto
+- **Responsável:** Alerrandro
+- **Branch:** `infra/alerrandro-docker-postgis-e2e`
+- **Arquivos alvo:** `scripts/smoke_pilot_e2e.py`, `tests/e2e/test_docker_pilot_e2e.py`, `infra/RUNBOOK_DOCKER_PILOTO.md`
+- **Escopo:**
+  - Subir o stack completo com `docker compose up --build` contra o container `postgis/postgis:16-3.4-alpine` real, validando healthchecks de `db`, `backend` (`:8000`) e `frontend` (`:8787`).
+  - Criar script `scripts/smoke_pilot_e2e.py` que autentica via `X-API-Key` / JWT, envia CSV PT-BR/UTM no `POST /api/v1/predict`, registra `POST /api/v1/feedback`, baixa `.gpkg` via `GET /api/v1/export` (validando integridade SQLite OGC) e confirma persistência após reiniciar o container `backend`.
+  - Documentar passos de deploy/troubleshooting no runbook `infra/RUNBOOK_DOCKER_PILOTO.md`.
+- **Teste obrigatório no PR:**
+  ```powershell
+  docker compose config -q; .\.venv\Scripts\python.exe scripts/smoke_pilot_e2e.py
+  ```
+
+#### `TASK-A2` — Auditoria dos 12 Datasets SGB (`data/goias_sgb/`) + Presets Validados
+- **Responsável:** Alerrandro
+- **Branch:** `data/alerrandro-sgb-presets-qa`
+- **Arquivos alvo:** `scripts/validate_sgb_catalog.py`, `data/goias_sgb/processed/`, `tests/integration/test_sgb_catalog.py`
+- **Escopo:**
+  - Auditar os 12 arquivos em `data/goias_sgb/` (encoding UTF-8, coordenadas válidas no Brasil/Goiás, detecção de linhas corrompidas ou duplicadas).
+  - Gerar recortes limpos prontos para demo em `data/goias_sgb/processed/` (ex.: `ipora_oeste_ready.csv` e `pontalina_bateia_ready.csv`) respeitando o limite <25 MB do CI.
+- **Teste obrigatório no PR:**
+  ```powershell
+  .\.venv\Scripts\python.exe -m pytest tests/integration/test_sgb_catalog.py -v
+  ```
+
+---
+
+### Cauã (Backend Active Learning, Projetos & Laudo SHA-256)
+
+#### `TASK-C5` — Endpoint `/api/v1/retrain` (Active Learning com HITL) + Campanhas por Projeto
+- **Responsável:** Cauã
+- **Branch:** `feat/caua-active-learning-endpoint`
+- **Depende de:** `mapda/active_learning.py` (já na `main`)
+- **Arquivos alvo:** `backend/routers/retrain.py`, `backend/services/retrainer.py`, `backend/schemas.py`, `docs/API_CONTRACT.md`, `tests/backend/test_retrain_and_projects.py`
+- **Escopo:**
+  - Criar `POST /api/v1/retrain` (restrito por tenant e `role`) lendo decisões `confirmado`/`rejeitado` de `HitlFeedback` e executando `mapda/active_learning.py` para gerar recalibração isolada por tenant e commodity (Regra `RN-003`).
+  - Adicionar campo opcional `project_name` nas execuções de `PredictionRun` para organizar múltiplas campanhas da mesma mineradora.
+- **Teste obrigatório no PR:**
+  ```powershell
+  .\.venv\Scripts\python.exe -m pytest tests/backend/test_retrain_and_projects.py -v
+  ```
+
+#### `TASK-C6` — Laudo Técnico Imutável com Hash SHA-256 (`POST /api/v1/reports/{prediction_id}`)
+- **Responsável:** Cauã
+- **Branch:** `feat/caua-audit-report-sha256`
+- **Arquivos alvo:** `backend/db.py`, `backend/routers/reports.py`, `backend/schemas.py`, `docs/API_CONTRACT.md`, `tests/backend/test_audit_reports.py`
+- **Escopo:**
+  - Implementar tabela `ReportArtifact` prevista em `docs/ARCHITECTURE.md` e endpoint `POST /api/v1/reports/{prediction_id}` congelando alvos revisados, métricas de quartil/incerteza e resumo TreeSHAP com assinatura **hash SHA-256** verificável (`GET /api/v1/reports/{report_id}/verify`).
+- **Teste obrigatório no PR:**
+  ```powershell
+  .\.venv\Scripts\python.exe -m pytest tests/backend/test_audit_reports.py -v
+  ```
+
+---
+
+### Gabryel (Geologia Espacial Portátil + Benchmark Multi-Região Goiás)
+
+#### `TASK-G5` — Índices Espaciais SGB Portáteis (`data/goias_sgb/`) + Sentinel-2 no `predict_samples`
+- **Responsável:** Gabryel
+- **Branch:** `ml/gabryel-regional-features-and-s2`
+- **Depende de:** `TASK-A2` (ou leitura direta de `data/goias_sgb/reference_maps/`)
+- **Arquivos alvo:** `mapda/features.py`, `mapda/inference.py`, `tests/ml/test_regional_features_integration.py`
+- **Escopo:**
+  - Fazer `mapda/features.py` usar `data/goias_sgb/reference_maps/` (`sgb_estruturas_falhas_regioes.json`, `sgb_litologia_estados_regioes.json`) automaticamente quando `scratch/` completo não existir no container Docker.
+  - Expor flag opcional `enrich_sentinel2=False` em `predict_samples` plugando `mapda/raster_features.py` com cache local e fallback seguro.
+- **Teste obrigatório no PR:**
+  ```powershell
+  .\.venv\Scripts\python.exe -m pytest tests/ml/test_regional_features_integration.py -v
+  ```
+
+#### `TASK-G6` — Benchmark Espacial Multi-Região em Goiás (`Iporá`, `Pontalina`, `Metalogenia`)
+- **Responsável:** Gabryel
+- **Branch:** `ml/gabryel-multi-region-benchmark`
+- **Arquivos alvo:** `experiments/benchmark_goias_regions.py`, `experiments/benchmark_goias_regions.json`, `tests/ml/test_multi_region_benchmark.py`
+- **Escopo:**
+  - Executar validação *leave-one-region-out* usando os levantamentos reais de `data/goias_sgb/raw/` + ocorrências minerais reais, registrando `ROC-AUC`, `PR-AUC`, `Lift@Top20` e fração no quartil superior (`Q4`) para provar generalização fora de Crixás.
+- **Teste obrigatório no PR:**
+  ```powershell
+  .\.venv\Scripts\python.exe -m pytest tests/ml/test_multi_region_benchmark.py -v
+  ```
+
+---
+
+### Rafael (UX de Incerteza, Novos Presets SGB, Selo SHA-256 & Responsividade)
+
+#### `TASK-R5` — Coluna Incerteza na Tabela + Botão Retreinar HITL + Presets SGB
+- **Responsável:** Rafael
+- **Branch:** `feat/rafael-uncertainty-col-and-sgb-presets`
+- **Depende de:** `TASK-C5` (pode desenvolver o botão com mock/fallback até o merge de `C5`) e `TASK-A2`
+- **Arquivos alvo:** `mvp/index.html`, `mvp/app.js`, `mvp/styles.css`, `tests/frontend/task_r5_smoke.mjs`
+- **Escopo:**
+  - Adicionar coluna/badge de **Incerteza (`ALTA`/`MEDIA`/`BAIXA`)** e filtro por faixa de incerteza direto na tabela `Alvos prioritários por amostra` (hoje aparece só no mapa/3D).
+  - Adicionar seletor discreto para os novos datasets validados de Goiás (`Iporá`, `Pontalina`) e botão **"Recalibrar com HITL"** conectado ao `POST /api/v1/retrain`.
+- **Teste obrigatório no PR:**
+  ```powershell
+  node --check mvp/app.js; node tests/frontend/task_r5_smoke.mjs
+  ```
+
+#### `TASK-R6` — Selo SHA-256 no Relatório + Polimento Mobile (`<= 720px`)
+- **Responsável:** Rafael
+- **Branch:** `feat/rafael-audit-badge-and-mobile`
+- **Depende de:** `TASK-C6`
+- **Arquivos alvo:** `mvp/modules/report-exporter.js`, `mvp/modules/api-client.js`, `mvp/styles.css`, `tests/frontend/task_r6_smoke.mjs`
+- **Escopo:**
+  - Incluir o hash **SHA-256** emitido por `POST /api/v1/reports/{prediction_id}` no relatório HTML/PDF exportado (com fallback explicativo se gerado offline).
+  - Ajustar layout mobile (`<= 720px`) da legenda retrátil, filtros de tabela e barra do Modo Apresentação.
+- **Teste obrigatório no PR:**
+  ```powershell
+  node --check mvp/app.js; node tests/frontend/task_r6_smoke.mjs
+  ```
+
+---
+
+## 7. Resumo Rápido — O que cada um puxa AGORA na Onda 3
+
+1. **Alerrandro:** `infra/alerrandro-docker-postgis-e2e` (`TASK-A1` Docker/PostGIS + smoke E2E) e depois `data/alerrandro-sgb-presets-qa` (`TASK-A2` auditoria de `data/goias_sgb/`).
+2. **Cauã:** `feat/caua-active-learning-endpoint` (`TASK-C5` `/api/v1/retrain`) e `feat/caua-audit-report-sha256` (`TASK-C6` laudos imutáveis).
+3. **Gabryel:** `ml/gabryel-regional-features-and-s2` (`TASK-G5` referência SGB sem `scratch/`) e `ml/gabryel-multi-region-benchmark` (`TASK-G6`).
+4. **Rafael:** `feat/rafael-uncertainty-col-and-sgb-presets` (`TASK-R5`) e `feat/rafael-audit-badge-and-mobile` (`TASK-R6`).
+
+**Regra de Ouro:** ninguém faz `git push origin main` direto e ninguém edita fora das próprias pastas sem combinar no PR antes.
 
 **Regra de Ouro:** ninguém faz `git push origin main` direto e ninguém edita fora das próprias pastas sem combinar no PR antes.

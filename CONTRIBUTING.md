@@ -33,13 +33,14 @@ Depois, abra o **Pull Request** no GitHub preenchendo o template padrão e solic
 
 ## 2. Divisão de Diretórios (Regra Anti-Conflito)
 
-Para que os 3 trabalhem em paralelo sem sobrescrever o código um do outro:
+Para que os 4 trabalhem em paralelo sem sobrescrever o código um do outro:
 
-| Responsável | Áreas / Pastas Sob Sua Responsabilidade | Arquivos Compartilhados (Avisar Antes) |
-| :--- | :--- | :--- |
-| **Cauã Felype** *(Arquiteto / Backend / MAS)* | `backend/`, `agents/`, `infra/`, `.github/`, `docs/ARCHITECTURE.md` | `README.md`, `docs/API_CONTRACT.md` |
-| **Gabryel Rodrigues** *(ML / MAPDA / XAI)* | `experiments/`, `mapda/`, `xai/`, `notebooks/` | `mvp/demo-data/*.csv` |
-| **Rafael Farias** *(Frontend / 2D & 3D / HITL)* | `mvp/`, `frontend/` | `docs/API_CONTRACT.md` |
+| Responsável | Áreas / Pastas Sob Sua Responsabilidade | Prefixo de Branch | Arquivos Compartilhados (Avisar Antes) |
+| :--- | :--- | :--- | :--- |
+| **Cauã Felype** *(Tech Lead / Backend / MAS)* | `backend/`, `agents/`, `tests/backend/`, `.github/`, `docs/ARCHITECTURE.md` | `feat/caua-*`, `fix/caua-*` | `README.md`, `docs/API_CONTRACT.md` |
+| **Gabryel Rodrigues** *(ML / MAPDA / XAI)* | `experiments/`, `mapda/`, `xai/`, `tests/ml/`, `notebooks/` | `ml/gabryel-*`, `fix/gabryel-*` | `mvp/demo-data/*.csv`, `data/goias_sgb/` |
+| **Rafael Farias** *(Frontend / 2D & 3D / HITL)* | `mvp/`, `frontend/`, `tests/frontend/` | `feat/rafael-*`, `fix/rafael-*` | `docs/API_CONTRACT.md` |
+| **Alerrandro** *(QA E2E / Dados SGB / Infra Docker)* | `tests/e2e/`, `tests/integration/`, `data/`, `scripts/`, `infra/` | `qa/alerrandro-*`, `data/alerrandro-*`, `infra/alerrandro-*` | `docker-compose.yml`, `.github/workflows/ci.yml` |
 
 > **Regra da Fonte Única no Protótipo:** A pasta oficial de desenvolvimento web do protótipo é **`mvp/`**. **Não edite manualmente `Modelo De MVP/extracted_mvp/`** durante a sprint — a sincronização da pasta de envio só é feita no fechamento de marco/release.
 

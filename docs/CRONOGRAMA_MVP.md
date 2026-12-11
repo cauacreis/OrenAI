@@ -1,16 +1,17 @@
 # Cronograma e Plano de Execução — OrenAI MVP
 
-> **Nota de transparência:** as estimativas em horas abaixo são **projeções práticas para um time de 3 devs usando agentes de IA** (não medições históricas de entregas anteriores). Com agentes, a geração de código leva minutos, mas o tempo real concentra-se em **revisão de PR, alinhamento de contratos, limpeza de dados geográficos/CSV e testes reais no navegador/QGIS**.
+> **Nota de transparência:** as estimativas em horas abaixo são **projeções práticas para um time de 4 devs usando agentes de IA** (não medições históricas de entregas anteriores). Com agentes, a geração de código leva minutos, mas o tempo real concentra-se em **revisão de PR, alinhamento de contratos, limpeza de dados geográficos/CSV e testes reais no navegador/QGIS**.
 
 ---
 
-## 1. Situação Atual (Linha de Base)
+## 1. Situação Atual (Linha de Base — Marcos 1 e 2 Concluídos)
 
-| Dev | Concluído na `main` | Próximo Foco (Piloto) |
+| Dev | Concluído na `main` | Próximo Foco Crítico (Onda 3 — Piloto Pago) |
 | :--- | :--- | :--- |
-| **Cauã** | `TASK-C1` a `C4` concluídas (PR #4) + integração final de `mapda/parsers.py`, `uncertainty` e `percentile` no `backend/` e exportação GIS | Subir `docker compose up --build` quando quiser validar PostGIS ao vivo e liderar piloto sob NDA |
-| **Rafael** | `TASK-R1` a `R4` + datasets SGB/CPRM concluídos (PRs #3, #7, #8, #9, #10): API `:8000`, KML/GIS, Satélite 3D, Cross-Section, Incerteza e Modo Apresentação | Ajustes finos de campo pós-piloto |
-| **Gabryel** | `TASK-G1` a `G4` concluídas (PRs #5 e #6): `mapda/`, `xai/`, parser PT-BR/UTM, Sentinel-2, Active Learning, incerteza e métricas percentil/quartil | Treinar/adaptar modelo nos dados privados sob NDA assim que o piloto fechar |
+| **Cauã** | `TASK-C1` a `C4` concluídas + integração `mapda/parsers.py`, `uncertainty` e `percentile` no `backend/` e exportação GIS | `TASK-C5` (`/api/v1/retrain` Active Learning) e `TASK-C6` (laudo imutável SHA-256) |
+| **Rafael** | `TASK-R1` a `R4` + datasets SGB/CPRM concluídos: API `:8000`, KML/GIS, Satélite 3D, Cross-Section, Incerteza e Modo Apresentação | `TASK-R5` (coluna Incerteza + presets SGB + Retreinar) e `TASK-R6` (selo SHA-256 + mobile) |
+| **Gabryel** | `TASK-G1` a `G4` concluídas: `mapda/`, `xai/`, parser PT-BR/UTM, Sentinel-2, Active Learning, incerteza e métricas percentil/quartil | `TASK-G5` (features espaciais portáteis sem `scratch/`) e `TASK-G6` (benchmark multi-região GO) |
+| **Alerrandro** *(novo membro)* | Onboarding na Onda 3 (`tests/e2e/`, `data/`, `scripts/`, `infra/`) | `TASK-A1` (Docker/PostGIS ao vivo + smoke E2E) e `TASK-A2` (auditoria dos 12 datasets SGB) |
 
 ---
 
@@ -59,7 +60,22 @@
 
 ---
 
-## 5. Regras para Manter o Prazo
+## 5. Onda 3 — Piloto Pago, Multi-Região & Hardening (4 Devs)
+
+*Marcos 1 e 2 já foram concluídos na `main`. A Onda 3 fecha a distância entre protótipo local e produto pronto para rodar piloto pago sob NDA.*
+
+| Dev | Tasks | Escopo resumido | Código c/ IA | Debug / Teste / PR | Total estimado |
+| :--- | :--- | :--- | :---: | :---: | :---: |
+| **Alerrandro** | **`TASK-A1` + `TASK-A2`** | Subida real `docker compose up --build` no PostGIS + script E2E `smoke_pilot_e2e.py` + auditoria e limpeza dos 12 arquivos em `data/goias_sgb/` | ~1,5h | ~3h a 4h *(containers, CRS e limpeza SGB)* | **4,5h – 5,5h** |
+| **Cauã** | **`TASK-C5` + `TASK-C6`** | Endpoint `POST /api/v1/retrain` (Active Learning HITL por tenant) + projetos + laudo imutável SHA-256 (`POST /api/v1/reports/{id}`) | ~1,5h | ~2h a 3h *(pytest + isolamento tenant)* | **3,5h – 4,5h** |
+| **Gabryel** | **`TASK-G5` + `TASK-G6`** | Índices espaciais SGB portáteis em `mapda/features.py` sem `scratch/` + benchmark *leave-one-region-out* em Iporá/Pontalina/GO | ~1,5h | ~2,5h a 3,5h *(shapefiles/JSONs reais + pytest)* | **4h – 5h** |
+| **Rafael** | **`TASK-R5` + `TASK-R6`** | Coluna/filtro Incerteza na tabela + botão Retreinar + presets Iporá/Pontalina + selo SHA-256 no laudo + responsivo mobile (`<= 720px`) | ~1,5h | ~2h a 3h *(smoke `.mjs` + browser desktop/mobile)* | **3,5h – 4,5h** |
+
+**Prazo realista da Onda 3 (4 devs em paralelo):** **~15,5h a 19,5h totais** (~**2 a 3 dias** no ritmo de 2–4h/dia, ou **1 sábado/domingo focado**).
+
+---
+
+## 6. Regras para Manter o Prazo
 1. **1 task por branch/PR**, sempre dentro das pastas do dono ([`CONTRIBUTING.md`](../CONTRIBUTING.md)).
-2. **Nunca abrir PR sem rodar o teste local antes** (`pytest` para Python/ML, `node --check` + print do navegador para UI).
-3. **Prioridade comercial acima de feature cosmética:** assim que o **Marco 1** fechar, o foco principal passa a ser rodar piloto com dados reais de uma mineradora em Goiás/Crixás.
+2. **Nunca abrir PR sem rodar o teste local antes** (`pytest` para Python/ML/E2E, `node --check` + `tests/frontend/*.mjs` + print do navegador para UI).
+3. **Prioridade comercial acima de feature cosmética:** mesmo durante a Onda 3, a demo com dados reais já está funcional na `main` — não bloqueie conversas com mineradoras esperando a Onda 3 acabar.

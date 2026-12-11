@@ -156,7 +156,7 @@ Acesse no navegador:
 
 ### 2. Aprofundar na Documentação Estratégica e Técnica
 - **Guia de Contribuição, Branches, PRs & Regras de Teste:** [`CONTRIBUTING.md`](CONTRIBUTING.md) ([Template de PR](.github/PULL_REQUEST_TEMPLATE.md) | [CI Gate](.github/workflows/ci.yml))
-- **Sprint Paralela (Cauã, Gabryel e Rafael):** [`docs/SPRINT_TASKS_3_DEVS.md`](docs/SPRINT_TASKS_3_DEVS.md)
+- **Sprint Paralela (Cauã, Gabryel, Rafael e Alerrandro):** [`docs/SPRINT_TASKS_3_DEVS.md`](docs/SPRINT_TASKS_3_DEVS.md)
 - **Cronograma & Estimativa de Horas (MVP Funcional e Polido):** [`docs/CRONOGRAMA_MVP.md`](docs/CRONOGRAMA_MVP.md)
 - **Guia Prático Crixás, Métricas do Modelo & Próximos Passos:** [`docs/GUIA_CRIXAS_E_PROXIMOS_PASSOS.md`](docs/GUIA_CRIXAS_E_PROXIMOS_PASSOS.md)
 - **Arquitetura de Software e MAS:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)

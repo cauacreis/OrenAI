@@ -1,0 +1,396 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Presets SGB/CPRM de Goiás validados para ingestão direta no motor MAPDA e na UI MVP.",
+  "preset_count": 5,
+  "featured_preset_ids": [
+    "ipora_oeste",
+    "pontalina_bateia"
+  ],
+  "presets": [
+    {
+      "preset_id": "ipora_oeste",
+      "label": "Iporá Oeste · Solo (SGB)",
+      "description": "Amostras de solo da Folha Iporá Oeste / corredor oeste de Goiás (Programa Geoquímica Ambiental SUREG/GO, ICP-MS água régia).",
+      "featured_for_ui": true,
+      "file": "processed/ipora_oeste_ready.csv",
+      "filename": "ipora_oeste_ready.csv",
+      "source_raw_file": "raw/sgb_goias_folha_ipora_oeste_solo_au.csv",
+      "row_count": 112,
+      "source_row_count": 112,
+      "dropped_invalid_coords": 0,
+      "dropped_out_of_goias": 0,
+      "size_bytes": 16621,
+      "sha256": "756ba420ed86bbd1410101a2ab13cee5d755ce3d3c05ca7854439b301217d581",
+      "columns": [
+        "sample_id",
+        "region",
+        "matrix",
+        "fonte_campanha",
+        "latitude",
+        "longitude",
+        "au_ppb",
+        "ag_mgkg",
+        "hg_ppb"
+      ],
+      "assay_columns": [
+        "au_ppb",
+        "ag_mgkg",
+        "hg_ppb"
+      ],
+      "assay_populated_counts": {
+        "au_ppb": 112,
+        "ag_mgkg": 112,
+        "hg_ppb": 112
+      },
+      "assay_censored_counts": {
+        "au_ppb": 13,
+        "ag_mgkg": 1,
+        "hg_ppb": 7
+      },
+      "units_note": "AU e HG em ppb; AG convertido exatamente de ppb para mg/kg (÷1000); censurados <LD -> 0.5*LD.",
+      "regions": {
+        "Folha Iporá Oeste": 112
+      },
+      "matrices": {
+        "Solo": 112
+      },
+      "bbox": {
+        "lat_min": -17.0775,
+        "lat_max": -15.626111,
+        "lon_min": -52.523611,
+        "lon_max": -50.006111
+      }
+    },
+    {
+      "preset_id": "pontalina_bateia",
+      "label": "Pontalina / Bambuí · Bateia (SGB)",
+      "description": "Concentrados de bateia de Pontalina, Bambuí (GO/MG), Rio das Almas e Rio Maranhão (278 AA-HBr/Br + 4 OES multielementares).",
+      "featured_for_ui": true,
+      "file": "processed/pontalina_bateia_ready.csv",
+      "filename": "pontalina_bateia_ready.csv",
+      "source_raw_file": "raw/sgb_goias_bambui_pontalina_bateia_au.csv",
+      "row_count": 282,
+      "source_row_count": 282,
+      "dropped_invalid_coords": 0,
+      "dropped_out_of_goias": 0,
+      "size_bytes": 32489,
+      "sha256": "2957fc8de8b2423d9d188913bdf99e85a2c5f51b96f1d5d4065e91fc3f419125",
+      "columns": [
+        "sample_id",
+        "region",
+        "matrix",
+        "fonte_campanha",
+        "latitude",
+        "longitude",
+        "au_ppb",
+        "ag_mgkg",
+        "cu_mgkg",
+        "pb_mgkg",
+        "ba_mgkg",
+        "ni_mgkg",
+        "cr_mgkg",
+        "co_mgkg",
+        "mn_mgkg"
+      ],
+      "assay_columns": [
+        "au_ppb",
+        "ag_mgkg",
+        "cu_mgkg",
+        "pb_mgkg",
+        "ba_mgkg",
+        "ni_mgkg",
+        "cr_mgkg",
+        "co_mgkg",
+        "mn_mgkg"
+      ],
+      "assay_populated_counts": {
+        "au_ppb": 282,
+        "ag_mgkg": 2,
+        "cu_mgkg": 3,
+        "pb_mgkg": 4,
+        "ba_mgkg": 4,
+        "ni_mgkg": 4,
+        "cr_mgkg": 4,
+        "co_mgkg": 4,
+        "mn_mgkg": 4
+      },
+      "assay_censored_counts": {
+        "au_ppb": 75,
+        "ag_mgkg": 0,
+        "cu_mgkg": 1,
+        "pb_mgkg": 0,
+        "ba_mgkg": 0,
+        "ni_mgkg": 0,
+        "cr_mgkg": 0,
+        "co_mgkg": 0,
+        "mn_mgkg": 0
+      },
+      "units_note": "AU convertido exatamente de ppm para ppb (×1000); demais elementos em mg/kg (=ppm) apenas nas 4 amostras OES; valores 'Não detectado'/'Interferência' preservados como vazio (NaN); censurados <LD -> 0.5*LD.",
+      "regions": {
+        "Bambuí Piloto (GO/MG)": 16,
+        "Bambuí Etapa II (MG)": 82,
+        "Bambuí Etapa I (GO)": 55,
+        "Bambuí Etapa II (GO)": 33,
+        "Pontalina (GO)": 53,
+        "Rio Maranhão (GO)": 12,
+        "Rio das Almas (GO)": 31
+      },
+      "matrices": {
+        "Concentrado de bateia": 282
+      },
+      "bbox": {
+        "lat_min": -18.859722,
+        "lat_max": -13.005236,
+        "lon_min": -49.984444,
+        "lon_max": -46.059722
+      }
+    },
+    {
+      "preset_id": "metalogenia_goias",
+      "label": "Metalogenia Goiás · Solo & Sedimento (SGB)",
+      "description": "Levantamento multielementar Metalogenia das Províncias Minerais do Brasil no norte de Goiás (1.352 sedimentos de corrente + 383 solos).",
+      "featured_for_ui": false,
+      "file": "processed/metalogenia_goias_ready.csv",
+      "filename": "metalogenia_goias_ready.csv",
+      "source_raw_file": "raw/sgb_goias_metalogenia_solo_sed_au.csv",
+      "row_count": 1735,
+      "source_row_count": 1735,
+      "dropped_invalid_coords": 0,
+      "dropped_out_of_goias": 0,
+      "size_bytes": 294937,
+      "sha256": "7a59af21a5f6dd3dfaa581d3fd8059181f7cfaa47f49f43d37183261da5d9eda",
+      "columns": [
+        "sample_id",
+        "region",
+        "matrix",
+        "fonte_campanha",
+        "latitude",
+        "longitude",
+        "au_ppb",
+        "as_mgkg",
+        "w_mgkg",
+        "ag_mgkg",
+        "te_mgkg",
+        "hg_mgkg",
+        "cu_mgkg",
+        "zn_mgkg",
+        "pb_mgkg",
+        "ba_mgkg",
+        "ni_mgkg",
+        "cr_mgkg",
+        "co_mgkg",
+        "fe_pct",
+        "mn_mgkg"
+      ],
+      "assay_columns": [
+        "au_ppb",
+        "as_mgkg",
+        "w_mgkg",
+        "ag_mgkg",
+        "te_mgkg",
+        "hg_mgkg",
+        "cu_mgkg",
+        "zn_mgkg",
+        "pb_mgkg",
+        "ba_mgkg",
+        "ni_mgkg",
+        "cr_mgkg",
+        "co_mgkg",
+        "fe_pct",
+        "mn_mgkg"
+      ],
+      "assay_populated_counts": {
+        "au_ppb": 1735,
+        "as_mgkg": 1735,
+        "w_mgkg": 25,
+        "ag_mgkg": 1735,
+        "te_mgkg": 1735,
+        "hg_mgkg": 1735,
+        "cu_mgkg": 176,
+        "zn_mgkg": 1713,
+        "pb_mgkg": 159,
+        "ba_mgkg": 1711,
+        "ni_mgkg": 192,
+        "cr_mgkg": 1726,
+        "co_mgkg": 165,
+        "fe_pct": 18,
+        "mn_mgkg": 1734
+      },
+      "assay_censored_counts": {
+        "au_ppb": 1735,
+        "as_mgkg": 1437,
+        "w_mgkg": 0,
+        "ag_mgkg": 1234,
+        "te_mgkg": 1464,
+        "hg_mgkg": 1415,
+        "cu_mgkg": 0,
+        "zn_mgkg": 0,
+        "pb_mgkg": 0,
+        "ba_mgkg": 0,
+        "ni_mgkg": 0,
+        "cr_mgkg": 0,
+        "co_mgkg": 0,
+        "fe_pct": 0,
+        "mn_mgkg": 0
+      },
+      "units_note": "au_ppb em ppb (ATENÇÃO: 100% censurado '<0.1' -> 0.05 ppb); fe_pct em %; demais em mg/kg (=ppm); censurados <LD -> 0.5*LD.",
+      "regions": {
+        "Metalogenia Goiás": 1735
+      },
+      "matrices": {
+        "Sedimento de corrente": 1352,
+        "Solo": 383
+      },
+      "bbox": {
+        "lat_min": -13.944158,
+        "lat_max": -12.300396,
+        "lon_min": -49.500321,
+        "lon_max": -47.0018
+      }
+    },
+    {
+      "preset_id": "ambiental_sedimento",
+      "label": "Ambiental SUREG/GO · Sedimento (SGB)",
+      "description": "Sedimentos de corrente multielementares (13 elementos completos) do Programa Geoquímica Ambiental SUREG/GO na região central/sul de Goiás.",
+      "featured_for_ui": false,
+      "file": "processed/ambiental_sedimento_ready.csv",
+      "filename": "ambiental_sedimento_ready.csv",
+      "source_raw_file": "raw/sgb_goias_ambiental_sedimento_multielem_au.csv",
+      "row_count": 99,
+      "source_row_count": 99,
+      "dropped_invalid_coords": 0,
+      "dropped_out_of_goias": 0,
+      "size_bytes": 21162,
+      "sha256": "11dc7c5864b5f9bedffaac9c499f879f92bc918bde7125b47184702c540e9774",
+      "columns": [
+        "sample_id",
+        "region",
+        "matrix",
+        "fonte_campanha",
+        "latitude",
+        "longitude",
+        "au_ppb",
+        "as_mgkg",
+        "hg_ppb",
+        "cu_mgkg",
+        "zn_mgkg",
+        "pb_mgkg",
+        "mo_mgkg",
+        "ba_mgkg",
+        "ni_mgkg",
+        "cr_mgkg",
+        "co_mgkg",
+        "fe_pct",
+        "mn_mgkg"
+      ],
+      "assay_columns": [
+        "au_ppb",
+        "as_mgkg",
+        "hg_ppb",
+        "cu_mgkg",
+        "zn_mgkg",
+        "pb_mgkg",
+        "mo_mgkg",
+        "ba_mgkg",
+        "ni_mgkg",
+        "cr_mgkg",
+        "co_mgkg",
+        "fe_pct",
+        "mn_mgkg"
+      ],
+      "assay_populated_counts": {
+        "au_ppb": 99,
+        "as_mgkg": 99,
+        "hg_ppb": 99,
+        "cu_mgkg": 99,
+        "zn_mgkg": 99,
+        "pb_mgkg": 99,
+        "mo_mgkg": 99,
+        "ba_mgkg": 99,
+        "ni_mgkg": 99,
+        "cr_mgkg": 99,
+        "co_mgkg": 99,
+        "fe_pct": 99,
+        "mn_mgkg": 99
+      },
+      "assay_censored_counts": {
+        "au_ppb": 0,
+        "as_mgkg": 0,
+        "hg_ppb": 0,
+        "cu_mgkg": 0,
+        "zn_mgkg": 0,
+        "pb_mgkg": 0,
+        "mo_mgkg": 0,
+        "ba_mgkg": 0,
+        "ni_mgkg": 0,
+        "cr_mgkg": 0,
+        "co_mgkg": 0,
+        "fe_pct": 0,
+        "mn_mgkg": 0
+      },
+      "units_note": "Coluna bruta UNIDADE='ppm' mas protocolo SUREG/GO reporta AU/HG em ppb, FE em % e demais em mg/kg (=ppm); zeros brutos (0,00) preservados sem imputação.",
+      "regions": {
+        "Ambiental SUREG/GO": 99
+      },
+      "matrices": {
+        "Sedimento de corrente": 99
+      },
+      "bbox": {
+        "lat_min": -16.968611,
+        "lat_max": -16.172778,
+        "lon_min": -49.611389,
+        "lon_max": -49.052222
+      }
+    },
+    {
+      "preset_id": "noroeste_goias",
+      "label": "Noroeste de Goiás · Sedimento (SGB)",
+      "description": "Sedimentos de corrente do levantamento Noroeste de Goiás (Au e Ag por ICP água régia).",
+      "featured_for_ui": false,
+      "file": "processed/noroeste_goias_ready.csv",
+      "filename": "noroeste_goias_ready.csv",
+      "source_raw_file": "raw/sgb_noroeste_goias_sedimento_au.csv",
+      "row_count": 48,
+      "source_row_count": 48,
+      "dropped_invalid_coords": 0,
+      "dropped_out_of_goias": 0,
+      "size_bytes": 4825,
+      "sha256": "fc4bc2ed6a6279223e3535894442f72938ff8bb7f0b96476ab0cf9cd04339ba7",
+      "columns": [
+        "sample_id",
+        "region",
+        "matrix",
+        "fonte_campanha",
+        "latitude",
+        "longitude",
+        "au_ppb",
+        "ag_mgkg"
+      ],
+      "assay_columns": [
+        "au_ppb",
+        "ag_mgkg"
+      ],
+      "assay_populated_counts": {
+        "au_ppb": 48,
+        "ag_mgkg": 48
+      },
+      "assay_censored_counts": {
+        "au_ppb": 14,
+        "ag_mgkg": 6
+      },
+      "units_note": "AU em ppb; AG convertido exatamente de ppb para mg/kg (÷1000); censurados <LD -> 0.5*LD.",
+      "regions": {
+        "Noroeste de Goiás": 48
+      },
+      "matrices": {
+        "Sedimento de corrente": 48
+      },
+      "bbox": {
+        "lat_min": -13.918056,
+        "lat_max": -13.506667,
+        "lon_min": -49.978611,
+        "lon_max": -49.509167
+      }
+    }
+  ]
+}

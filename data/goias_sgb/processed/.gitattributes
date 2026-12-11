@@ -1,0 +1,3 @@
+# Garante finais de linha LF e integridade de SHA-256 em Windows/macOS/Linux
+*.csv text eol=lf
+*.json text eol=lf

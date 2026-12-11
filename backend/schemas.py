@@ -59,6 +59,7 @@ class SampleInput(BaseModel):
 
 class PredictJsonRequest(BaseModel):
     dataset_name: str = "amostras.json"
+    project_name: str = Field(default="default", min_length=1, max_length=120)
     intent: str = "Exploração de ouro em Goiás"
     samples: list[SampleInput] = Field(..., min_length=1)
 
@@ -111,6 +112,7 @@ class TargetPrediction(BaseModel):
 class PredictResponse(BaseModel):
     prediction_id: str
     tenant_id: str
+    project_name: str = "default"
     dataset_name: str
     model_version: str
     engine: str
@@ -123,6 +125,7 @@ class PredictResponse(BaseModel):
 class PredictionSummaryItem(BaseModel):
     prediction_id: str
     tenant_id: str
+    project_name: str = "default"
     dataset_name: str
     model_version: str
     engine: str
@@ -147,3 +150,54 @@ class FeedbackResponse(BaseModel):
     notes: str
     geologist_id: str
     created_at: datetime
+
+
+class RetrainRequest(BaseModel):
+    commodity: str = Field(default="ouro", min_length=2, max_length=64)
+    project_name: str | None = Field(default=None, max_length=120)
+    top_k: int = Field(default=20, ge=1, le=200)
+
+
+class RetrainResponse(BaseModel):
+    calibration_id: str
+    tenant_id: str
+    project_name: str
+    commodity: str
+    weights: list[float]
+    recall_at_top20_before: float
+    recall_at_top20_after: float
+    n_feedback_samples: int
+    weights_checksum: str
+    triggered_by: str
+    created_at: datetime
+
+
+class ReportSummaryStats(BaseModel):
+    total_targets: int
+    confirmed_count: int
+    rejected_count: int
+    pending_count: int
+    top_score: float
+    q4_count: int
+    high_uncertainty_count: int
+
+
+class ReportResponse(BaseModel):
+    report_id: str
+    prediction_id: str
+    tenant_id: str
+    project_name: str
+    sha256_hash: str
+    generated_by: str
+    summary: ReportSummaryStats
+    targets: list[TargetPrediction]
+    created_at: datetime
+
+
+class ReportVerifyResponse(BaseModel):
+    report_id: str
+    prediction_id: str
+    tenant_id: str
+    valid: bool
+    sha256_hash: str
+    expected_hash: str

@@ -25,6 +25,7 @@ class PredictionRun(Base):
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     tenant_id: Mapped[str] = mapped_column(String(64), index=True)
+    project_name: Mapped[str] = mapped_column(String(120), default="default", index=True)
     dataset_name: Mapped[str] = mapped_column(String(255))
     mineral_target: Mapped[str] = mapped_column(String(64), default="ouro")
     model_version: Mapped[str] = mapped_column(String(120))
@@ -55,6 +56,7 @@ class PredictionTarget(Base):
     shap_factors_json: Mapped[list] = mapped_column(JSON, default=list)
     shap_breakdown_json: Mapped[list] = mapped_column(JSON, default=list)
     data_warnings_json: Mapped[list] = mapped_column(JSON, default=list)
+    raw_features_json: Mapped[dict] = mapped_column(JSON, default=dict)
     geologist_rationale: Mapped[str] = mapped_column(Text, default="")
     status: Mapped[str] = mapped_column(String(32), default="pendente")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
@@ -86,6 +88,36 @@ class AgentAuditLog(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
 
+class TenantCalibrationRun(Base):
+    __tablename__ = "tenant_calibration_runs"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(String(64), index=True)
+    project_name: Mapped[str] = mapped_column(String(120), default="default")
+    commodity: Mapped[str] = mapped_column(String(64), default="ouro")
+    weights_json: Mapped[list] = mapped_column(JSON, default=list)
+    recall_before: Mapped[float] = mapped_column(Float, default=0.0)
+    recall_after: Mapped[float] = mapped_column(Float, default=0.0)
+    n_feedback_samples: Mapped[int] = mapped_column(Integer, default=0)
+    weights_checksum: Mapped[str] = mapped_column(String(64))
+    triggered_by: Mapped[str] = mapped_column(String(120))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class ReportArtifact(Base):
+    __tablename__ = "report_artifacts"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    prediction_id: Mapped[str] = mapped_column(String(64), ForeignKey("prediction_runs.id", ondelete="CASCADE"), index=True)
+    tenant_id: Mapped[str] = mapped_column(String(64), index=True)
+    project_name: Mapped[str] = mapped_column(String(120), default="default")
+    generated_by: Mapped[str] = mapped_column(String(120))
+    sha256_hash: Mapped[str] = mapped_column(String(64), index=True)
+    summary_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    canonical_payload_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
 _engine: Engine | None = None
 _SessionLocal: sessionmaker[Session] | None = None
 _active_db_url: str | None = None
@@ -94,15 +126,20 @@ _active_db_url: str | None = None
 def _ensure_sqlite_columns(engine: Engine) -> None:
     """Garante migração leve de colunas novas em bancos SQLite locais já existentes."""
     with engine.begin() as conn:
-        existing = {row[1] for row in conn.execute(text("PRAGMA table_info(prediction_targets)")).fetchall()}
+        existing_runs = {row[1] for row in conn.execute(text("PRAGMA table_info(prediction_runs)")).fetchall()}
+        if "project_name" not in existing_runs:
+            conn.execute(text("ALTER TABLE prediction_runs ADD COLUMN project_name VARCHAR(120) DEFAULT 'default'"))
+
+        existing_targets = {row[1] for row in conn.execute(text("PRAGMA table_info(prediction_targets)")).fetchall()}
         migrations = {
             "percentile": "ALTER TABLE prediction_targets ADD COLUMN percentile FLOAT DEFAULT 50.0",
             "quartile": "ALTER TABLE prediction_targets ADD COLUMN quartile VARCHAR(8) DEFAULT 'Q2'",
             "uncertainty": "ALTER TABLE prediction_targets ADD COLUMN uncertainty FLOAT DEFAULT 0.25",
             "uncertainty_level": "ALTER TABLE prediction_targets ADD COLUMN uncertainty_level VARCHAR(16) DEFAULT 'BAIXA'",
+            "raw_features_json": "ALTER TABLE prediction_targets ADD COLUMN raw_features_json TEXT DEFAULT '{}'",
         }
         for col, ddl in migrations.items():
-            if col not in existing:
+            if col not in existing_targets:
                 conn.execute(text(ddl))
 
 

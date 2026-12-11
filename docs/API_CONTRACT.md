@@ -170,6 +170,27 @@ Valores aceitos para `status`: `"confirmado"`, `"rejeitado"`, `"pendente"`.
 ### `GET /api/v1/feedback`
 Lista histórico HITL do tenant ativo (filtro opcional `?prediction_id=...`).
 
+### `POST /api/v1/retrain`
+Recalibra os pesos do ensemble (`w_xgb`, `w_hgb`, `w_rf`) exclusivamente para o tenant autenticado usando as decisões HITL (`confirmado`/`rejeitado`) persistidas no banco (`mapda/active_learning.py`, com isolamento estrito `RN-003`). Restrito a papéis `geologist` ou `manager`.
+
+**Request (`200 OK`):**
+```json
+{
+  "commodity": "ouro",
+  "project_name": "crixas_2026",
+  "top_k": 20
+}
+```
+
+### `GET /api/v1/retrain/history`
+Lista as recalibrações salvas para o tenant ativo.
+
+### `POST /api/v1/reports/{prediction_id}`
+Congela o snapshot canônico dos alvos, métricas e decisões HITL daquela predição e grava um laudo técnico com hash **SHA-256** verificável.
+
+### `GET /api/v1/reports/{report_id}` e `GET /api/v1/reports/{report_id}/verify`
+Recupera o laudo congelado ou recalcula o SHA-256 canônico para comprovar integridade (`valid: true | false`).
+
 ### `GET /api/v1/export`
 Exporta alvos do tenant para softwares GIS (QGIS / ArcGIS).
 

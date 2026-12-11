@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.auth import AuthContext, create_access_token, get_current_auth
 from backend.config import get_settings
 from backend.db import configure_database
-from backend.routers import export, feedback, predict
+from backend.routers import export, feedback, predict, reports, retrain
 from backend.schemas import HealthResponse, TokenResponse
 from backend.services.predictor import is_mapda_package_available, is_model_available
 
@@ -66,6 +66,8 @@ def create_app() -> FastAPI:
     app.include_router(predict.router)
     app.include_router(feedback.router)
     app.include_router(export.router)
+    app.include_router(retrain.router)
+    app.include_router(reports.router)
     return app
 
 

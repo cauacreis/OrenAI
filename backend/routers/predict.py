@@ -31,6 +31,7 @@ def _persist_prediction(
     db: Session,
     auth: AuthContext,
     dataset_name: str,
+    project_name: str,
     intent_text: str,
     pred_result: dict[str, Any],
     mas_result: dict[str, Any],
@@ -51,9 +52,11 @@ def _persist_prediction(
         ),
     )
 
+    clean_project = (project_name or "default").strip()[:120] or "default"
     run_row = PredictionRun(
         id=prediction_id,
         tenant_id=auth.tenant_id,
+        project_name=clean_project,
         dataset_name=neutralize_csv_cell(dataset_name)[:255],
         mineral_target=mas_result["intent"]["commodity"],
         model_version=pred_result["model_version"],
@@ -64,6 +67,7 @@ def _persist_prediction(
     db.add(run_row)
 
     for t in enriched_targets:
+        raw_features = t.pop("raw_features", {})
         db.add(
             PredictionTarget(
                 prediction_id=prediction_id,
@@ -83,6 +87,7 @@ def _persist_prediction(
                 shap_factors_json=t["shap_factors"],
                 shap_breakdown_json=t["shap_breakdown"],
                 data_warnings_json=t["data_warnings"],
+                raw_features_json=raw_features,
                 geologist_rationale=t["geologist_rationale"],
                 status=t["status"],
             )
@@ -103,6 +108,7 @@ def _persist_prediction(
     return PredictResponse(
         prediction_id=prediction_id,
         tenant_id=auth.tenant_id,
+        project_name=clean_project,
         dataset_name=dataset_name,
         model_version=pred_result["model_version"],
         engine=pred_result["engine"],
@@ -118,6 +124,7 @@ async def predict_prospectivity(
     request: Request,
     file: UploadFile | None = File(default=None),
     dataset_name: str | None = Form(default=None),
+    project_name: str | None = Form(default=None),
     intent: str | None = Form(default=None),
     auth: AuthContext = Depends(get_current_auth),
     db: Session = Depends(get_db),
@@ -144,6 +151,7 @@ async def predict_prospectivity(
         except PredictionValidationError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         resolved_name = safe_name
+        resolved_project = project_name or "default"
         resolved_intent = intent or "Exploração de ouro em Goiás"
     else:
         try:
@@ -158,6 +166,7 @@ async def predict_prospectivity(
             resolved_name = sanitize_filename(parsed.dataset_name)
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+        resolved_project = parsed.project_name
         resolved_intent = parsed.intent
         rows = [s.model_dump() for s in parsed.samples]
 
@@ -167,25 +176,25 @@ async def predict_prospectivity(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     mas_result = run_mas_analysis(pred_result["targets"], intent_text=resolved_intent)
-    return _persist_prediction(db, auth, resolved_name, resolved_intent, pred_result, mas_result)
+    return _persist_prediction(db, auth, resolved_name, resolved_project, resolved_intent, pred_result, mas_result)
 
 
 @router.get("/predictions", response_model=list[PredictionSummaryItem])
 def list_predictions(
+    project_name: str | None = None,
     auth: AuthContext = Depends(get_current_auth),
     db: Session = Depends(get_db),
 ) -> list[PredictionSummaryItem]:
-    """Lista execuções apenas do tenant autenticado."""
-    rows = db.scalars(
-        select(PredictionRun)
-        .where(PredictionRun.tenant_id == auth.tenant_id)
-        .order_by(desc(PredictionRun.created_at))
-        .limit(50)
-    ).all()
+    """Lista execuções apenas do tenant autenticado (com filtro opcional por projeto)."""
+    stmt = select(PredictionRun).where(PredictionRun.tenant_id == auth.tenant_id)
+    if project_name:
+        stmt = stmt.where(PredictionRun.project_name == project_name.strip())
+    rows = db.scalars(stmt.order_by(desc(PredictionRun.created_at)).limit(50)).all()
     return [
         PredictionSummaryItem(
             prediction_id=r.id,
             tenant_id=r.tenant_id,
+            project_name=r.project_name,
             dataset_name=r.dataset_name,
             model_version=r.model_version,
             engine=r.engine_used,
@@ -242,6 +251,7 @@ def get_prediction_detail(
     return PredictResponse(
         prediction_id=run.id,
         tenant_id=run.tenant_id,
+        project_name=run.project_name,
         dataset_name=run.dataset_name,
         model_version=run.model_version,
         engine=run.engine_used,

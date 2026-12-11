@@ -1865,6 +1865,97 @@ td {
   color: var(--amber-ink);
 }
 
+.report-audit-seal {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-soft);
+}
+
+.report-audit-seal.is-verified {
+  border-color: rgba(17, 126, 127, 0.36);
+  background: rgba(17, 126, 127, 0.06);
+}
+
+.report-audit-seal.is-offline {
+  border-color: rgba(201, 135, 43, 0.36);
+  background: rgba(201, 135, 43, 0.08);
+}
+
+.report-audit-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.report-audit-head strong {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.report-audit-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted-strong);
+}
+
+.report-audit-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.report-audit-pill.is-verified {
+  background: var(--green-soft);
+  color: var(--green-ink);
+}
+
+.report-audit-pill.is-offline {
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+}
+
+.report-audit-pill.is-tampered {
+  background: var(--red-soft);
+  color: var(--red-ink);
+}
+
+.report-audit-note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-soft);
+}
+
+.audit-hash-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.audit-hash-code {
+  flex: 1 1 260px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--surface-raised);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11.5px;
+  color: var(--ink);
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+
 .report-kpi-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2231,5 +2322,155 @@ td {
   .ghost-button,
   .primary-button {
     width: 100%;
+  }
+}
+
+@media (max-width: 720px) {
+  .main-panel {
+    padding: 16px 12px 20px;
+  }
+
+  .map-toolbar {
+    width: 100%;
+    justify-items: stretch;
+  }
+
+  .map-controls {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .map-legend-widget {
+    top: 8px;
+    right: 8px;
+    width: min(220px, calc(100% - 16px));
+    max-width: calc(100% - 16px);
+    max-height: calc(100% - 16px);
+    overflow-y: auto;
+  }
+
+  .map-legend-widget.is-collapsed {
+    width: auto;
+    overflow: visible;
+  }
+
+  .map-legend-toggle {
+    padding: 8px 10px;
+  }
+
+  .subsurface-disclaimer {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    max-width: none;
+    font-size: 11px;
+    padding: 6px 8px;
+  }
+
+  .table-header-actions {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .gis-export-group {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .gis-format-select {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+
+  .table-filters {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .filter-field {
+    min-width: 0;
+  }
+
+  .filter-range-wrap input[type="range"] {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+
+  .filter-lithology select {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .filter-meta-actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .pitch-hud {
+    padding: 10px 12px;
+    gap: 8px 12px;
+  }
+
+  .pitch-hud-brand {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .pitch-hud-kpis {
+    order: 3;
+    width: 100%;
+    gap: 8px 14px;
+    font-size: 12px;
+  }
+
+  #exitPitchModeButton {
+    width: auto;
+    min-height: 36px;
+    padding-inline: 12px;
+  }
+
+  body.is-pitch-mode .main-panel {
+    padding: 10px 12px 14px;
+    height: 100dvh;
+  }
+
+  body.is-pitch-mode .heatmap-wrap,
+  body.is-pitch-mode #terrainHeatmap,
+  body.is-pitch-mode .geo-map-viewport,
+  body.is-pitch-mode .subsurface-viewport {
+    min-height: 340px;
+    height: calc(100dvh - 216px) !important;
+  }
+
+  .report-dialog {
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 24px);
+  }
+
+  .report-dialog form {
+    padding: 16px;
+  }
+
+  .dialog-actions {
+    justify-content: stretch;
+  }
+}
+
+@media (pointer: coarse) {
+  .map-chip,
+  .icon-action,
+  .copy-coord-btn,
+  .map-legend-toggle {
+    min-block-size: 40px;
+  }
+
+  .icon-action {
+    min-inline-size: 40px;
   }
 }

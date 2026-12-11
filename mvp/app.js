@@ -7,8 +7,10 @@ const geoMapViewport = document.querySelector("#geoMapViewport");
 const geoMapNotice = document.querySelector("#geoMapNotice");
 const mapEmptyState = document.querySelector("#mapEmptyState");
 const subsurfaceViewport = document.querySelector("#subsurfaceViewport");
-const surfaceModeControls = document.querySelector("#surfaceModeControls");
-const basemapDivider = document.querySelector("#basemapDivider");
+const regionPresetSelect = document.querySelector("#regionPresetSelect");
+const tacticalModeControls = document.querySelector("#tacticalModeControls");
+const geoModeControls = document.querySelector("#geoModeControls");
+const geoBasemapHint = document.querySelector("#geoBasemapHint");
 const activeDatasetBadge = document.querySelector("#activeDatasetBadge");
 const activeDatasetExtent = document.querySelector("#activeDatasetExtent");
 const targetRows = document.querySelector("#targetRows");
@@ -28,6 +30,10 @@ const mapLegendWidget = document.querySelector("#mapLegendWidget");
 const toggleMapLegendBtn = document.querySelector("#toggleMapLegendBtn");
 const toggleMapLegendLabel = document.querySelector("#toggleMapLegendLabel");
 const mapLegendBody = document.querySelector("#mapLegendBody");
+const legendTargetsHeading = document.querySelector("#legendTargetsHeading");
+const legendSamplesHeading = document.querySelector("#legendSamplesHeading");
+const legendHeatHeading = document.querySelector("#legendHeatHeading");
+const legendHeatBar = document.querySelector("#legendHeatBar");
 const legendHeatHint = document.querySelector("#legendHeatHint");
 const insightList = document.querySelector("#insightList");
 const apiStatusBadge = document.querySelector("#apiStatusBadge");
@@ -296,10 +302,33 @@ let auditLoading = false;
 let auditFallbackReason = null;
 let isPitchMode = false;
 let is3dSatelliteEnabled = true;
+let presetLoadToken = 0;
+let lastKnownPresetKey = "crixas-model";
 const crossSectionState = {
   enabled: false,
   axis: "x",
   position: 0.5,
+};
+
+const PRESET_CATALOG = {
+  "crixas-model": {
+    path: "./demo-data/orenai-crixas-modelo-predicoes-real.csv",
+    fileName: "orenai-crixas-modelo-predicoes-real.csv",
+    title: "Modelo Crixás (MAPDA)",
+    errorMessage: "Não consegui carregar as predições do modelo MAPDA em Crixás.",
+  },
+  "crixas-anm": {
+    path: "./demo-data/orenai-crixas-anm-sgb-real.csv",
+    fileName: "orenai-crixas-anm-sgb-real.csv",
+    title: "Crixás ANM/SGB",
+    errorMessage: "Não consegui carregar o recorte ANM/SGB de Crixás.",
+  },
+  "goias-belt": {
+    path: "./demo-data/orenai-goias-crixas-belt-real.csv",
+    fileName: "orenai-goias-crixas-belt-real.csv",
+    title: "Faixa Goiás (SGB)",
+    errorMessage: "Não consegui carregar a geoquímica da Faixa Goiás/Crixás.",
+  },
 };
 
 function updatePitchHud() {
@@ -552,11 +581,30 @@ function refreshIcons() {
 }
 
 function updateLegendControl() {
+  const isSubsurface = activeMapView === "subsurface";
+  if (legendTargetsHeading) {
+    legendTargetsHeading.textContent = isSubsurface
+      ? "Alvos prioritários (esferas 3D)"
+      : "Alvos prioritários (borda branca)";
+  }
+  if (legendSamplesHeading) {
+    legendSamplesHeading.textContent = isSubsurface
+      ? "Amostras na superfície (pontos menores)"
+      : "Amostras da malha (pontos menores)";
+  }
+  if (legendHeatHeading) {
+    legendHeatHeading.textContent = isSubsurface
+      ? "Volumes de subsolo (0 m a -450 m)"
+      : "Círculos / zonas de calor";
+  }
+  if (legendHeatBar) {
+    legendHeatBar.classList.toggle("is-uncertainty", activeLayer === "uncertainty");
+  }
   if (legendHeatHint) {
     const hints = {
-      prospectivity: "Concentração de Score MAPDA",
-      geochemistry: "Intensidade geoquímica da malha",
-      risk: "Zonas com maior risco / ruído",
+      prospectivity: isSubsurface ? "Concentração 3D de Score MAPDA" : "Concentração de Score MAPDA",
+      geochemistry: isSubsurface ? "Intensidade geoquímica em profundidade" : "Intensidade geoquímica da malha",
+      risk: isSubsurface ? "Zonas 3D com maior risco / ruído" : "Zonas com maior risco / ruído",
       uncertainty: "Áreas de alta incerteza (prioridade de nova amostragem)",
     };
     legendHeatHint.textContent = hints[activeLayer] || hints.prospectivity;
@@ -634,21 +682,56 @@ function prepareCanvas(canvas, context) {
   return { width: bounds.width, height: bounds.height };
 }
 
+function getActiveMapMode() {
+  if (activeMapView === "subsurface") return "subsurface";
+  return activeSurfaceMode === "geo" ? "geo" : "tactical";
+}
+
+function setActiveMapMode(mode, options = {}) {
+  const normalized = mode === "subsurface" || mode === "geo" ? mode : "tactical";
+  if (normalized === "subsurface") {
+    activeMapView = "subsurface";
+  } else {
+    activeMapView = "surface";
+    activeSurfaceMode = normalized;
+  }
+
+  drawTerrainHeatmap();
+  if (normalized === "geo" && leafletMap) {
+    window.setTimeout(() => leafletMap.resize(), 0);
+  }
+
+  if (!options.silentToast) {
+    const labels = {
+      tactical: "Tático 2D ativo.",
+      geo: "Mapa Geográfico (OSM/Satélite) ativo.",
+      subsurface: "Subsolo 3D aberto.",
+    };
+    showToast(labels[normalized]);
+  }
+}
+
 function updateMapVisibility() {
   if (!heatmapWrap || !subsurfaceViewport) return;
   heatmapWrap.dataset.view = activeMapView;
   heatmapWrap.dataset.surfaceMode = activeSurfaceMode;
 
-  const isSurface = activeMapView === "surface";
-  const isGeo = isSurface && activeSurfaceMode === "geo";
+  const currentMode = getActiveMapMode();
+  const isSurface = currentMode !== "subsurface";
+  const isGeo = currentMode === "geo";
+  const isTactical = currentMode === "tactical";
+  const hasGeoCoords = mapMeta.coordinateMode === "geographic";
 
-  terrainCanvas.hidden = !isSurface || isGeo;
+  terrainCanvas.hidden = !isTactical;
   if (geoMapViewport) geoMapViewport.hidden = !isGeo;
   if (geoMapNotice && !isGeo) geoMapNotice.hidden = true;
   subsurfaceViewport.hidden = isSurface;
 
-  if (surfaceModeControls) {
-    surfaceModeControls.hidden = !isSurface;
+  if (tacticalModeControls) {
+    tacticalModeControls.hidden = !isTactical;
+  }
+  if (geoModeControls) {
+    geoModeControls.hidden = !isGeo;
   }
   if (subsurfaceControlsBar) {
     subsurfaceControlsBar.hidden = isSurface;
@@ -656,12 +739,39 @@ function updateMapVisibility() {
   if (subsurfaceDisclaimer) {
     subsurfaceDisclaimer.hidden = isSurface;
   }
-  if (basemapDivider) {
-    basemapDivider.hidden = !isGeo;
-  }
-  document.querySelectorAll("[data-basemap]").forEach((button) => {
-    button.hidden = !isGeo;
+
+  document.querySelectorAll("[data-map-mode]").forEach((button) => {
+    const isActive = button.dataset.mapMode === currentMode;
+    button.classList.toggle("active", isActive);
+    button.setAttribute("aria-pressed", String(isActive));
   });
+
+  document.querySelectorAll("[data-layer]").forEach((button) => {
+    const isActive = button.dataset.layer === activeLayer;
+    button.classList.toggle("active", isActive);
+    button.setAttribute("aria-pressed", String(isActive));
+  });
+
+  document.querySelectorAll("[data-basemap]").forEach((button) => {
+    const isActive = button.dataset.basemap === activeBasemap;
+    button.classList.toggle("active", isActive);
+    button.setAttribute("aria-pressed", String(isActive));
+    button.disabled = !hasGeoCoords;
+    button.title = hasGeoCoords ? "" : "Mapa-base indisponível sem coordenadas WGS84";
+  });
+  if (geoBasemapHint) {
+    geoBasemapHint.hidden = hasGeoCoords;
+  }
+
+  if (toggle3dSatelliteBtn) {
+    toggle3dSatelliteBtn.disabled = !hasGeoCoords;
+    const pressed = hasGeoCoords && is3dSatelliteEnabled;
+    toggle3dSatelliteBtn.classList.toggle("active", pressed);
+    toggle3dSatelliteBtn.setAttribute("aria-pressed", String(pressed));
+    toggle3dSatelliteBtn.title = hasGeoCoords
+      ? "Exibir ou ocultar textura de satélite na superfície do bloco 3D"
+      : "Requer coordenadas geográficas (WGS84) para carregar textura de satélite";
+  }
 }
 
 function hideMapEmptyState() {
@@ -1500,20 +1610,34 @@ function updateScenario(nextScenario) {
   drawProspectivityChart();
 }
 
-function setActivePresetButton(presetKey) {
-  const mapButtons = {
-    "crixas-model": loadCrixasModelButton,
-    "crixas-anm": loadCrixasAnmButton,
-    "goias-belt": loadGoiasBeltButton,
-  };
-  Object.entries(mapButtons).forEach(([key, button]) => {
-    if (button) button.classList.toggle("active", key === presetKey);
-  });
+function syncRegionPresetSelect(presetKey, title) {
   if (sgbRegionSelect) {
-    const isSgbPreset = Boolean(SGB_REGION_PRESETS[presetKey]);
+    const isSgbPreset = typeof SGB_REGION_PRESETS !== "undefined" && Boolean(SGB_REGION_PRESETS[presetKey]);
     sgbRegionSelect.value = isSgbPreset ? presetKey : "";
     sgbRegionSelect.classList.toggle("is-active", isSgbPreset);
   }
+  if (!regionPresetSelect) return;
+  const customOpt = regionPresetSelect.querySelector('option[value="custom"]');
+
+  if (PRESET_CATALOG[presetKey]) {
+    if (customOpt) customOpt.remove();
+    regionPresetSelect.value = presetKey;
+    lastKnownPresetKey = presetKey;
+    return;
+  }
+
+  const label = `Base: ${title || datasetState.name || "Arquivo local"}`;
+  if (customOpt) {
+    customOpt.textContent = label;
+  } else {
+    const option = document.createElement("option");
+    option.value = "custom";
+    option.disabled = true;
+    option.hidden = true;
+    option.textContent = label;
+    regionPresetSelect.appendChild(option);
+  }
+  regionPresetSelect.value = "custom";
 }
 
 function resetTableFiltersState() {
@@ -1618,7 +1742,7 @@ function applyMappedDataset(name, mapped, options = {}) {
   hideRetrainStatusBanner();
   resetTableFiltersState();
   populateLithologyFilter();
-  setActivePresetButton(presetKey);
+  syncRegionPresetSelect(presetKey, title);
   updateDatasetUI();
   updateScenario(activeScenario);
   renderTargets();
@@ -1877,6 +2001,67 @@ async function loadPresetDataset(path, fileName, options = {}) {
   await applyParsedDataset(fileName, profile, options);
 }
 
+async function selectRegionPreset(presetKey, options = {}) {
+  const preset = PRESET_CATALOG[presetKey];
+  if (!preset) return false;
+
+  const token = ++presetLoadToken;
+  const previousValue = regionPresetSelect ? regionPresetSelect.value : lastKnownPresetKey;
+
+  if (regionPresetSelect) {
+    regionPresetSelect.disabled = true;
+    regionPresetSelect.setAttribute("aria-busy", "true");
+  }
+  if (runAnalysisButton) {
+    runAnalysisButton.disabled = true;
+  }
+  if (!options.silentToast) {
+    showToast(`Carregando ${preset.title}...`);
+  }
+
+  try {
+    const res = await fetch(preset.path);
+    if (!res.ok) throw new Error("Falha ao carregar dataset");
+    const text = await res.text();
+    if (token !== presetLoadToken) return false;
+
+    const profile = dataParser.parseCsvProfile(text);
+    activeSource = {
+      kind: "csv",
+      fileName: preset.fileName,
+      rawText: text,
+      rows: profile && profile.ok ? profile.rows : [],
+      file: null,
+      title: preset.title,
+      presetKey,
+    };
+
+    return await applyParsedDataset(preset.fileName, profile, {
+      title: preset.title,
+      presetKey,
+      silentToast: options.silentToast,
+    });
+  } catch (_) {
+    if (token === presetLoadToken && regionPresetSelect && previousValue) {
+      regionPresetSelect.value = previousValue;
+    }
+    if (!options.silentToast) {
+      showToast(preset.errorMessage);
+    }
+    return false;
+  } finally {
+    if (token === presetLoadToken) {
+      if (regionPresetSelect) {
+        regionPresetSelect.disabled = false;
+        regionPresetSelect.removeAttribute("aria-busy");
+      }
+      if (runAnalysisButton) {
+        runAnalysisButton.disabled = false;
+      }
+    }
+  }
+}
+
 async function runAnalysis() {
   analysisRuns += 1;
   runAnalysisButton.disabled = true;
@@ -2108,37 +2293,21 @@ document.querySelectorAll(".scenario-option").forEach((button) => {
   });
 });
 
-document.querySelectorAll("[data-map-view]").forEach((button) => {
+document.querySelectorAll("[data-map-mode]").forEach((button) => {
   button.addEventListener("click", () => {
-    document.querySelectorAll("[data-map-view]").forEach((item) => item.classList.remove("active"));
-    button.classList.add("active");
-    activeMapView = button.dataset.mapView;
-    drawTerrainHeatmap();
-    if (activeMapView === "surface" && activeSurfaceMode === "geo" && leafletMap) {
-      window.setTimeout(() => leafletMap.resize(), 0);
-    }
-    showToast(activeMapView === "subsurface" ? "Subsolo 3D aberto." : "Superfície 2D aplicada.");
-  });
-});
-
-document.querySelectorAll("[data-surface-mode]").forEach((button) => {
-  button.addEventListener("click", () => {
-    document.querySelectorAll("[data-surface-mode]").forEach((item) => item.classList.remove("active"));
-    button.classList.add("active");
-    activeSurfaceMode = button.dataset.surfaceMode;
-    drawTerrainHeatmap();
-    if (activeSurfaceMode === "geo" && leafletMap) {
-      window.setTimeout(() => leafletMap.resize(), 0);
-    }
-    showToast(activeSurfaceMode === "geo" ? "Mapa geográfico (OSM/Satélite) ativo." : "Canvas tático 2D ativo.");
+    setActiveMapMode(button.dataset.mapMode);
   });
 });
 
 document.querySelectorAll("[data-basemap]").forEach((button) => {
   button.addEventListener("click", () => {
-    document.querySelectorAll("[data-basemap]").forEach((item) => item.classList.remove("active"));
-    button.classList.add("active");
+    if (button.disabled) return;
     activeBasemap = button.dataset.basemap;
+    document.querySelectorAll("[data-basemap]").forEach((item) => {
+      const isActive = item.dataset.basemap === activeBasemap;
+      item.classList.toggle("active", isActive);
+      item.setAttribute("aria-pressed", String(isActive));
+    });
     if (leafletMap) {
       leafletMap.setBasemap(activeBasemap, geoMapViewport, (msg) => showToast(msg));
     }
@@ -2152,10 +2321,7 @@ if (mapEmptyState) {
     if (!actionBtn) return;
     const action = actionBtn.dataset.emptyAction;
     if (action === "load-crixas") {
-      loadPresetDataset("./demo-data/orenai-crixas-modelo-predicoes-real.csv", "orenai-crixas-modelo-predicoes-real.csv", {
-        title: "Modelo Crixás (MAPDA)",
-        presetKey: "crixas-model",
-      }).catch(() => showToast("Não consegui carregar o Modelo Crixás."));
+      selectRegionPreset("crixas-model");
     } else if (action === "retry-upload") {
       fileInput.click();
     } else {
@@ -2170,24 +2336,15 @@ if (geoMapNotice) {
     if (!actionBtn) return;
     const action = actionBtn.dataset.geoNotice;
     if (action === "load-crixas") {
-      loadPresetDataset("./demo-data/orenai-crixas-modelo-predicoes-real.csv", "orenai-crixas-modelo-predicoes-real.csv", {
-        title: "Modelo Crixás (MAPDA)",
-        presetKey: "crixas-model",
-      }).catch(() => showToast("Não consegui carregar o Modelo Crixás."));
+      selectRegionPreset("crixas-model");
     } else if (action === "use-tactical") {
-      activeSurfaceMode = "tactical";
-      document.querySelectorAll("[data-surface-mode]").forEach((item) => {
-        item.classList.toggle("active", item.dataset.surfaceMode === "tactical");
-      });
-      drawTerrainHeatmap();
+      setActiveMapMode("tactical", { silentToast: true });
     }
   });
 }
 
 document.querySelectorAll("[data-layer]").forEach((button) => {
   button.addEventListener("click", () => {
-    document.querySelectorAll("[data-layer]").forEach((item) => item.classList.remove("active"));
-    button.classList.add("active");
     activeLayer = button.dataset.layer;
     drawTerrainHeatmap();
   });
@@ -2304,39 +2461,9 @@ document.querySelector("#uploadButton").addEventListener("click", () => {
   fileInput.click();
 });
 
-const loadCrixasModelButton = document.querySelector("#loadCrixasModelButton");
-if (loadCrixasModelButton) {
-  loadCrixasModelButton.addEventListener("click", () => {
-    loadPresetDataset("./demo-data/orenai-crixas-modelo-predicoes-real.csv", "orenai-crixas-modelo-predicoes-real.csv", {
-      title: "Modelo Crixás (MAPDA)",
-      presetKey: "crixas-model",
-    }).catch(() => {
-      showToast("Não consegui carregar as predições do modelo MAPDA em Crixás.");
-    });
-  });
-}
-
-const loadCrixasAnmButton = document.querySelector("#loadCrixasAnmButton");
-if (loadCrixasAnmButton) {
-  loadCrixasAnmButton.addEventListener("click", () => {
-    loadPresetDataset("./demo-data/orenai-crixas-anm-sgb-real.csv", "orenai-crixas-anm-sgb-real.csv", {
-      title: "Crixás ANM/SGB",
-      presetKey: "crixas-anm",
-    }).catch(() => {
-      showToast("Não consegui carregar o recorte ANM/SGB de Crixás.");
-    });
-  });
-}
-
-const loadGoiasBeltButton = document.querySelector("#loadGoiasBeltButton");
-if (loadGoiasBeltButton) {
-  loadGoiasBeltButton.addEventListener("click", () => {
-    loadPresetDataset("./demo-data/orenai-goias-crixas-belt-real.csv", "orenai-goias-crixas-belt-real.csv", {
-      title: "Faixa Goiás (SGB)",
-      presetKey: "goias-belt",
-    }).catch(() => {
-      showToast("Não consegui carregar a geoquímica da Faixa Goiás/Crixás.");
-    });
+if (regionPresetSelect) {
+  regionPresetSelect.addEventListener("change", () => {
+    selectRegionPreset(regionPresetSelect.value);
   });
 }
 
@@ -2358,6 +2485,7 @@ if (sgbRegionSelect) {
 
 fileInput.addEventListener("change", (event) => {
   const file = event.target.files[0];
+  event.target.value = "";
   if (!file) return;
   handleFileUpload(file).catch(() => {
     showToast("Não consegui ler esse arquivo. Use CSV ou JSON simples.");
@@ -2854,23 +2982,13 @@ refreshIcons();
 resizeCanvases();
 refreshApiConnectionStatus({ silent: true });
 
-loadPresetDataset("./demo-data/orenai-crixas-modelo-predicoes-real.csv", "orenai-crixas-modelo-predicoes-real.csv", {
-  title: "Modelo Crixás (MAPDA)",
-  presetKey: "crixas-model",
-  silentToast: true,
-}).catch(() => {
-  // Keep in-memory fallback demo when opened without an HTTP server.
-});
+selectRegionPreset("crixas-model", { silentToast: true });
 
 if (window.location.hash === "#report") {
   window.setTimeout(openReport, 0);
 } else if (window.location.hash === "#subsurface") {
-  activeMapView = "subsurface";
-  document.querySelectorAll("[data-map-view]").forEach((button) => {
-    button.classList.toggle("active", button.dataset.mapView === activeMapView);
-  });
+  setActiveMapMode("subsurface", { silentToast: true });
   document.querySelector("#heatmap").scrollIntoView({ block: "start" });
-  drawTerrainHeatmap();
 } else if (window.location.hash === "#heatmap") {
   document.querySelector("#heatmap").scrollIntoView({ block: "start" });
 }

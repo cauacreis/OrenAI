@@ -148,6 +148,10 @@
     const regionKey =
       headers.find((h) => /^empresa_ou_toponimia$/i.test(h)) ||
       headers.find((h) => /unidade_litologica|region|projeto|municipio|state|nome/i.test(h));
+    const lithologyKey =
+      headers.find((h) => /^(unidade_litologica|litologia|lithology)$/i.test(h)) ||
+      headers.find((h) => /^(matrix|substancia)$/i.test(h)) ||
+      regionKey;
     const scoreKey =
       headers.find((h) => /^score_anomalia_mapda$/i.test(h)) || headers.find((h) => /score/i.test(h));
     const factorKey =
@@ -240,6 +244,7 @@
 
       const rawId = idKey && row[idKey] ? String(row[idKey]).trim() : "";
       const rawRegion = regionKey && row[regionKey] ? String(row[regionKey]).trim() : "";
+      const rawLithology = lithologyKey && row[lithologyKey] ? String(row[lithologyKey]).trim() : "";
       const hasFeCol = headers.some((h) => /^fe(_pct)?$/i.test(h));
       const hasMnCol = headers.some((h) => /^mn(_mgkg)?$/i.test(h));
       const feRaw = Number.parseFloat(row.fe_pct ?? row.Fe ?? "");
@@ -257,8 +262,14 @@
       return {
         id: rawId || `AM-${String(idx + 1).padStart(3, "0")}`,
         region: rawRegion ? rawRegion.slice(0, 26) : "Região importada",
+        lithology: rawLithology ? rawLithology.slice(0, 42) : rawRegion ? rawRegion.slice(0, 42) : "Não informada",
         score,
         factors: factors.length ? factors.slice(0, 3) : ["Geoq.", "ESP"],
+        shapBreakdown: [],
+        dataWarnings: missingChemWarning
+          ? ["Fe e Mn zerados na amostra (possível dado ausente de laboratório)."]
+          : [],
+        geologistRationale: "",
         status: "pendente",
         lat,
         lon,
@@ -349,7 +360,8 @@
     }
 
     const sorted = [...scored].sort((a, b) => b.score - a.score);
-    const topTargets = sorted.slice(0, 7);
+    const rankedTargets = sorted.slice(0, 50);
+    const topTargets = rankedTargets.slice(0, 10);
 
     const distinctHotspots = [];
     for (const item of sorted) {
@@ -393,6 +405,7 @@
 
     return {
       ok: true,
+      rankedTargets,
       topTargets,
       topHotspots,
       meshPoints,
@@ -401,6 +414,210 @@
       coordinateMode,
       geoBounds,
     };
+  }
+
+  function buildDatasetFromApiResponse(apiResponse, sourceRows = []) {
+    if (!apiResponse || !Array.isArray(apiResponse.targets) || apiResponse.targets.length === 0) {
+      return {
+        ok: false,
+        reason: "A API não retornou alvos válidos para o dataset enviado.",
+        missingColumns: ["latitude", "longitude"],
+        detectedHeaders: [],
+      };
+    }
+
+    const lithologyById = new Map();
+    if (Array.isArray(sourceRows)) {
+      sourceRows.forEach((row) => {
+        if (!row || typeof row !== "object") return;
+        const sid = String(row.sample_id ?? row.amostra ?? row.id ?? row.codigo ?? "").trim();
+        const lito = String(
+          row.unidade_litologica ?? row.litologia ?? row.lithology ?? row.matrix ?? row.substancia ?? "",
+        ).trim();
+        if (sid && lito) {
+          lithologyById.set(sid, lito);
+        }
+      });
+    }
+
+    const scored = apiResponse.targets.map((item, idx) => {
+      const lat = Number(item.latitude);
+      const lon = Number(item.longitude);
+      const score = Number.isFinite(Number(item.score)) ? Number(Number(item.score).toFixed(1)) : 50;
+      const risk = Number.isFinite(Number(item.risk)) ? Math.round(Number(item.risk)) : 30;
+      const sid = String(item.sample_id || `AM-${String(idx + 1).padStart(3, "0")}`).trim();
+      const regionRaw = String(item.region || "Área importada").trim();
+      const lithologyRaw = lithologyById.get(sid) || regionRaw || "Não informada";
+      const breakdown = Array.isArray(item.shap_breakdown)
+        ? item.shap_breakdown.map((entry) => ({
+            feature: String(entry.feature || "Fator"),
+            contribution: Number(entry.contribution) || 0,
+          }))
+        : [];
+      const factors =
+        Array.isArray(item.shap_factors) && item.shap_factors.length > 0
+          ? item.shap_factors.slice(0, 3).map((f) => String(f))
+          : breakdown.slice(0, 3).map((b) => b.feature);
+      const warnings = Array.isArray(item.data_warnings) ? item.data_warnings.map((w) => String(w)) : [];
+      const missingChemWarning = warnings.some((w) => /fe\s*e\s*mn\s*zerad/i.test(w));
+
+      return {
+        id: sid,
+        region: regionRaw.slice(0, 26),
+        lithology: lithologyRaw.slice(0, 42),
+        score,
+        confidence: String(item.confidence || (score >= 80 ? "alta" : score >= 65 ? "media" : "baixa")),
+        factors: factors.length > 0 ? factors : ["MAPDA", "TreeSHAP"],
+        shapBreakdown: breakdown,
+        dataWarnings: warnings,
+        geologistRationale: String(item.geologist_rationale || ""),
+        status: item.status || "pendente",
+        lat: Number.isFinite(lat) ? lat : NaN,
+        lon: Number.isFinite(lon) ? lon : NaN,
+        utmX: NaN,
+        utmY: NaN,
+        risk,
+        riskLevel: String(item.risk_level || (risk >= 55 ? "alto" : risk >= 35 ? "medio" : "baixo")),
+        geochem: Math.min(96, Math.max(40, Math.round(score * 0.94 + 4))),
+        missingChemWarning,
+        distGoldKm: null,
+      };
+    });
+
+    const validGeo = scored.filter((item) => Number.isFinite(item.lat) && Number.isFinite(item.lon));
+    if (validGeo.length === 0) {
+      return {
+        ok: false,
+        reason: "Os alvos retornados pela API não possuem latitude/longitude válidas.",
+        missingColumns: ["latitude", "longitude"],
+        detectedHeaders: [],
+      };
+    }
+
+    const lats = validGeo.map((item) => item.lat);
+    const lons = validGeo.map((item) => item.lon);
+    const minLat = Math.min(...lats);
+    const maxLat = Math.max(...lats);
+    const minLon = Math.min(...lons);
+    const maxLon = Math.max(...lons);
+    const spanLat = Math.max(maxLat - minLat, 0.01);
+    const spanLon = Math.max(maxLon - minLon, 0.01);
+    const centerLat = (minLat + maxLat) / 2;
+    const centerLon = (minLon + maxLon) / 2;
+
+    const geoBounds = {
+      minLat,
+      maxLat,
+      minLon,
+      maxLon,
+      centerLat,
+      centerLon,
+      widthKm: haversineKm(centerLat, minLon, centerLat, maxLon),
+      heightKm: haversineKm(minLat, centerLon, maxLat, centerLon),
+    };
+
+    scored.forEach((item, idx) => {
+      if (Number.isFinite(item.lat) && Number.isFinite(item.lon)) {
+        item.x = Number((0.12 + ((item.lon - minLon) / spanLon) * 0.76).toFixed(3));
+        item.y = Number((0.14 + ((maxLat - item.lat) / spanLat) * 0.72).toFixed(3));
+      } else {
+        item.x = Number((0.18 + ((idx * 17) % 68) / 100).toFixed(3));
+        item.y = Number((0.2 + ((idx * 23) % 60) / 100).toFixed(3));
+      }
+    });
+
+    const sorted = [...scored].sort((a, b) => b.score - a.score);
+    const rankedTargets = sorted.slice(0, 50);
+    const topTargets = rankedTargets.slice(0, 10);
+
+    const distinctHotspots = [];
+    for (const item of sorted) {
+      const tooClose = distinctHotspots.some((h) => Math.hypot(h.x - item.x, h.y - item.y) < 0.14);
+      if (!tooClose) {
+        distinctHotspots.push(item);
+        if (distinctHotspots.length >= 5) break;
+      }
+    }
+    if (distinctHotspots.length < 3) {
+      for (const item of sorted) {
+        if (!distinctHotspots.includes(item)) {
+          distinctHotspots.push(item);
+          if (distinctHotspots.length >= 4) break;
+        }
+      }
+    }
+
+    const topHotspots = distinctHotspots.map((item, idx) => ({
+      x: item.x,
+      y: item.y,
+      lat: item.lat,
+      lon: item.lon,
+      score: item.score,
+      geochem: item.geochem,
+      risk: item.risk,
+      label: item.id.slice(0, 14) || `Zona ${idx + 1}`,
+    }));
+
+    const meshPoints = sorted.slice(0, 260).map((item) => ({
+      x: item.x,
+      y: item.y,
+      lat: item.lat,
+      lon: item.lon,
+      score: item.score,
+      geochem: item.geochem,
+      risk: item.risk,
+      id: item.id,
+      region: item.region,
+    }));
+
+    return {
+      ok: true,
+      rankedTargets,
+      topTargets,
+      topHotspots,
+      meshPoints,
+      strongCount:
+        apiResponse.cluster_summary && Number.isFinite(Number(apiResponse.cluster_summary.strong_count))
+          ? Number(apiResponse.cluster_summary.strong_count)
+          : sorted.filter((item) => item.score >= 80).length,
+      totalScored: sorted.length,
+      coordinateMode: "geographic",
+      geoBounds,
+      apiMeta: {
+        predictionId: apiResponse.prediction_id || null,
+        tenantId: apiResponse.tenant_id || null,
+        modelVersion: apiResponse.model_version || "orenai_mapda_goias_gold_v1",
+        engine: apiResponse.engine || "mapda_api",
+        intent: apiResponse.intent || null,
+      },
+    };
+  }
+
+  function extractUniqueLithologies(targetList) {
+    if (!Array.isArray(targetList)) return [];
+    const unique = new Set();
+    targetList.forEach((item) => {
+      const value = String(item.lithology || item.region || "").trim();
+      if (value) unique.add(value);
+    });
+    return Array.from(unique).sort((a, b) => a.localeCompare(b, "pt-BR"));
+  }
+
+  function filterTargets(targetList, filters = {}) {
+    if (!Array.isArray(targetList)) return [];
+    const minScore = Number.isFinite(Number(filters.minScore)) ? Number(filters.minScore) : 0;
+    const lithology = String(filters.lithology || "all").trim();
+    const status = String(filters.status || "all").trim();
+
+    return targetList.filter((target) => {
+      if ((Number(target.score) || 0) < minScore) return false;
+      if (lithology !== "all") {
+        const targetLito = String(target.lithology || target.region || "").trim();
+        if (targetLito !== lithology) return false;
+      }
+      if (status !== "all" && target.status !== status) return false;
+      return true;
+    });
   }
 
   function deriveDatasetQuality(profile) {
@@ -416,6 +633,9 @@
     parseCsvProfile,
     parseJsonProfile,
     buildRealTargetsFromRows,
+    buildDatasetFromApiResponse,
+    extractUniqueLithologies,
+    filterTargets,
     deriveDatasetQuality,
   };
-})(window);
+})(typeof window !== "undefined" ? window : globalThis);

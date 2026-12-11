@@ -716,6 +716,11 @@ window.OrenAISubsurfaceScene = {
     return Boolean(pt);
   },
   resize,
+  captureImage() {
+    if (!isReady || !renderer) return null;
+    renderer.render(scene, camera);
+    return renderer.domElement.toDataURL("image/png");
+  },
   getStatus() {
     return {
       ready: isReady,

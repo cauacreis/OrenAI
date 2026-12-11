@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
+import functools
+import json
 import os
-from typing import Optional, Tuple
+from pathlib import Path
+from typing import Any, Optional, Tuple
 
 import numpy as np
 import pandas as pd
+
+DEFAULT_SGB_REFERENCE_MAPS_DIR = (
+    Path(__file__).resolve().parent.parent / "data" / "goias_sgb" / "reference_maps"
+)
 
 BASE_ELEMENTS = [
     "CU", "PB", "ZN", "NI", "CO", "CR", "FE", "MN",
@@ -141,13 +148,18 @@ def _infer_litotype_flags_from_text(text: str) -> dict[str, int]:
 def build_spatial_features(
     df_pts: pd.DataFrame,
     shapefiles_dir: Optional[str] = None,
+    reference_maps_dir: Optional[str | Path] = None,
 ) -> pd.DataFrame:
     """Calcula ou preserva features estruturais e litologicas para pontos georreferenciados.
 
-    Quando `shapefiles_dir` existe e contem `Estrutura/goias _estrut.shp` e
-    `Litologia/goias_lito.shp`, usa consulta espacial `STRtree`. Caso contrario,
-    usa colunas ja presentes (ex.: `dist_falha_km`) e inferencia deterministica
-    sobre `unidade_litologica` sem gerar NaNs.
+    Ordem de prioridade:
+    1. Quando `shapefiles_dir` existe e contem `Estrutura/goias _estrut.shp` e
+       `Litologia/goias_lito.shp`, usa consulta espacial `STRtree` nos shapefiles completos.
+    2. Quando `reference_maps_dir` (ou `data/goias_sgb/reference_maps/`) contem
+       `sgb_estruturas_falhas_regioes.json` e `sgb_litologia_estados_regioes.json`,
+       usa consulta espacial `STRtree` nos mapas SGB portateis (ideal para Docker).
+    3. Caso contrario, usa colunas ja presentes (ex.: `dist_falha_km`) e inferencia
+       deterministica sobre `unidade_litologica` sem gerar NaNs.
     """
     out = standardize_geochem_features_input(df_pts)
 
@@ -159,6 +171,15 @@ def build_spatial_features(
 
     if has_shapefiles:
         return _build_spatial_features_from_shapefiles(out, shapefiles_dir)  # pragma: no cover
+
+    ref_dir = Path(reference_maps_dir) if reference_maps_dir is not None else DEFAULT_SGB_REFERENCE_MAPS_DIR
+    est_json = ref_dir / "sgb_estruturas_falhas_regioes.json"
+    lito_json = ref_dir / "sgb_litologia_estados_regioes.json"
+    if est_json.exists() and lito_json.exists() and "lat" in out.columns and "lon" in out.columns:
+        try:
+            return _build_spatial_features_from_sgb_json(out, ref_dir)
+        except Exception:
+            pass
 
     # Fallback deterministico quando shapefiles pesados nao estao presentes
     if "dist_fault_km" not in out.columns:
@@ -191,6 +212,187 @@ def build_spatial_features(
 def standardize_geochem_features_input(df: pd.DataFrame) -> pd.DataFrame:
     """Alias interno para padronizacao antes de features espaciais."""
     return standardize_geochem_columns(df)
+
+
+@functools.lru_cache(maxsize=4)
+def _load_sgb_reference_trees(ref_dir_str: str) -> dict[str, Any]:
+    """Carrega e indexa via STRtree os JSONs portateis de falhas e litologia SGB."""
+    from shapely.geometry import LineString, MultiLineString, Polygon
+    from shapely.strtree import STRtree
+
+    ref_dir = Path(ref_dir_str)
+    with (ref_dir / "sgb_estruturas_falhas_regioes.json").open("r", encoding="utf-8") as f:
+        est_items = json.load(f)
+
+    all_lines: list[Any] = []
+    shear_lines: list[Any] = []
+    for item in est_items:
+        paths = item.get("paths") or []
+        valid_paths = [p for p in paths if isinstance(p, list) and len(p) >= 2]
+        if not valid_paths:
+            continue
+        geom = LineString(valid_paths[0]) if len(valid_paths) == 1 else MultiLineString(valid_paths)
+        if geom.is_empty:
+            continue
+        all_lines.append(geom)
+        tipo = str(item.get("tipo", "")).lower()
+        regime = str(item.get("regime", "")).lower()
+        if "cisalhamento" in tipo or "compressional" in tipo or "compressional" in regime:
+            shear_lines.append(geom)
+
+    with (ref_dir / "sgb_litologia_estados_regioes.json").open("r", encoding="utf-8") as f:
+        lito_items = json.load(f)
+
+    lito_geoms: list[Any] = []
+    lito_attrs: list[dict[str, Any]] = []
+    gs_geoms: list[Any] = []
+    for item in lito_items:
+        ring = item.get("ring") or []
+        if not isinstance(ring, list) or len(ring) < 3:
+            continue
+        try:
+            poly = Polygon(ring)
+            if not poly.is_valid:
+                poly = poly.buffer(0)
+            if poly.is_empty:
+                continue
+        except Exception:
+            continue
+        lito_geoms.append(poly)
+        lito_attrs.append(item)
+        txt = f"{item.get('nome', '')} {item.get('litotipos', '')}".lower()
+        if any(k in txt for k in ("greenstone", "metavulc", "xisto", "komati", "ferríf", "ferrif", "crixás", "crixas", "pilar")):
+            gs_geoms.append(poly)
+
+    return {
+        "all_lines": all_lines,
+        "shear_lines": shear_lines,
+        "fault_tree": STRtree(all_lines) if all_lines else None,
+        "shear_tree": STRtree(shear_lines) if shear_lines else None,
+        "lito_geoms": lito_geoms,
+        "lito_attrs": lito_attrs,
+        "lito_tree": STRtree(lito_geoms) if lito_geoms else None,
+        "gs_geoms": gs_geoms,
+        "gs_tree": STRtree(gs_geoms) if gs_geoms else None,
+    }
+
+
+def _build_spatial_features_from_sgb_json(df_pts: pd.DataFrame, ref_dir: Path) -> pd.DataFrame:
+    """Computa distancias estruturais, densidade de falhas e flags litologicas via SGB JSON."""
+    from shapely.geometry import Point
+
+    trees = _load_sgb_reference_trees(str(ref_dir.resolve()))
+    all_lines = trees["all_lines"]
+    shear_lines = trees["shear_lines"]
+    fault_tree = trees["fault_tree"]
+    shear_tree = trees["shear_tree"]
+    lito_geoms = trees["lito_geoms"]
+    lito_attrs = trees["lito_attrs"]
+    lito_tree = trees["lito_tree"]
+    gs_geoms = trees["gs_geoms"]
+    gs_tree = trees["gs_tree"]
+
+    n = len(df_pts)
+    dist_fault = np.full(n, 5.0)
+    dist_shear = np.full(n, 5.0)
+    dist_gs = np.full(n, 5.0)
+    dens_3km = np.zeros(n)
+    dens_5km = np.zeros(n)
+    dens_10km = np.zeros(n)
+
+    flag_arrays = {col: np.zeros(n, dtype=int) for col in STRUCT_GEO_COLS[6:]}
+    lito_names: list[str] = []
+    lito_classes: list[str] = []
+    deg_3km, deg_5km, deg_10km = 3.0 / 110.0, 5.0 / 110.0, 10.0 / 110.0
+
+    lats = pd.to_numeric(df_pts["lat"], errors="coerce").values
+    lons = pd.to_numeric(df_pts["lon"], errors="coerce").values
+    orig_units = df_pts["unidade_litologica"].tolist()
+    orig_classes = df_pts["classe_litologica"].tolist()
+
+    for idx, (lon, lat) in enumerate(zip(lons, lats)):
+        if np.isnan(lon) or np.isnan(lat):
+            inferred = _infer_litotype_flags_from_text(f"{orig_units[idx]} {orig_classes[idx]}")
+            for col in flag_arrays:
+                flag_arrays[col][idx] = inferred.get(col, 0)
+            lito_names.append(orig_units[idx])
+            lito_classes.append(orig_classes[idx])
+            continue
+
+        pt = Point(float(lon), float(lat))
+        if fault_tree is not None:
+            nf = fault_tree.nearest(pt)
+            if nf is not None:
+                dist_fault[idx] = min(100.0, pt.distance(all_lines[nf]) * 110.0)
+            dens_3km[idx] = len(fault_tree.query(pt.buffer(deg_3km)))
+            dens_5km[idx] = len(fault_tree.query(pt.buffer(deg_5km)))
+            dens_10km[idx] = len(fault_tree.query(pt.buffer(deg_10km)))
+
+        if shear_tree is not None:
+            ns = shear_tree.nearest(pt)
+            if ns is not None:
+                dist_shear[idx] = min(100.0, pt.distance(shear_lines[ns]) * 110.0)
+        else:
+            dist_shear[idx] = dist_fault[idx]
+
+        if gs_tree is not None:
+            ng = gs_tree.nearest(pt)
+            if ng is not None:
+                dist_gs[idx] = min(100.0, pt.distance(gs_geoms[ng]) * 110.0)
+
+        matched = None
+        if lito_tree is not None:
+            for c_idx in lito_tree.query(pt):
+                if lito_geoms[c_idx].contains(pt):
+                    matched = lito_attrs[c_idx]
+                    break
+
+        if matched:
+            era = str(matched.get("era_max", "")).lower()
+            nome = str(matched.get("nome", "")).strip()
+            lito = str(matched.get("litotipos", "")).strip()
+            amb = str(matched.get("ambiente_tectonico", "")).strip()
+            txt = f"{nome} {lito} {amb}".lower()
+
+            flag_arrays["is_arqueano"][idx] = int("arqueano" in era)
+            flag_arrays["is_paleoproterozoico"][idx] = int("paleoproter" in era)
+            flag_arrays["is_proterozoico"][idx] = int("proteroz" in era)
+            flag_arrays["is_fanerozoico"][idx] = int(
+                any(k in era for k in ("faneroz", "paleozóico", "paleozoico", "mesozóico", "mesozoico", "cenozóico", "cenozoico"))
+            )
+            inferred = _infer_litotype_flags_from_text(txt)
+            for col in STRUCT_GEO_COLS[10:]:
+                flag_arrays[col][idx] = inferred.get(col, 0)
+
+            lito_names.append(nome if nome else orig_units[idx])
+            if flag_arrays["is_metamorfica"][idx]:
+                lito_classes.append("Metamórfica")
+            elif flag_arrays["is_ignea"][idx]:
+                lito_classes.append("Ígnea")
+            elif flag_arrays["is_sedimentar"][idx]:
+                lito_classes.append("Sedimentar")
+            else:
+                lito_classes.append(orig_classes[idx])
+        else:
+            inferred = _infer_litotype_flags_from_text(f"{orig_units[idx]} {orig_classes[idx]}")
+            for col in flag_arrays:
+                flag_arrays[col][idx] = inferred.get(col, 0)
+            lito_names.append(orig_units[idx])
+            lito_classes.append(orig_classes[idx])
+
+    out = df_pts.copy()
+    out["dist_fault_km"] = np.round(dist_fault, 3)
+    out["dist_shear_km"] = np.round(dist_shear, 3)
+    out["dist_greenstone_km"] = np.round(dist_gs, 3)
+    out["fault_density_3km"] = dens_3km
+    out["fault_density_5km"] = dens_5km
+    out["fault_density_10km"] = dens_10km
+    for col, arr in flag_arrays.items():
+        out[col] = arr
+    out["unidade_litologica"] = lito_names
+    out["classe_litologica"] = lito_classes
+    out["spatial_source"] = "sgb_reference_maps"
+    return out
 
 
 def _build_spatial_features_from_shapefiles(df_pts: pd.DataFrame, base_gis: str) -> pd.DataFrame:  # pragma: no cover
@@ -362,10 +564,15 @@ def build_feature_matrix(
     df: pd.DataFrame,
     feature_cols: Optional[list[str]] = None,
     shapefiles_dir: Optional[str] = None,
+    reference_maps_dir: Optional[str | Path] = None,
 ) -> Tuple[pd.DataFrame, pd.DataFrame]:
     """Pipeline completo de features retornando `(df_enriquecido, X_features)`."""
     target_cols = feature_cols or DEFAULT_FEATURE_COLS
-    df_sp = build_spatial_features(df, shapefiles_dir=shapefiles_dir)
+    df_sp = build_spatial_features(
+        df,
+        shapefiles_dir=shapefiles_dir,
+        reference_maps_dir=reference_maps_dir,
+    )
     df_feat, _ = engineer_geochem_features(df_sp)
 
     for col in target_cols:

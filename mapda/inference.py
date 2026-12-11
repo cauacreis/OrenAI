@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from mapda.features import DEFAULT_FEATURE_COLS, build_feature_matrix
+from mapda.raster_features import SENTINEL2_FEATURE_COLS, extract_raster_features
 from mapda.spatial_cv import extract_lat_lon
 from xai.shap_explainer import explain_top_factors
 
@@ -49,7 +50,11 @@ def predict_samples(
     bundle: Optional[dict[str, Any]] = None,
     model_path: Optional[str | Path] = None,
     shapefiles_dir: Optional[str] = None,
+    reference_maps_dir: Optional[str | Path] = None,
     top_k_shap: int = 3,
+    enrich_sentinel2: bool = False,
+    allow_remote_stac: bool = False,
+    sentinel2_cache_dir: Optional[str | Path] = None,
 ) -> pd.DataFrame:
     """Executa predicao deterministica MAPDA + TreeSHAP sobre DataFrame de amostras.
 
@@ -59,7 +64,12 @@ def predict_samples(
         bundle: Dicionario ja carregado do `.joblib` (opcional).
         model_path: Caminho alternativo para `.joblib` (opcional).
         shapefiles_dir: Diretorio de shapefiles SGB/CPRM para features espaciais completas.
+        reference_maps_dir: Diretorio de JSONs SGB portateis (`data/goias_sgb/reference_maps/`).
         top_k_shap: Quantidade de fatores TreeSHAP retornados por amostra.
+        enrich_sentinel2: Se True, enriquece o DataFrame com indices Sentinel-2 via
+            `extract_raster_features` com cache local e fallback offline seguro.
+        allow_remote_stac: Permite consulta remota STAC quando `enrich_sentinel2=True`.
+        sentinel2_cache_dir: Diretorio opcional de cache local para indices Sentinel-2.
 
     Returns:
         DataFrame ordenado por `score_anomalia_mapda` decrescente (preservando indice
@@ -71,14 +81,23 @@ def predict_samples(
 
     extract_lat_lon(df)
 
+    work_df = df.copy()
+    if enrich_sentinel2:
+        work_df = extract_raster_features(
+            work_df,
+            allow_remote_stac=allow_remote_stac,
+            cache_dir=sentinel2_cache_dir,
+        )
+
     loaded = bundle if bundle is not None else load_model_bundle(model_path=model_path)
     feature_cols = list(loaded.get("feature_cols", DEFAULT_FEATURE_COLS))
     models = loaded["models"]
 
     df_feat, X = build_feature_matrix(
-        df,
+        work_df,
         feature_cols=feature_cols,
         shapefiles_dir=shapefiles_dir,
+        reference_maps_dir=reference_maps_dir,
     )
     probs = predict_stacking(models, X)
     structured_shap, formatted_shap = explain_top_factors(
@@ -94,4 +113,8 @@ def predict_samples(
     result["fatores_dominantes"] = formatted_shap
     result["shap_factors"] = structured_shap
     result["unidade_litologica"] = df_feat["unidade_litologica"].values
+    if enrich_sentinel2:
+        for col in SENTINEL2_FEATURE_COLS:
+            result[col] = work_df[col].values
+        result["raster_source"] = work_df["raster_source"].values
     return result

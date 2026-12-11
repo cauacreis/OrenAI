@@ -132,14 +132,21 @@
       .map((f) => `<span class="geo-popup-chip">${escapeHtml(f)}</span>`)
       .join("");
     const statusLabel = escapeHtml(target.status || "pendente");
+    const pctBadge = Number.isFinite(Number(target.percentile))
+      ? ` · P${Number(target.percentile).toFixed(1)}`
+      : "";
+    const warningHtml = target.missingChemWarning
+      ? `<div class="geo-popup-warning">⚠ Dado zerado (Fe/Mn = 0) — validar ensaio</div>`
+      : "";
     return `
       <div class="geo-popup">
         <div class="geo-popup-head">
           <strong>${escapeHtml(target.id)}</strong>
-          <span class="geo-popup-score">${escapeHtml(target.score)}%</span>
+          <span class="geo-popup-score">${escapeHtml(target.score)}%${escapeHtml(pctBadge)}</span>
         </div>
-        <div class="geo-popup-region">${escapeHtml(target.region)}</div>
+        <div class="geo-popup-region">${escapeHtml(target.lithology || target.region)}</div>
         <div class="geo-popup-coords">${formatCoord(target.lat, 5)}, ${formatCoord(target.lon, 5)}</div>
+        ${warningHtml}
         <div class="geo-popup-factors">${factorsHtml}</div>
         <div class="geo-popup-status">HITL: <strong>${statusLabel}</strong></div>
       </div>

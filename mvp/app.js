@@ -39,6 +39,9 @@ const filterMinScoreValue = document.querySelector("#filterMinScoreValue");
 const filterLithology = document.querySelector("#filterLithology");
 const filterResultCount = document.querySelector("#filterResultCount");
 const clearFiltersButton = document.querySelector("#clearFiltersButton");
+const exportKmlButton = document.querySelector("#exportKmlButton");
+const exportGisButton = document.querySelector("#exportGisButton");
+const gisFormatSelect = document.querySelector("#gisFormatSelect");
 
 const { escapeHtml, computeScaleBar } = window.OrenAIHelpers || {
   escapeHtml: (value) => String(value ?? ""),
@@ -48,6 +51,7 @@ const dataParser = window.OrenAIDataParser;
 const leafletMap = window.OrenAILeafletMap;
 const apiClient = window.OrenAIApiClient;
 const hitlStore = window.OrenAIHitlStore;
+const gisExporter = window.OrenAIGisExporter;
 const reportExporter = window.OrenAIReportExporter;
 
 const scenarios = {
@@ -1158,7 +1162,7 @@ function renderTargets() {
   if (filtered.length === 0) {
     const emptyRow = document.createElement("tr");
     emptyRow.innerHTML = `
-      <td colspan="6" class="filter-empty-cell">
+      <td colspan="7" class="filter-empty-cell">
         Nenhum alvo corresponde aos filtros atuais (${escapeHtml(describeActiveFilters())}). Ajuste o score mínimo, a litologia ou o status HITL.
       </td>
     `;
@@ -1170,9 +1174,37 @@ function renderTargets() {
       const safeScore = escapeHtml(target.score);
       const safeStatus = escapeHtml(target.status);
       const coordsLabel = escapeHtml(formatTargetCoords(target));
+      const coordElId = `coord-${String(target.id).replace(/[^a-zA-Z0-9_-]/g, "_")}`;
+      const hasCopyableCoords = Number.isFinite(target.lat) && Number.isFinite(target.lon);
+      const copyButtonHtml = hasCopyableCoords
+        ? `
+          <span class="copy-inline">
+            <button
+              type="button"
+              class="copy-coord-btn"
+              command="--copy"
+              commandfor="${escapeHtml(coordElId)}"
+              aria-label="Copiar coordenadas de ${safeId}"
+              title="Copiar Lat, Lon"
+            >
+              <i data-lucide="copy" aria-hidden="true"></i>
+            </button>
+            <span class="copy-tip" role="status"></span>
+          </span>
+        `
+        : "";
+      const pctNum = Number(target.percentile);
+      const pctLabel = Number.isFinite(pctNum)
+        ? `P${pctNum.toFixed(1)}${target.quartile ? ` · ${target.quartile}` : ""}`
+        : "—";
+      const pctClass = Number.isFinite(pctNum) && pctNum >= 75 ? "percentile-pill is-top-quartile" : "percentile-pill";
       const factorsHtml = (target.factors || []).map((factor) => `<span>${escapeHtml(factor)}</span>`).join("");
+      const warningTitle =
+        Array.isArray(target.dataWarnings) && target.dataWarnings.length > 0
+          ? target.dataWarnings.join(" · ")
+          : "Variáveis geoquímicas zeradas/ausentes — validar laboratório antes de priorizar.";
       const warningHtml = target.missingChemWarning
-        ? `<span class="target-warning-note">Fe/Mn zerados — checar dado</span>`
+        ? `<span class="target-warning-note" title="${escapeHtml(warningTitle)}">⚠ Dado zerado (Fe/Mn = 0)</span>`
         : "";
 
       const row = document.createElement("tr");
@@ -1187,10 +1219,14 @@ function renderTargets() {
         </td>
         <td>
           <span class="target-region-main">${safeLito}</span>
-          <span class="target-coords-meta">${coordsLabel}</span>
+          <div class="target-coords-row">
+            <span class="target-coords-meta" id="${escapeHtml(coordElId)}">${coordsLabel}</span>
+            ${copyButtonHtml}
+          </div>
           ${warningHtml}
         </td>
         <td><strong>${safeScore}%</strong></td>
+        <td><span class="${pctClass}">${escapeHtml(pctLabel)}</span></td>
         <td><div class="factor-list">${factorsHtml}</div></td>
         <td><span class="status-badge ${safeStatus}">${escapeHtml(formatStatus(target.status))}</span></td>
         <td>
@@ -1919,6 +1955,9 @@ document.querySelectorAll(".nav-item").forEach((button) => {
 });
 
 targetRows.addEventListener("click", async (event) => {
+  if (event.target.closest("button.copy-coord-btn")) {
+    return;
+  }
   const button = event.target.closest("button[data-action]");
   if (button) {
     const target = allTargets.find((item) => item.id === button.dataset.targetId);
@@ -2110,6 +2149,159 @@ if (clearFiltersButton) {
     resetTableFiltersState();
     renderTargets();
     showToast("Filtros da tabela limpos.");
+  });
+}
+
+// Accessible copy-button controller (Invoker Commands + CommandEvent fallback per Modern Web Guidance)
+const copyButtonTimers = new WeakMap();
+let lastCopyAnnouncement = "";
+
+function legacyCopyText(text) {
+  const previousFocus = document.activeElement;
+  const field = Object.assign(document.createElement("textarea"), { value: text });
+  field.setAttribute("readonly", "");
+  field.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+  document.body.append(field);
+  field.select();
+  try {
+    return document.execCommand("copy");
+  } finally {
+    field.remove();
+    if (previousFocus && typeof previousFocus.focus === "function") {
+      previousFocus.focus({ preventScroll: true });
+    }
+  }
+}
+
+function reportCopyResult(button, ok) {
+  const tip = button.nextElementSibling;
+  window.clearTimeout(copyButtonTimers.get(button));
+  button.removeAttribute("data-copied");
+  button.removeAttribute("data-failed");
+
+  let message = ok ? "Copiado" : "Falha ao copiar";
+  if (message === lastCopyAnnouncement) message += "\u00A0";
+  lastCopyAnnouncement = message;
+
+  if (tip) tip.textContent = "";
+  void button.offsetWidth;
+  button.setAttribute(ok ? "data-copied" : "data-failed", "");
+  if (tip) {
+    window.requestAnimationFrame(() => {
+      tip.textContent = message;
+    });
+  }
+
+  copyButtonTimers.set(
+    button,
+    window.setTimeout(() => {
+      button.removeAttribute("data-copied");
+      button.removeAttribute("data-failed");
+      if (tip) tip.textContent = "";
+    }, 2000),
+  );
+}
+
+async function handleCopyCommand(button, targetEl) {
+  if (!button || !targetEl) return;
+  const text = targetEl.matches("input, textarea") ? targetEl.value : (targetEl.innerText || targetEl.textContent || "").trim();
+  if (!text) return;
+
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      await navigator.clipboard.writeText(text);
+    } else if (!legacyCopyText(text)) {
+      throw new Error("Copy failed");
+    }
+    reportCopyResult(button, true);
+    showToast(`Coordenadas copiadas: ${text}`);
+  } catch (_) {
+    try {
+      if (legacyCopyText(text)) {
+        reportCopyResult(button, true);
+        showToast(`Coordenadas copiadas: ${text}`);
+        return;
+      }
+    } catch (_) {
+      // Fall through to failure announcement.
+    }
+    reportCopyResult(button, false);
+  }
+}
+
+if ("CommandEvent" in window) {
+  document.addEventListener(
+    "command",
+    (event) => {
+      if (typeof event.command === "string" && event.command.startsWith("--copy")) {
+        handleCopyCommand(event.source, event.target);
+      }
+    },
+    true,
+  );
+} else {
+  document.addEventListener("click", (event) => {
+    if (event.defaultPrevented) return;
+    const button = event.target.closest('button[command^="--copy"]');
+    if (!button) return;
+    const targetId = button.getAttribute("commandfor");
+    const targetEl = targetId ? document.getElementById(targetId) : null;
+    if (targetEl) handleCopyCommand(button, targetEl);
+  });
+}
+
+if (exportKmlButton) {
+  exportKmlButton.addEventListener("click", () => {
+    if (!gisExporter) return;
+    const activeList = getFilteredTargets();
+    const res = gisExporter.exportKml(activeList, {
+      datasetTitle: datasetState.title,
+      datasetName: datasetState.name,
+    });
+    if (res.ok) {
+      showToast(`KML exportado (${res.count} alvos): ${res.fileName}`);
+    } else {
+      showToast(res.reason || "Não foi possível exportar KML.");
+    }
+  });
+}
+
+if (exportGisButton) {
+  exportGisButton.addEventListener("click", async () => {
+    if (!gisExporter) return;
+    const format = gisFormatSelect ? gisFormatSelect.value : "geojson";
+    exportGisButton.disabled = true;
+    try {
+      const activeList = getFilteredTargets();
+      const res = await gisExporter.exportGis({
+        format,
+        crs: "epsg4326",
+        apiClient,
+        isOnline: apiState.online,
+        predictionId: apiState.predictionId,
+        statusFilter: tableFilters.status,
+        targets: activeList,
+        meta: {
+          datasetTitle: datasetState.title,
+          datasetName: datasetState.name,
+        },
+      });
+      if (!res.ok) {
+        showToast(res.reason || "Não foi possível exportar GIS.");
+        return;
+      }
+      if (res.source === "api") {
+        showToast(`GIS (${res.actualFormat.toUpperCase()}) exportado via API: ${res.fileName}`);
+      } else if (res.requestedFormat !== "geojson") {
+        showToast(
+          `Modo Offline: exportado GeoJSON local (${res.count} alvos). Ligue a API (:8000) para ${res.requestedFormat.toUpperCase()}.`,
+        );
+      } else {
+        showToast(`GeoJSON exportado (${res.count} alvos): ${res.fileName}`);
+      }
+    } finally {
+      exportGisButton.disabled = false;
+    }
   });
 }
 

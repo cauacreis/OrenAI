@@ -893,6 +893,16 @@ canvas {
   color: var(--muted-strong);
 }
 
+.geo-popup-warning {
+  margin-top: 6px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+  font-size: 11px;
+  font-weight: 700;
+}
+
 .map-overlay-state,
 .map-empty-state {
   position: absolute;
@@ -1221,6 +1231,32 @@ canvas {
   margin-top: 24px;
 }
 
+.table-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.gis-export-group {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.gis-format-select {
+  min-height: 36px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
 .table-filters {
   display: flex;
   flex-wrap: wrap;
@@ -1375,26 +1411,130 @@ td {
   color: var(--ink);
 }
 
+.target-coords-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
 .target-coords-meta {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-top: 2px;
   font-size: 11.5px;
   color: var(--muted-strong);
   font-variant-numeric: tabular-nums;
 }
 
+.copy-inline {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.copy-coord-btn {
+  min-inline-size: 26px;
+  min-block-size: 26px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface-raised);
+  color: var(--muted-strong);
+  transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
+}
+
+.copy-coord-btn:hover,
+.copy-coord-btn:focus-visible {
+  border-color: var(--teal);
+  color: var(--teal);
+  background: var(--surface-selected);
+}
+
+.copy-coord-btn[data-copied] {
+  border-color: var(--green);
+  background: var(--green-soft);
+  color: var(--green-ink);
+}
+
+.copy-coord-btn[data-failed] {
+  border-color: var(--red);
+  background: var(--red-soft);
+  color: var(--red-ink);
+}
+
+.copy-coord-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+.copy-tip {
+  position: absolute;
+  left: calc(100% + 6px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 140ms ease;
+  z-index: 10;
+}
+
+.copy-coord-btn[data-copied] + .copy-tip,
+.copy-coord-btn[data-failed] + .copy-tip {
+  opacity: 1;
+}
+
+.percentile-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.percentile-pill.is-top-quartile {
+  background: var(--teal-soft);
+  border-color: rgba(17, 126, 127, 0.38);
+  color: var(--teal-dark);
+}
+
+.report-coord-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .target-warning-note {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
   margin-top: 4px;
-  padding: 1px 6px;
+  padding: 2px 7px;
   border-radius: 4px;
+  border: 1px solid rgba(201, 135, 43, 0.35);
   background: var(--amber-soft);
   color: var(--amber-ink);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .target-map-hint {

@@ -130,6 +130,56 @@
     };
   }
 
+  function quartileForPercentile(percentile) {
+    const p = Number(percentile);
+    if (!Number.isFinite(p)) return "Q2";
+    if (p >= 75) return "Q4";
+    if (p >= 50) return "Q3";
+    if (p >= 25) return "Q2";
+    return "Q1";
+  }
+
+  function computeEmpiricalPercentiles(scores) {
+    if (!Array.isArray(scores) || scores.length === 0) return [];
+    const n = scores.length;
+    const indexed = scores.map((val, idx) => ({
+      idx,
+      val: Number.isFinite(Number(val)) ? Number(val) : 0,
+    }));
+    indexed.sort((a, b) => a.val - b.val);
+
+    const percentiles = new Array(n).fill(0);
+    let i = 0;
+    while (i < n) {
+      let j = i;
+      while (j + 1 < n && indexed[j + 1].val === indexed[i].val) {
+        j += 1;
+      }
+      // Average 1-based rank matching pandas Series.rank(method="average", pct=True) * 100
+      const avgRank = (i + 1 + (j + 1)) / 2;
+      const pct = Number(((avgRank / n) * 100).toFixed(1));
+      for (let k = i; k <= j; k += 1) {
+        percentiles[indexed[k].idx] = pct;
+      }
+      i = j + 1;
+    }
+    return percentiles;
+  }
+
+  function applyPercentiles(items) {
+    if (!Array.isArray(items) || items.length === 0) return;
+    const computed = computeEmpiricalPercentiles(items.map((item) => item.score));
+    items.forEach((item, idx) => {
+      const existing = Number(item.percentile);
+      const pct =
+        Number.isFinite(existing) && existing >= 0 && existing <= 100
+          ? Number(existing.toFixed(1))
+          : computed[idx];
+      item.percentile = pct;
+      item.quartile = item.quartile || quartileForPercentile(pct);
+    });
+  }
+
   function buildRealTargetsFromRows(rows, headers) {
     if (!Array.isArray(rows) || rows.length === 0 || !Array.isArray(headers)) {
       return {
@@ -154,6 +204,7 @@
       regionKey;
     const scoreKey =
       headers.find((h) => /^score_anomalia_mapda$/i.test(h)) || headers.find((h) => /score/i.test(h));
+    const percentileKey = headers.find((h) => /^percentil(_mapda)?$|^percentile$/i.test(h));
     const factorKey =
       headers.find((h) => /^fatores_dominantes$/i.test(h)) || headers.find((h) => /factors/i.test(h));
     const phaseKey =
@@ -249,13 +300,27 @@
       const hasMnCol = headers.some((h) => /^mn(_mgkg)?$/i.test(h));
       const feRaw = Number.parseFloat(row.fe_pct ?? row.Fe ?? "");
       const mnRaw = Number.parseFloat(row.mn_mgkg ?? row.Mn ?? "");
-      const missingChemWarning =
+      const zeroFeMn =
         hasFeCol &&
         hasMnCol &&
         Number.isFinite(feRaw) &&
         Number.isFinite(mnRaw) &&
         feRaw === 0 &&
         mnRaw === 0;
+
+      const chemValues = chemKeys.map((k) => Number.parseFloat(row[k]));
+      const allChemZeroOrMissing =
+        chemKeys.length >= 3 && chemValues.every((v) => !Number.isFinite(v) || v === 0);
+
+      const missingChemWarning = zeroFeMn || allChemZeroOrMissing;
+      const dataWarnings = [];
+      if (zeroFeMn) {
+        dataWarnings.push("Fe e Mn zerados na amostra (possível dado ausente de laboratório).");
+      } else if (allChemZeroOrMissing) {
+        dataWarnings.push("Variáveis geoquímicas zeradas ou ausentes na amostra.");
+      }
+
+      const rawPercentile = percentileKey ? Number.parseFloat(row[percentileKey]) : NaN;
       const distGoldRaw = Number.parseFloat(row.dist_ouro_real_km ?? "");
       const distGoldKm = Number.isFinite(distGoldRaw) ? distGoldRaw : null;
 
@@ -264,11 +329,11 @@
         region: rawRegion ? rawRegion.slice(0, 26) : "Região importada",
         lithology: rawLithology ? rawLithology.slice(0, 42) : rawRegion ? rawRegion.slice(0, 42) : "Não informada",
         score,
+        percentile: Number.isFinite(rawPercentile) ? rawPercentile : NaN,
+        quartile: "",
         factors: factors.length ? factors.slice(0, 3) : ["Geoq.", "ESP"],
         shapBreakdown: [],
-        dataWarnings: missingChemWarning
-          ? ["Fe e Mn zerados na amostra (possível dado ausente de laboratório)."]
-          : [],
+        dataWarnings,
         geologistRationale: "",
         status: "pendente",
         lat,
@@ -359,6 +424,7 @@
       });
     }
 
+    applyPercentiles(scored);
     const sorted = [...scored].sort((a, b) => b.score - a.score);
     const rankedTargets = sorted.slice(0, 50);
     const topTargets = rankedTargets.slice(0, 10);
@@ -459,13 +525,16 @@
           ? item.shap_factors.slice(0, 3).map((f) => String(f))
           : breakdown.slice(0, 3).map((b) => b.feature);
       const warnings = Array.isArray(item.data_warnings) ? item.data_warnings.map((w) => String(w)) : [];
-      const missingChemWarning = warnings.some((w) => /fe\s*e\s*mn\s*zerad/i.test(w));
+      const missingChemWarning = warnings.some((w) => /fe\s*e\s*mn\s*zerad|dado\s*ausente|zerad/i.test(w));
+      const apiPct = Number(item.percentile ?? item.percentil_mapda);
 
       return {
         id: sid,
         region: regionRaw.slice(0, 26),
         lithology: lithologyRaw.slice(0, 42),
         score,
+        percentile: Number.isFinite(apiPct) ? apiPct : NaN,
+        quartile: String(item.quartile || item.quartil_mapda || ""),
         confidence: String(item.confidence || (score >= 80 ? "alta" : score >= 65 ? "media" : "baixa")),
         factors: factors.length > 0 ? factors : ["MAPDA", "TreeSHAP"],
         shapBreakdown: breakdown,
@@ -526,6 +595,7 @@
       }
     });
 
+    applyPercentiles(scored);
     const sorted = [...scored].sort((a, b) => b.score - a.score);
     const rankedTargets = sorted.slice(0, 50);
     const topTargets = rankedTargets.slice(0, 10);
@@ -632,6 +702,8 @@
     splitCsvLine,
     parseCsvProfile,
     parseJsonProfile,
+    computeEmpiricalPercentiles,
+    quartileForPercentile,
     buildRealTargetsFromRows,
     buildDatasetFromApiResponse,
     extractUniqueLithologies,

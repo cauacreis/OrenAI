@@ -1,0 +1,2716 @@
+{
+  "schema_version": "1.0.0",
+  "status": "ok",
+  "ci_max_file_bytes": 26214400,
+  "bounds": {
+    "brazil_wgs84": {
+      "lat_min": -34.0,
+      "lat_max": 6.0,
+      "lon_min": -74.0,
+      "lon_max": -34.0
+    },
+    "goias_wgs84": {
+      "lat_min": -19.6,
+      "lat_max": -12.3,
+      "lon_min": -53.3,
+      "lon_max": -45.8
+    }
+  },
+  "catalog_file_count": 12,
+  "processed_preset_count": 5,
+  "total_raw_samples": 2276,
+  "total_processed_samples": 2276,
+  "error_count": 0,
+  "warning_count": 22,
+  "errors": [],
+  "warnings": [
+    {
+      "file": "raw/sgb_goias_ambiental_sedimento_multielem_au.csv",
+      "warning": "CSV bruto contém 891 células preenchidas com espaço (' ') em vez de vazio."
+    },
+    {
+      "file": "raw/sgb_goias_ambiental_sedimento_multielem_au.csv",
+      "warning": "Coluna UNIDADE indica 'ppm', mas FE está em % (0.39–12.56) e AU/HG estão em ppb (AU: 0–151.1, com 19 zeros; HG: 0–167.0, com 37 zeros)."
+    },
+    {
+      "file": "raw/sgb_goias_bambui_pontalina_bateia_au.csv",
+      "warning": "Coordenadas repetidas (duplicatas de campo/estação): 1 linhas extras em 1 pontos únicos."
+    },
+    {
+      "file": "raw/sgb_goias_bambui_pontalina_bateia_au.csv",
+      "warning": "Coluna secundária 'NUMERO_CAM' possui 3 códigos repetidos entre amostras."
+    },
+    {
+      "file": "raw/sgb_goias_bambui_pontalina_bateia_au.csv",
+      "warning": "CSV bruto contém 5695 células preenchidas com espaço (' ') em vez de vazio."
+    },
+    {
+      "file": "raw/sgb_goias_bambui_pontalina_bateia_au.csv",
+      "warning": "Dataset inclui 82/282 amostras de projeto fronteiriço de MG (Geoquímica do Bambuí - Etapa II - MG), embora todas caiam na bbox retangular de Goiás."
+    },
+    {
+      "file": "raw/sgb_goias_bambui_pontalina_bateia_au.csv",
+      "warning": "2 amostras OES semiquantitativas têm AU='<10,00' ppm (LD 200x maior que AA '<0,05' ppm)."
+    },
+    {
+      "file": "raw/sgb_goias_folha_ipora_oeste_solo_au.csv",
+      "warning": "Coordenadas repetidas (duplicatas de campo/estação): 1 linhas extras em 1 pontos únicos."
+    },
+    {
+      "file": "raw/sgb_goias_folha_ipora_oeste_solo_au.csv",
+      "warning": "CSV bruto contém 2016 células preenchidas com espaço (' ') em vez de vazio."
+    },
+    {
+      "file": "raw/sgb_goias_folha_ipora_oeste_solo_au.csv",
+      "warning": "Apenas 31/112 amostras caem estritamente na Folha SE.22-V-B (-17..-16, -52.5..-51.0); apenas 3 elementos populados (AU, AG, HG) em ppb."
+    },
+    {
+      "file": "raw/sgb_goias_metalogenia_solo_sed_au.csv",
+      "warning": "Coordenadas repetidas (duplicatas de campo/estação): 153 linhas extras em 153 pontos únicos."
+    },
+    {
+      "file": "raw/sgb_goias_metalogenia_solo_sed_au.csv",
+      "warning": "100% das amostras de au_ppb estão censuradas ('<0.1'); não usar au_ppb como rótulo de ouro."
+    },
+    {
+      "file": "raw/sgb_noroeste_goias_sedimento_au.csv",
+      "warning": "Coordenadas repetidas (duplicatas de campo/estação): 1 linhas extras em 1 pontos únicos."
+    },
+    {
+      "file": "raw/sgb_noroeste_goias_sedimento_au.csv",
+      "warning": "CSV bruto contém 576 células preenchidas com espaço (' ') em vez de vazio."
+    },
+    {
+      "file": "raw/sgb_noroeste_goias_sedimento_au.csv",
+      "warning": "Apenas 2 elementos populados (AU, AG) em ppb."
+    },
+    {
+      "file": "reference_maps/sgb_ocorrencias_minerais_go_mt_mg_pa.csv",
+      "warning": "Coordenadas repetidas (duplicatas de campo/estação): 35 linhas extras em 35 pontos únicos."
+    },
+    {
+      "file": "reference_maps/sgb_ocorrencias_minerais_go_mt_mg_pa.csv",
+      "warning": "CSV bruto contém 14 células preenchidas com espaço (' ') em vez de vazio."
+    },
+    {
+      "file": "reference_maps/sgb_ocorrencias_minerais_go_mt_mg_pa.csv",
+      "warning": "Arquivo nomeado 'go_mt_mg_pa' também contém 409 ocorrências do Amapá (AP)."
+    },
+    {
+      "file": "processed/ipora_oeste_ready.csv",
+      "warning": "Coordenadas repetidas (duplicatas de campo/estação): 1 linhas extras em 1 pontos únicos."
+    },
+    {
+      "file": "processed/pontalina_bateia_ready.csv",
+      "warning": "Coordenadas repetidas (duplicatas de campo/estação): 1 linhas extras em 1 pontos únicos."
+    },
+    {
+      "file": "processed/metalogenia_goias_ready.csv",
+      "warning": "Coordenadas repetidas (duplicatas de campo/estação): 153 linhas extras em 153 pontos únicos."
+    },
+    {
+      "file": "processed/noroeste_goias_ready.csv",
+      "warning": "Coordenadas repetidas (duplicatas de campo/estação): 1 linhas extras em 1 pontos únicos."
+    }
+  ],
+  "catalog_files": [
+    {
+      "relative_path": "README.md",
+      "category": "markdown",
+      "exists": true,
+      "size_bytes": 1930,
+      "size_mb": 0.0018,
+      "sha256": "cd977c2d83e4ba0e06575212ac023a4e0ff8335ae39e74358a3e3f1ef767752a",
+      "utf8_valid": true,
+      "has_utf8_bom": false,
+      "has_null_bytes": false,
+      "mojibake_count": 0,
+      "line_endings": {
+        "crlf": 30,
+        "lf": 0
+      },
+      "metrics": {
+        "line_count": 30,
+        "char_count": 1921
+      },
+      "warnings": [],
+      "errors": []
+    },
+    {
+      "relative_path": "raw/sgb_goias_ambiental_sedimento_multielem_au.csv",
+      "category": "raw_csv",
+      "exists": true,
+      "size_bytes": 38393,
+      "size_mb": 0.0366,
+      "sha256": "a7ba4b2a4eda371e9b320fa8602509fdf08da9bf1632c044a7828f51216360f1",
+      "utf8_valid": true,
+      "has_utf8_bom": false,
+      "has_null_bytes": false,
+      "mojibake_count": 0,
+      "line_endings": {
+        "crlf": 100,
+        "lf": 0
+      },
+      "metrics": {
+        "delimiter": ",",
+        "row_count": 99,
+        "column_count": 34,
+        "columns": [
+          "longitude",
+          "latitude",
+          "OBJECTID",
+          "AMOSTRA",
+          "NUMERO_CAM",
+          "PROJETO",
+          "CLASSE_AMO",
+          "TIPO_AMOST",
+          "TIPO_SOLO",
+          "HORIZONTE_",
+          "PLUVIOSIDA",
+          "GRAU_INTEM",
+          "METODO",
+          "ABERTURA",
+          "UNIDADE",
+          "AU",
+          "ARSENIO",
+          "BI",
+          "W",
+          "AG",
+          "TE",
+          "HG",
+          "CU",
+          "ZN",
+          "PB",
+          "MO",
+          "BA",
+          "NI",
+          "CR",
+          "CO",
+          "FE",
+          "MN",
+          "CONSISTENC",
+          "DATA"
+        ],
+        "ragged_row_count": 0,
+        "exact_duplicate_rows": 0,
+        "invalid_coord_rows": 0,
+        "out_of_brazil_rows": 0,
+        "out_of_goias_rows": 0,
+        "coordinate_duplicate_pairs": 0,
+        "coordinate_duplicate_extra_rows": 0,
+        "whitespace_only_cells": 891,
+        "formula_risk_cells": 0,
+        "bbox": {
+          "lat_min": -16.968611,
+          "lat_max": -16.172778,
+          "lon_min": -49.611389,
+          "lon_max": -49.052222
+        },
+        "identifiers": {
+          "OBJECTID": {
+            "unique": 99,
+            "empty": 0,
+            "duplicate_extra_rows": 0,
+            "whitespace_padded": 0
+          },
+          "AMOSTRA": {
+            "unique": 99,
+            "empty": 0,
+            "duplicate_extra_rows": 0,
+            "whitespace_padded": 0
+          },
+          "NUMERO_CAM": {
+            "unique": 99,
+            "empty": 0,
+            "duplicate_extra_rows": 0,
+            "whitespace_padded": 0
+          }
+        },
+        "populated_geochem_columns": [
+          "AU",
+          "ARSENIO",
+          "HG",
+          "CU",
+          "ZN",
+          "PB",
+          "MO",
+          "BA",
+          "NI",
+          "CR",
+          "CO",
+          "FE",
+          "MN"
+        ],
+        "empty_geochem_columns": [
+          "BI",
+          "W",
+          "AG",
+          "TE"
+        ],
+        "geochem_summary": {
+          "AU": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 19,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.0,
+            "median": 0.3,
+            "max": 151.1
+          },
+          "ARSENIO": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 5,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.0,
+            "median": 0.4,
+            "max": 3.8
+          },
+          "BI": {
+            "non_empty": 0,
+            "empty": 99,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "W": {
+            "non_empty": 0,
+            "empty": 99,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "AG": {
+            "non_empty": 0,
+            "empty": 99,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "TE": {
+            "non_empty": 0,
+            "empty": 99,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "HG": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 37,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.0,
+            "median": 5.0,
+            "max": 167.0
+          },
+          "CU": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 1.35,
+            "median": 10.36,
+            "max": 44.34
+          },
+          "ZN": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 4.0,
+            "median": 16.0,
+            "max": 41.5
+          },
+          "PB": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 2.7,
+            "median": 6.36,
+            "max": 16.86
+          },
+          "MO": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.05,
+            "median": 0.21,
+            "max": 1.37
+          },
+          "BA": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 4.9,
+            "median": 34.8,
+            "max": 218.8
+          },
+          "NI": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 1.0,
+            "median": 8.0,
+            "max": 48.8
+          },
+          "CR": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 10.5,
+            "median": 54.4,
+            "max": 233.1
+          },
+          "CO": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 1.0,
+            "median": 5.9,
+            "max": 49.8
+          },
+          "FE": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.39,
+            "median": 1.97,
+            "max": 12.56
+          },
+          "MN": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 55.0,
+            "median": 277.0,
+            "max": 3700.0
+          }
+        }
+      },
+      "warnings": [
+        "CSV bruto contém 891 células preenchidas com espaço (' ') em vez de vazio.",
+        "Coluna UNIDADE indica 'ppm', mas FE está em % (0.39–12.56) e AU/HG estão em ppb (AU: 0–151.1, com 19 zeros; HG: 0–167.0, com 37 zeros)."
+      ],
+      "errors": []
+    },
+    {
+      "relative_path": "raw/sgb_goias_bambui_pontalina_bateia_au.csv",
+      "category": "raw_csv",
+      "exists": true,
+      "size_bytes": 74191,
+      "size_mb": 0.0708,
+      "sha256": "4ec9b6a4e105ffffb4d5d94e97dd29bedf1f917739cde3d841ebe24aa02faf63",
+      "utf8_valid": true,
+      "has_utf8_bom": false,
+      "has_null_bytes": false,
+      "mojibake_count": 0,
+      "line_endings": {
+        "crlf": 283,
+        "lf": 0
+      },
+      "metrics": {
+        "delimiter": ",",
+        "row_count": 282,
+        "column_count": 34,
+        "columns": [
+          "longitude",
+          "latitude",
+          "OBJECTID",
+          "AMOSTRA",
+          "NUMERO_CAM",
+          "PROJETO",
+          "CLASSE_AMO",
+          "TIPO_AMOST",
+          "TIPO_SOLO",
+          "HORIZONTE_",
+          "PLUVIOSIDA",
+          "GRAU_INTEM",
+          "METODO",
+          "ABERTURA",
+          "UNIDADE",
+          "AU",
+          "ARSENIO",
+          "BI",
+          "W",
+          "AG",
+          "TE",
+          "HG",
+          "CU",
+          "ZN",
+          "PB",
+          "MO",
+          "BA",
+          "NI",
+          "CR",
+          "CO",
+          "FE",
+          "MN",
+          "CONSISTENC",
+          "DATA"
+        ],
+        "ragged_row_count": 0,
+        "exact_duplicate_rows": 0,
+        "invalid_coord_rows": 0,
+        "out_of_brazil_rows": 0,
+        "out_of_goias_rows": 0,
+        "coordinate_duplicate_pairs": 1,
+        "coordinate_duplicate_extra_rows": 1,
+        "whitespace_only_cells": 5695,
+        "formula_risk_cells": 0,
+        "bbox": {
+          "lat_min": -18.859722,
+          "lat_max": -13.005236,
+          "lon_min": -49.984444,
+          "lon_max": -46.059722
+        },
+        "identifiers": {
+          "OBJECTID": {
+            "unique": 282,
+            "empty": 0,
+            "duplicate_extra_rows": 0,
+            "whitespace_padded": 0
+          },
+          "AMOSTRA": {
+            "unique": 282,
+            "empty": 0,
+            "duplicate_extra_rows": 0,
+            "whitespace_padded": 0
+          },
+          "NUMERO_CAM": {
+            "unique": 279,
+            "empty": 0,
+            "duplicate_extra_rows": 3,
+            "whitespace_padded": 0
+          }
+        },
+        "populated_geochem_columns": [
+          "AU",
+          "AG",
+          "CU",
+          "PB",
+          "BA",
+          "NI",
+          "CR",
+          "CO",
+          "MN"
+        ],
+        "empty_geochem_columns": [
+          "ARSENIO",
+          "BI",
+          "W",
+          "TE",
+          "HG",
+          "ZN",
+          "MO",
+          "FE"
+        ],
+        "geochem_summary": {
+          "AU": {
+            "non_empty": 282,
+            "empty": 0,
+            "censored": 75,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.025,
+            "median": 0.25,
+            "max": 500.0
+          },
+          "ARSENIO": {
+            "non_empty": 0,
+            "empty": 282,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "BI": {
+            "non_empty": 0,
+            "empty": 282,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "W": {
+            "non_empty": 0,
+            "empty": 282,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 4,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "AG": {
+            "non_empty": 2,
+            "empty": 280,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 2,
+            "min": 0.5,
+            "median": 150.25,
+            "max": 300.0
+          },
+          "TE": {
+            "non_empty": 0,
+            "empty": 282,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "HG": {
+            "non_empty": 0,
+            "empty": 282,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "CU": {
+            "non_empty": 3,
+            "empty": 279,
+            "censored": 1,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 1,
+            "min": 2.5,
+            "median": 10.0,
+            "max": 30.0
+          },
+          "ZN": {
+            "non_empty": 0,
+            "empty": 282,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 4,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "PB": {
+            "non_empty": 4,
+            "empty": 278,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 70.0,
+            "median": 150.0,
+            "max": 150.0
+          },
+          "MO": {
+            "non_empty": 0,
+            "empty": 282,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 4,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "BA": {
+            "non_empty": 4,
+            "empty": 278,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 100.0,
+            "median": 250.0,
+            "max": 5000.0
+          },
+          "NI": {
+            "non_empty": 4,
+            "empty": 278,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 5.0,
+            "median": 10.0,
+            "max": 50.0
+          },
+          "CR": {
+            "non_empty": 4,
+            "empty": 278,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 300.0,
+            "median": 500.0,
+            "max": 1500.0
+          },
+          "CO": {
+            "non_empty": 4,
+            "empty": 278,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 10.0,
+            "median": 15.0,
+            "max": 30.0
+          },
+          "FE": {
+            "non_empty": 0,
+            "empty": 282,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "MN": {
+            "non_empty": 4,
+            "empty": 278,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 100.0,
+            "median": 650.0,
+            "max": 1000.0
+          }
+        }
+      },
+      "warnings": [
+        "Coordenadas repetidas (duplicatas de campo/estação): 1 linhas extras em 1 pontos únicos.",
+        "Coluna secundária 'NUMERO_CAM' possui 3 códigos repetidos entre amostras.",
+        "CSV bruto contém 5695 células preenchidas com espaço (' ') em vez de vazio.",
+        "Dataset inclui 82/282 amostras de projeto fronteiriço de MG (Geoquímica do Bambuí - Etapa II - MG), embora todas caiam na bbox retangular de Goiás.",
+        "2 amostras OES semiquantitativas têm AU='<10,00' ppm (LD 200x maior que AA '<0,05' ppm)."
+      ],
+      "errors": []
+    },
+    {
+      "relative_path": "raw/sgb_goias_folha_ipora_oeste_solo_au.csv",
+      "category": "raw_csv",
+      "exists": true,
+      "size_bytes": 36976,
+      "size_mb": 0.0353,
+      "sha256": "86d6ba263a4d9d7951616bf2c7d84a86666fd6e341504232626340f106411dec",
+      "utf8_valid": true,
+      "has_utf8_bom": false,
+      "has_null_bytes": false,
+      "mojibake_count": 0,
+      "line_endings": {
+        "crlf": 113,
+        "lf": 0
+      },
+      "metrics": {
+        "delimiter": ",",
+        "row_count": 112,
+        "column_count": 34,
+        "columns": [
+          "longitude",
+          "latitude",
+          "OBJECTID",
+          "AMOSTRA",
+          "NUMERO_CAM",
+          "PROJETO",
+          "CLASSE_AMO",
+          "TIPO_AMOST",
+          "TIPO_SOLO",
+          "HORIZONTE_",
+          "PLUVIOSIDA",
+          "GRAU_INTEM",
+          "METODO",
+          "ABERTURA",
+          "UNIDADE",
+          "AU",
+          "ARSENIO",
+          "BI",
+          "W",
+          "AG",
+          "TE",
+          "HG",
+          "CU",
+          "ZN",
+          "PB",
+          "MO",
+          "BA",
+          "NI",
+          "CR",
+          "CO",
+          "FE",
+          "MN",
+          "CONSISTENC",
+          "DATA"
+        ],
+        "ragged_row_count": 0,
+        "exact_duplicate_rows": 0,
+        "invalid_coord_rows": 0,
+        "out_of_brazil_rows": 0,
+        "out_of_goias_rows": 0,
+        "coordinate_duplicate_pairs": 1,
+        "coordinate_duplicate_extra_rows": 1,
+        "whitespace_only_cells": 2016,
+        "formula_risk_cells": 0,
+        "bbox": {
+          "lat_min": -17.0775,
+          "lat_max": -15.626111,
+          "lon_min": -52.523611,
+          "lon_max": -50.006111
+        },
+        "identifiers": {
+          "OBJECTID": {
+            "unique": 112,
+            "empty": 0,
+            "duplicate_extra_rows": 0,
+            "whitespace_padded": 0
+          },
+          "AMOSTRA": {
+            "unique": 112,
+            "empty": 0,
+            "duplicate_extra_rows": 0,
+            "whitespace_padded": 0
+          },
+          "NUMERO_CAM": {
+            "unique": 112,
+            "empty": 0,
+            "duplicate_extra_rows": 0,
+            "whitespace_padded": 0
+          }
+        },
+        "populated_geochem_columns": [
+          "AU",
+          "AG",
+          "HG"
+        ],
+        "empty_geochem_columns": [
+          "ARSENIO",
+          "BI",
+          "W",
+          "TE",
+          "CU",
+          "ZN",
+          "PB",
+          "MO",
+          "BA",
+          "NI",
+          "CR",
+          "CO",
+          "FE",
+          "MN"
+        ],
+        "geochem_summary": {
+          "AU": {
+            "non_empty": 112,
+            "empty": 0,
+            "censored": 13,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.1,
+            "median": 0.9,
+            "max": 35.4
+          },
+          "ARSENIO": {
+            "non_empty": 0,
+            "empty": 112,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "BI": {
+            "non_empty": 0,
+            "empty": 112,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "W": {
+            "non_empty": 0,
+            "empty": 112,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "AG": {
+            "non_empty": 112,
+            "empty": 0,
+            "censored": 1,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 1.0,
+            "median": 13.0,
+            "max": 58.0
+          },
+          "TE": {
+            "non_empty": 0,
+            "empty": 112,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "HG": {
+            "non_empty": 112,
+            "empty": 0,
+            "censored": 7,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 2.5,
+            "median": 14.0,
+            "max": 36.0
+          },
+          "CU": {
+            "non_empty": 0,
+            "empty": 112,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "ZN": {
+            "non_empty": 0,
+            "empty": 112,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "PB": {
+            "non_empty": 0,
+            "empty": 112,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "MO": {
+            "non_empty": 0,
+            "empty": 112,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "BA": {
+            "non_empty": 0,
+            "empty": 112,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "NI": {
+            "non_empty": 0,
+            "empty": 112,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "CR": {
+            "non_empty": 0,
+            "empty": 112,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "CO": {
+            "non_empty": 0,
+            "empty": 112,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "FE": {
+            "non_empty": 0,
+            "empty": 112,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "MN": {
+            "non_empty": 0,
+            "empty": 112,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          }
+        }
+      },
+      "warnings": [
+        "Coordenadas repetidas (duplicatas de campo/estação): 1 linhas extras em 1 pontos únicos.",
+        "CSV bruto contém 2016 células preenchidas com espaço (' ') em vez de vazio.",
+        "Apenas 31/112 amostras caem estritamente na Folha SE.22-V-B (-17..-16, -52.5..-51.0); apenas 3 elementos populados (AU, AG, HG) em ppb."
+      ],
+      "errors": []
+    },
+    {
+      "relative_path": "raw/sgb_goias_metalogenia_solo_sed_au.csv",
+      "category": "raw_csv",
+      "exists": true,
+      "size_bytes": 490364,
+      "size_mb": 0.4676,
+      "sha256": "0c44eee813c5a79d9c427f45f84d7160fcc78502ef3dc5289b70dfab7b3858df",
+      "utf8_valid": true,
+      "has_utf8_bom": false,
+      "has_null_bytes": false,
+      "mojibake_count": 0,
+      "line_endings": {
+        "crlf": 1736,
+        "lf": 0
+      },
+      "metrics": {
+        "delimiter": ",",
+        "row_count": 1735,
+        "column_count": 33,
+        "columns": [
+          "longitude",
+          "latitude",
+          "OBJECTID",
+          "num_campo",
+          "projeto",
+          "classe",
+          "tipo",
+          "abertura",
+          "leitura",
+          "metodo",
+          "au_ppb",
+          "au_ppm",
+          "as_ppm",
+          "sb_ppm",
+          "bi_ppm",
+          "w_ppm",
+          "ag_ppm",
+          "te_ppm",
+          "hg_ppm",
+          "cu_ppm",
+          "zn_ppm",
+          "pb_ppm",
+          "mo_ppm",
+          "ba_ppm",
+          "ni_ppm",
+          "cr_ppm",
+          "co_ppm",
+          "fe_pct",
+          "mn_ppm",
+          "datum",
+          "consistencia",
+          "x",
+          "y"
+        ],
+        "ragged_row_count": 0,
+        "exact_duplicate_rows": 0,
+        "invalid_coord_rows": 0,
+        "out_of_brazil_rows": 0,
+        "out_of_goias_rows": 0,
+        "coordinate_duplicate_pairs": 153,
+        "coordinate_duplicate_extra_rows": 153,
+        "whitespace_only_cells": 0,
+        "formula_risk_cells": 0,
+        "bbox": {
+          "lat_min": -13.944158,
+          "lat_max": -12.300396,
+          "lon_min": -49.500321,
+          "lon_max": -47.0018
+        },
+        "identifiers": {
+          "OBJECTID": {
+            "unique": 1735,
+            "empty": 0,
+            "duplicate_extra_rows": 0,
+            "whitespace_padded": 0
+          },
+          "num_campo": {
+            "unique": 1735,
+            "empty": 0,
+            "duplicate_extra_rows": 0,
+            "whitespace_padded": 0
+          }
+        },
+        "populated_geochem_columns": [
+          "au_ppb",
+          "as_ppm",
+          "w_ppm",
+          "ag_ppm",
+          "te_ppm",
+          "hg_ppm",
+          "cu_ppm",
+          "zn_ppm",
+          "pb_ppm",
+          "ba_ppm",
+          "ni_ppm",
+          "cr_ppm",
+          "co_ppm",
+          "fe_pct",
+          "mn_ppm"
+        ],
+        "empty_geochem_columns": [
+          "au_ppm",
+          "sb_ppm",
+          "bi_ppm",
+          "mo_ppm"
+        ],
+        "geochem_summary": {
+          "au_ppb": {
+            "non_empty": 1735,
+            "empty": 0,
+            "censored": 1735,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.05,
+            "median": 0.05,
+            "max": 0.05
+          },
+          "au_ppm": {
+            "non_empty": 0,
+            "empty": 1735,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "as_ppm": {
+            "non_empty": 1735,
+            "empty": 0,
+            "censored": 1437,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.5,
+            "median": 0.5,
+            "max": 33.0
+          },
+          "sb_ppm": {
+            "non_empty": 0,
+            "empty": 1735,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "bi_ppm": {
+            "non_empty": 0,
+            "empty": 1735,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "w_ppm": {
+            "non_empty": 25,
+            "empty": 1710,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 1.0,
+            "median": 1.0,
+            "max": 7.0
+          },
+          "ag_ppm": {
+            "non_empty": 1735,
+            "empty": 0,
+            "censored": 1234,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.005,
+            "median": 0.005,
+            "max": 2.27
+          },
+          "te_ppm": {
+            "non_empty": 1735,
+            "empty": 0,
+            "censored": 1464,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.025,
+            "median": 0.025,
+            "max": 8.15
+          },
+          "hg_ppm": {
+            "non_empty": 1735,
+            "empty": 0,
+            "censored": 1415,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.005,
+            "median": 0.005,
+            "max": 0.58
+          },
+          "cu_ppm": {
+            "non_empty": 176,
+            "empty": 1559,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 1.0,
+            "median": 4.5,
+            "max": 80.0
+          },
+          "zn_ppm": {
+            "non_empty": 1713,
+            "empty": 22,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 1.0,
+            "median": 10.0,
+            "max": 132.0
+          },
+          "pb_ppm": {
+            "non_empty": 159,
+            "empty": 1576,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 1.0,
+            "median": 5.0,
+            "max": 52.0
+          },
+          "mo_ppm": {
+            "non_empty": 0,
+            "empty": 1735,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "ba_ppm": {
+            "non_empty": 1711,
+            "empty": 24,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 5.0,
+            "median": 36.0,
+            "max": 435.0
+          },
+          "ni_ppm": {
+            "non_empty": 192,
+            "empty": 1543,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 1.0,
+            "median": 4.0,
+            "max": 56.0
+          },
+          "cr_ppm": {
+            "non_empty": 1726,
+            "empty": 9,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 1.0,
+            "median": 15.0,
+            "max": 418.0
+          },
+          "co_ppm": {
+            "non_empty": 165,
+            "empty": 1570,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 1.0,
+            "median": 2.0,
+            "max": 42.0
+          },
+          "fe_pct": {
+            "non_empty": 18,
+            "empty": 1717,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 1.0,
+            "median": 1.0,
+            "max": 4.0
+          },
+          "mn_ppm": {
+            "non_empty": 1734,
+            "empty": 1,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 14.0,
+            "median": 155.5,
+            "max": 2839.0
+          }
+        }
+      },
+      "warnings": [
+        "Coordenadas repetidas (duplicatas de campo/estação): 153 linhas extras em 153 pontos únicos.",
+        "100% das amostras de au_ppb estão censuradas ('<0.1'); não usar au_ppb como rótulo de ouro."
+      ],
+      "errors": []
+    },
+    {
+      "relative_path": "raw/sgb_noroeste_goias_sedimento_au.csv",
+      "category": "raw_csv",
+      "exists": true,
+      "size_bytes": 12819,
+      "size_mb": 0.0122,
+      "sha256": "959a7d077c72564f5da7df4c41d3c5366ea89a40cddef356f7d3418f0e7be95a",
+      "utf8_valid": true,
+      "has_utf8_bom": false,
+      "has_null_bytes": false,
+      "mojibake_count": 0,
+      "line_endings": {
+        "crlf": 49,
+        "lf": 0
+      },
+      "metrics": {
+        "delimiter": ",",
+        "row_count": 48,
+        "column_count": 26,
+        "columns": [
+          "longitude",
+          "latitude",
+          "OBJECTID",
+          "AMOSTRA",
+          "NUMERO_CAM",
+          "PROJETO",
+          "CLASSE_AMO",
+          "TIPO_AMOST",
+          "TIPO_SOLO",
+          "HORIZONTE_",
+          "METODO",
+          "ABERTURA",
+          "UNIDADE",
+          "AU",
+          "ARSENIO",
+          "BI",
+          "W",
+          "AG",
+          "TE",
+          "CU",
+          "FE",
+          "MN",
+          "ZN",
+          "PB",
+          "CONSISTENC",
+          "DATA"
+        ],
+        "ragged_row_count": 0,
+        "exact_duplicate_rows": 0,
+        "invalid_coord_rows": 0,
+        "out_of_brazil_rows": 0,
+        "out_of_goias_rows": 0,
+        "coordinate_duplicate_pairs": 1,
+        "coordinate_duplicate_extra_rows": 1,
+        "whitespace_only_cells": 576,
+        "formula_risk_cells": 0,
+        "bbox": {
+          "lat_min": -13.918056,
+          "lat_max": -13.506667,
+          "lon_min": -49.978611,
+          "lon_max": -49.509167
+        },
+        "identifiers": {
+          "OBJECTID": {
+            "unique": 48,
+            "empty": 0,
+            "duplicate_extra_rows": 0,
+            "whitespace_padded": 0
+          },
+          "AMOSTRA": {
+            "unique": 48,
+            "empty": 0,
+            "duplicate_extra_rows": 0,
+            "whitespace_padded": 0
+          },
+          "NUMERO_CAM": {
+            "unique": 48,
+            "empty": 0,
+            "duplicate_extra_rows": 0,
+            "whitespace_padded": 0
+          }
+        },
+        "populated_geochem_columns": [
+          "AU",
+          "AG"
+        ],
+        "empty_geochem_columns": [
+          "ARSENIO",
+          "BI",
+          "W",
+          "TE",
+          "CU",
+          "FE",
+          "MN",
+          "ZN",
+          "PB"
+        ],
+        "geochem_summary": {
+          "AU": {
+            "non_empty": 48,
+            "empty": 0,
+            "censored": 14,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.1,
+            "median": 0.3,
+            "max": 1.3
+          },
+          "ARSENIO": {
+            "non_empty": 0,
+            "empty": 48,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "BI": {
+            "non_empty": 0,
+            "empty": 48,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "W": {
+            "non_empty": 0,
+            "empty": 48,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "AG": {
+            "non_empty": 48,
+            "empty": 0,
+            "censored": 6,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 1.0,
+            "median": 5.0,
+            "max": 29.0
+          },
+          "TE": {
+            "non_empty": 0,
+            "empty": 48,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "CU": {
+            "non_empty": 0,
+            "empty": 48,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "FE": {
+            "non_empty": 0,
+            "empty": 48,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "MN": {
+            "non_empty": 0,
+            "empty": 48,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "ZN": {
+            "non_empty": 0,
+            "empty": 48,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          },
+          "PB": {
+            "non_empty": 0,
+            "empty": 48,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": null,
+            "median": null,
+            "max": null
+          }
+        }
+      },
+      "warnings": [
+        "Coordenadas repetidas (duplicatas de campo/estação): 1 linhas extras em 1 pontos únicos.",
+        "CSV bruto contém 576 células preenchidas com espaço (' ') em vez de vazio.",
+        "Apenas 2 elementos populados (AU, AG) em ppb."
+      ],
+      "errors": []
+    },
+    {
+      "relative_path": "reference_maps/folha_ipora_se22vb_referencia.json",
+      "category": "reference_json",
+      "exists": true,
+      "size_bytes": 1863,
+      "size_mb": 0.0018,
+      "sha256": "b309bb7a29c4a6f6419ee7f1cce6123c77c1db5f065ac10054dc6662e88c7ebf",
+      "utf8_valid": true,
+      "has_utf8_bom": false,
+      "has_null_bytes": false,
+      "mojibake_count": 0,
+      "line_endings": {
+        "crlf": 38,
+        "lf": 0
+      },
+      "metrics": {
+        "keys": [
+          "folha",
+          "escala",
+          "fonte",
+          "bbox_wgs84",
+          "clima_koppen",
+          "unidades_metalogeneticas_chave",
+          "jazimentos_catalogados"
+        ],
+        "unidades_metalogeneticas_count": 4,
+        "vertex_count": 2,
+        "out_of_brazil_vertices": 0,
+        "bbox": {
+          "lat_min": -17.0,
+          "lat_max": -16.0,
+          "lon_min": -52.5,
+          "lon_max": -51.0
+        }
+      },
+      "warnings": [],
+      "errors": []
+    },
+    {
+      "relative_path": "reference_maps/sgb_distritos_auriferos_br.geojson",
+      "category": "reference_geojson",
+      "exists": true,
+      "size_bytes": 3243907,
+      "size_mb": 3.0936,
+      "sha256": "50c8050ceca0b2f4bb585e10436d106eb509efaf00911eb9ae3bc97f99aef764",
+      "utf8_valid": true,
+      "has_utf8_bom": false,
+      "has_null_bytes": false,
+      "mojibake_count": 0,
+      "line_endings": {
+        "crlf": 0,
+        "lf": 0
+      },
+      "metrics": {
+        "feature_count": 94,
+        "geometry_types": {
+          "Polygon": 93,
+          "MultiPolygon": 1
+        },
+        "vertex_count": 76053,
+        "out_of_brazil_vertices": 0,
+        "bbox": {
+          "lat_min": -31.196478,
+          "lat_max": 2.723071,
+          "lon_min": -69.974651,
+          "lon_max": -36.111988
+        }
+      },
+      "warnings": [],
+      "errors": []
+    },
+    {
+      "relative_path": "reference_maps/sgb_estruturas_falhas_regioes.json",
+      "category": "reference_json",
+      "exists": true,
+      "size_bytes": 1604252,
+      "size_mb": 1.5299,
+      "sha256": "91159d76ede3023379b1f6c0854582f6915aabed3acd30c8db8ed1364a4ff133",
+      "utf8_valid": true,
+      "has_utf8_bom": false,
+      "has_null_bytes": false,
+      "mojibake_count": 0,
+      "line_endings": {
+        "crlf": 0,
+        "lf": 0
+      },
+      "metrics": {
+        "record_count": 4001,
+        "unique_fid_count": 4001,
+        "geometry_field": "paths",
+        "vertex_count": 43603,
+        "out_of_brazil_vertices": 0,
+        "bbox": {
+          "lat_min": -21.0753,
+          "lat_max": -2.2712,
+          "lon_min": -60.2348,
+          "lon_max": -42.5508
+        }
+      },
+      "warnings": [],
+      "errors": []
+    },
+    {
+      "relative_path": "reference_maps/sgb_litologia_estados_regioes.json",
+      "category": "reference_json",
+      "exists": true,
+      "size_bytes": 4220256,
+      "size_mb": 4.0247,
+      "sha256": "937f6b2bd56b8cce00eb37085f22a534de820ec41b68e7a1c069a895af415aba",
+      "utf8_valid": true,
+      "has_utf8_bom": false,
+      "has_null_bytes": false,
+      "mojibake_count": 0,
+      "line_endings": {
+        "crlf": 0,
+        "lf": 0
+      },
+      "metrics": {
+        "record_count": 7183,
+        "unique_oid_count": 7183,
+        "uf_counts": {
+          "GO": 2882,
+          "MT": 957,
+          "MG": 590,
+          "PA": 2754
+        },
+        "geometry_field": "ring",
+        "vertex_count": 100725,
+        "out_of_brazil_vertices": 0,
+        "bbox": {
+          "lat_min": -21.324,
+          "lat_max": -1.87,
+          "lon_min": -61.517,
+          "lon_max": -42.303
+        }
+      },
+      "warnings": [],
+      "errors": []
+    },
+    {
+      "relative_path": "reference_maps/sgb_ocorrencias_minerais_go_mt_mg_pa.csv",
+      "category": "reference_csv",
+      "exists": true,
+      "size_bytes": 1729395,
+      "size_mb": 1.6493,
+      "sha256": "87b1d45442b334966e907c41e5a04bc01b28b5275e1ed7014dc82f3fc63c3504",
+      "utf8_valid": true,
+      "has_utf8_bom": false,
+      "has_null_bytes": false,
+      "mojibake_count": 0,
+      "line_endings": {
+        "crlf": 13236,
+        "lf": 0
+      },
+      "metrics": {
+        "uf_counts": {
+          "GO": 1794,
+          "MT": 889,
+          "MG": 7562,
+          "PA": 2581,
+          "AP": 409
+        },
+        "gold_count": 3032,
+        "gold_companion_count": 671,
+        "delimiter": ",",
+        "row_count": 13235,
+        "column_count": 16,
+        "columns": [
+          "OBJECTID",
+          "longitude",
+          "latitude",
+          "UF",
+          "MUNICIPIO",
+          "TOPONIMIA",
+          "CODIGO_FOLHA",
+          "FOLHA",
+          "STATUS_ECONOMICO",
+          "IMPORTANCIA",
+          "SUBSTANCIAS",
+          "ROCHAS_HOSPEDEIRAS",
+          "ROCHAS_ENCAIXANTES",
+          "TIPOS_ALTERACAO",
+          "is_gold",
+          "is_gold_companion"
+        ],
+        "ragged_row_count": 0,
+        "exact_duplicate_rows": 0,
+        "invalid_coord_rows": 0,
+        "out_of_brazil_rows": 0,
+        "out_of_goias_rows": 10891,
+        "coordinate_duplicate_pairs": 35,
+        "coordinate_duplicate_extra_rows": 35,
+        "whitespace_only_cells": 14,
+        "formula_risk_cells": 0,
+        "bbox": {
+          "lat_min": -22.869922,
+          "lat_max": 3.810481,
+          "lon_min": -61.570731,
+          "lon_max": -39.921724
+        },
+        "identifiers": {
+          "OBJECTID": {
+            "unique": 13235,
+            "empty": 0,
+            "duplicate_extra_rows": 0,
+            "whitespace_padded": 0
+          }
+        }
+      },
+      "warnings": [
+        "Coordenadas repetidas (duplicatas de campo/estação): 35 linhas extras em 35 pontos únicos.",
+        "CSV bruto contém 14 células preenchidas com espaço (' ') em vez de vazio.",
+        "Arquivo nomeado 'go_mt_mg_pa' também contém 409 ocorrências do Amapá (AP)."
+      ],
+      "errors": []
+    },
+    {
+      "relative_path": "reference_maps/sgb_provincias_auriferas_br.geojson",
+      "category": "reference_geojson",
+      "exists": true,
+      "size_bytes": 871429,
+      "size_mb": 0.8311,
+      "sha256": "3494aea087999a8347ff18334d827cdc688dd867e80602d0fa99acfabbf6cb71",
+      "utf8_valid": true,
+      "has_utf8_bom": false,
+      "has_null_bytes": false,
+      "mojibake_count": 0,
+      "line_endings": {
+        "crlf": 0,
+        "lf": 0
+      },
+      "metrics": {
+        "feature_count": 20,
+        "geometry_types": {
+          "Polygon": 20
+        },
+        "vertex_count": 20737,
+        "out_of_brazil_vertices": 0,
+        "bbox": {
+          "lat_min": -30.969723,
+          "lat_max": 4.741543,
+          "lon_min": -65.451513,
+          "lon_max": -38.881631
+        }
+      },
+      "warnings": [],
+      "errors": []
+    }
+  ],
+  "processed_files": [
+    {
+      "relative_path": "processed/ipora_oeste_ready.csv",
+      "category": "processed_csv",
+      "exists": true,
+      "size_bytes": 16621,
+      "size_mb": 0.0159,
+      "sha256": "756ba420ed86bbd1410101a2ab13cee5d755ce3d3c05ca7854439b301217d581",
+      "utf8_valid": true,
+      "has_utf8_bom": false,
+      "has_null_bytes": false,
+      "mojibake_count": 0,
+      "line_endings": {
+        "crlf": 0,
+        "lf": 113
+      },
+      "metrics": {
+        "delimiter": ",",
+        "row_count": 112,
+        "column_count": 9,
+        "columns": [
+          "sample_id",
+          "region",
+          "matrix",
+          "fonte_campanha",
+          "latitude",
+          "longitude",
+          "au_ppb",
+          "ag_mgkg",
+          "hg_ppb"
+        ],
+        "ragged_row_count": 0,
+        "exact_duplicate_rows": 0,
+        "invalid_coord_rows": 0,
+        "out_of_brazil_rows": 0,
+        "out_of_goias_rows": 0,
+        "coordinate_duplicate_pairs": 1,
+        "coordinate_duplicate_extra_rows": 1,
+        "whitespace_only_cells": 0,
+        "formula_risk_cells": 0,
+        "bbox": {
+          "lat_min": -17.0775,
+          "lat_max": -15.626111,
+          "lon_min": -52.523611,
+          "lon_max": -50.006111
+        },
+        "identifiers": {
+          "sample_id": {
+            "unique": 112,
+            "empty": 0,
+            "duplicate_extra_rows": 0,
+            "whitespace_padded": 0
+          }
+        },
+        "populated_geochem_columns": [
+          "au_ppb",
+          "ag_mgkg",
+          "hg_ppb"
+        ],
+        "empty_geochem_columns": [],
+        "geochem_summary": {
+          "au_ppb": {
+            "non_empty": 112,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.1,
+            "median": 0.9,
+            "max": 35.4
+          },
+          "ag_mgkg": {
+            "non_empty": 112,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.001,
+            "median": 0.013,
+            "max": 0.058
+          },
+          "hg_ppb": {
+            "non_empty": 112,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 2.5,
+            "median": 14.0,
+            "max": 36.0
+          }
+        }
+      },
+      "warnings": [
+        "Coordenadas repetidas (duplicatas de campo/estação): 1 linhas extras em 1 pontos únicos."
+      ],
+      "errors": []
+    },
+    {
+      "relative_path": "processed/pontalina_bateia_ready.csv",
+      "category": "processed_csv",
+      "exists": true,
+      "size_bytes": 32489,
+      "size_mb": 0.031,
+      "sha256": "2957fc8de8b2423d9d188913bdf99e85a2c5f51b96f1d5d4065e91fc3f419125",
+      "utf8_valid": true,
+      "has_utf8_bom": false,
+      "has_null_bytes": false,
+      "mojibake_count": 0,
+      "line_endings": {
+        "crlf": 0,
+        "lf": 283
+      },
+      "metrics": {
+        "delimiter": ",",
+        "row_count": 282,
+        "column_count": 15,
+        "columns": [
+          "sample_id",
+          "region",
+          "matrix",
+          "fonte_campanha",
+          "latitude",
+          "longitude",
+          "au_ppb",
+          "ag_mgkg",
+          "cu_mgkg",
+          "pb_mgkg",
+          "ba_mgkg",
+          "ni_mgkg",
+          "cr_mgkg",
+          "co_mgkg",
+          "mn_mgkg"
+        ],
+        "ragged_row_count": 0,
+        "exact_duplicate_rows": 0,
+        "invalid_coord_rows": 0,
+        "out_of_brazil_rows": 0,
+        "out_of_goias_rows": 0,
+        "coordinate_duplicate_pairs": 1,
+        "coordinate_duplicate_extra_rows": 1,
+        "whitespace_only_cells": 0,
+        "formula_risk_cells": 0,
+        "bbox": {
+          "lat_min": -18.859722,
+          "lat_max": -13.005236,
+          "lon_min": -49.984444,
+          "lon_max": -46.059722
+        },
+        "identifiers": {
+          "sample_id": {
+            "unique": 282,
+            "empty": 0,
+            "duplicate_extra_rows": 0,
+            "whitespace_padded": 0
+          }
+        },
+        "populated_geochem_columns": [
+          "au_ppb",
+          "ag_mgkg",
+          "cu_mgkg",
+          "pb_mgkg",
+          "ba_mgkg",
+          "ni_mgkg",
+          "cr_mgkg",
+          "co_mgkg",
+          "mn_mgkg"
+        ],
+        "empty_geochem_columns": [],
+        "geochem_summary": {
+          "au_ppb": {
+            "non_empty": 282,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 25.0,
+            "median": 250.0,
+            "max": 500000.0
+          },
+          "ag_mgkg": {
+            "non_empty": 2,
+            "empty": 280,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.5,
+            "median": 150.25,
+            "max": 300.0
+          },
+          "cu_mgkg": {
+            "non_empty": 3,
+            "empty": 279,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 2.5,
+            "median": 10.0,
+            "max": 30.0
+          },
+          "pb_mgkg": {
+            "non_empty": 4,
+            "empty": 278,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 70.0,
+            "median": 150.0,
+            "max": 150.0
+          },
+          "ba_mgkg": {
+            "non_empty": 4,
+            "empty": 278,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 100.0,
+            "median": 250.0,
+            "max": 5000.0
+          },
+          "ni_mgkg": {
+            "non_empty": 4,
+            "empty": 278,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 5.0,
+            "median": 10.0,
+            "max": 50.0
+          },
+          "cr_mgkg": {
+            "non_empty": 4,
+            "empty": 278,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 300.0,
+            "median": 500.0,
+            "max": 1500.0
+          },
+          "co_mgkg": {
+            "non_empty": 4,
+            "empty": 278,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 10.0,
+            "median": 15.0,
+            "max": 30.0
+          },
+          "mn_mgkg": {
+            "non_empty": 4,
+            "empty": 278,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 100.0,
+            "median": 650.0,
+            "max": 1000.0
+          }
+        }
+      },
+      "warnings": [
+        "Coordenadas repetidas (duplicatas de campo/estação): 1 linhas extras em 1 pontos únicos."
+      ],
+      "errors": []
+    },
+    {
+      "relative_path": "processed/metalogenia_goias_ready.csv",
+      "category": "processed_csv",
+      "exists": true,
+      "size_bytes": 294937,
+      "size_mb": 0.2813,
+      "sha256": "7a59af21a5f6dd3dfaa581d3fd8059181f7cfaa47f49f43d37183261da5d9eda",
+      "utf8_valid": true,
+      "has_utf8_bom": false,
+      "has_null_bytes": false,
+      "mojibake_count": 0,
+      "line_endings": {
+        "crlf": 0,
+        "lf": 1736
+      },
+      "metrics": {
+        "delimiter": ",",
+        "row_count": 1735,
+        "column_count": 21,
+        "columns": [
+          "sample_id",
+          "region",
+          "matrix",
+          "fonte_campanha",
+          "latitude",
+          "longitude",
+          "au_ppb",
+          "as_mgkg",
+          "w_mgkg",
+          "ag_mgkg",
+          "te_mgkg",
+          "hg_mgkg",
+          "cu_mgkg",
+          "zn_mgkg",
+          "pb_mgkg",
+          "ba_mgkg",
+          "ni_mgkg",
+          "cr_mgkg",
+          "co_mgkg",
+          "fe_pct",
+          "mn_mgkg"
+        ],
+        "ragged_row_count": 0,
+        "exact_duplicate_rows": 0,
+        "invalid_coord_rows": 0,
+        "out_of_brazil_rows": 0,
+        "out_of_goias_rows": 0,
+        "coordinate_duplicate_pairs": 153,
+        "coordinate_duplicate_extra_rows": 153,
+        "whitespace_only_cells": 0,
+        "formula_risk_cells": 0,
+        "bbox": {
+          "lat_min": -13.944158,
+          "lat_max": -12.300396,
+          "lon_min": -49.500321,
+          "lon_max": -47.0018
+        },
+        "identifiers": {
+          "sample_id": {
+            "unique": 1735,
+            "empty": 0,
+            "duplicate_extra_rows": 0,
+            "whitespace_padded": 0
+          }
+        },
+        "populated_geochem_columns": [
+          "au_ppb",
+          "as_mgkg",
+          "w_mgkg",
+          "ag_mgkg",
+          "te_mgkg",
+          "hg_mgkg",
+          "cu_mgkg",
+          "zn_mgkg",
+          "pb_mgkg",
+          "ba_mgkg",
+          "ni_mgkg",
+          "cr_mgkg",
+          "co_mgkg",
+          "fe_pct",
+          "mn_mgkg"
+        ],
+        "empty_geochem_columns": [],
+        "geochem_summary": {
+          "au_ppb": {
+            "non_empty": 1735,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.05,
+            "median": 0.05,
+            "max": 0.05
+          },
+          "as_mgkg": {
+            "non_empty": 1735,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.5,
+            "median": 0.5,
+            "max": 33.0
+          },
+          "w_mgkg": {
+            "non_empty": 25,
+            "empty": 1710,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 1.0,
+            "median": 1.0,
+            "max": 7.0
+          },
+          "ag_mgkg": {
+            "non_empty": 1735,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.005,
+            "median": 0.005,
+            "max": 2.27
+          },
+          "te_mgkg": {
+            "non_empty": 1735,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.025,
+            "median": 0.025,
+            "max": 8.15
+          },
+          "hg_mgkg": {
+            "non_empty": 1735,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.005,
+            "median": 0.005,
+            "max": 0.58
+          },
+          "cu_mgkg": {
+            "non_empty": 176,
+            "empty": 1559,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 1.0,
+            "median": 4.5,
+            "max": 80.0
+          },
+          "zn_mgkg": {
+            "non_empty": 1713,
+            "empty": 22,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 1.0,
+            "median": 10.0,
+            "max": 132.0
+          },
+          "pb_mgkg": {
+            "non_empty": 159,
+            "empty": 1576,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 1.0,
+            "median": 5.0,
+            "max": 52.0
+          },
+          "ba_mgkg": {
+            "non_empty": 1711,
+            "empty": 24,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 5.0,
+            "median": 36.0,
+            "max": 435.0
+          },
+          "ni_mgkg": {
+            "non_empty": 192,
+            "empty": 1543,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 1.0,
+            "median": 4.0,
+            "max": 56.0
+          },
+          "cr_mgkg": {
+            "non_empty": 1726,
+            "empty": 9,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 1.0,
+            "median": 15.0,
+            "max": 418.0
+          },
+          "co_mgkg": {
+            "non_empty": 165,
+            "empty": 1570,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 1.0,
+            "median": 2.0,
+            "max": 42.0
+          },
+          "fe_pct": {
+            "non_empty": 18,
+            "empty": 1717,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 1.0,
+            "median": 1.0,
+            "max": 4.0
+          },
+          "mn_mgkg": {
+            "non_empty": 1734,
+            "empty": 1,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 14.0,
+            "median": 155.5,
+            "max": 2839.0
+          }
+        }
+      },
+      "warnings": [
+        "Coordenadas repetidas (duplicatas de campo/estação): 153 linhas extras em 153 pontos únicos."
+      ],
+      "errors": []
+    },
+    {
+      "relative_path": "processed/ambiental_sedimento_ready.csv",
+      "category": "processed_csv",
+      "exists": true,
+      "size_bytes": 21162,
+      "size_mb": 0.0202,
+      "sha256": "11dc7c5864b5f9bedffaac9c499f879f92bc918bde7125b47184702c540e9774",
+      "utf8_valid": true,
+      "has_utf8_bom": false,
+      "has_null_bytes": false,
+      "mojibake_count": 0,
+      "line_endings": {
+        "crlf": 0,
+        "lf": 100
+      },
+      "metrics": {
+        "delimiter": ",",
+        "row_count": 99,
+        "column_count": 19,
+        "columns": [
+          "sample_id",
+          "region",
+          "matrix",
+          "fonte_campanha",
+          "latitude",
+          "longitude",
+          "au_ppb",
+          "as_mgkg",
+          "hg_ppb",
+          "cu_mgkg",
+          "zn_mgkg",
+          "pb_mgkg",
+          "mo_mgkg",
+          "ba_mgkg",
+          "ni_mgkg",
+          "cr_mgkg",
+          "co_mgkg",
+          "fe_pct",
+          "mn_mgkg"
+        ],
+        "ragged_row_count": 0,
+        "exact_duplicate_rows": 0,
+        "invalid_coord_rows": 0,
+        "out_of_brazil_rows": 0,
+        "out_of_goias_rows": 0,
+        "coordinate_duplicate_pairs": 0,
+        "coordinate_duplicate_extra_rows": 0,
+        "whitespace_only_cells": 0,
+        "formula_risk_cells": 0,
+        "bbox": {
+          "lat_min": -16.968611,
+          "lat_max": -16.172778,
+          "lon_min": -49.611389,
+          "lon_max": -49.052222
+        },
+        "identifiers": {
+          "sample_id": {
+            "unique": 99,
+            "empty": 0,
+            "duplicate_extra_rows": 0,
+            "whitespace_padded": 0
+          }
+        },
+        "populated_geochem_columns": [
+          "au_ppb",
+          "as_mgkg",
+          "hg_ppb",
+          "cu_mgkg",
+          "zn_mgkg",
+          "pb_mgkg",
+          "mo_mgkg",
+          "ba_mgkg",
+          "ni_mgkg",
+          "cr_mgkg",
+          "co_mgkg",
+          "fe_pct",
+          "mn_mgkg"
+        ],
+        "empty_geochem_columns": [],
+        "geochem_summary": {
+          "au_ppb": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 19,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.0,
+            "median": 0.3,
+            "max": 151.1
+          },
+          "as_mgkg": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 5,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.0,
+            "median": 0.4,
+            "max": 3.8
+          },
+          "hg_ppb": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 37,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.0,
+            "median": 5.0,
+            "max": 167.0
+          },
+          "cu_mgkg": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 1.35,
+            "median": 10.36,
+            "max": 44.34
+          },
+          "zn_mgkg": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 4.0,
+            "median": 16.0,
+            "max": 41.5
+          },
+          "pb_mgkg": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 2.7,
+            "median": 6.36,
+            "max": 16.86
+          },
+          "mo_mgkg": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.05,
+            "median": 0.21,
+            "max": 1.37
+          },
+          "ba_mgkg": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 4.9,
+            "median": 34.8,
+            "max": 218.8
+          },
+          "ni_mgkg": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 1.0,
+            "median": 8.0,
+            "max": 48.8
+          },
+          "cr_mgkg": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 10.5,
+            "median": 54.4,
+            "max": 233.1
+          },
+          "co_mgkg": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 1.0,
+            "median": 5.9,
+            "max": 49.8
+          },
+          "fe_pct": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.39,
+            "median": 1.97,
+            "max": 12.56
+          },
+          "mn_mgkg": {
+            "non_empty": 99,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 55.0,
+            "median": 277.0,
+            "max": 3700.0
+          }
+        }
+      },
+      "warnings": [],
+      "errors": []
+    },
+    {
+      "relative_path": "processed/noroeste_goias_ready.csv",
+      "category": "processed_csv",
+      "exists": true,
+      "size_bytes": 4825,
+      "size_mb": 0.0046,
+      "sha256": "fc4bc2ed6a6279223e3535894442f72938ff8bb7f0b96476ab0cf9cd04339ba7",
+      "utf8_valid": true,
+      "has_utf8_bom": false,
+      "has_null_bytes": false,
+      "mojibake_count": 0,
+      "line_endings": {
+        "crlf": 0,
+        "lf": 49
+      },
+      "metrics": {
+        "delimiter": ",",
+        "row_count": 48,
+        "column_count": 8,
+        "columns": [
+          "sample_id",
+          "region",
+          "matrix",
+          "fonte_campanha",
+          "latitude",
+          "longitude",
+          "au_ppb",
+          "ag_mgkg"
+        ],
+        "ragged_row_count": 0,
+        "exact_duplicate_rows": 0,
+        "invalid_coord_rows": 0,
+        "out_of_brazil_rows": 0,
+        "out_of_goias_rows": 0,
+        "coordinate_duplicate_pairs": 1,
+        "coordinate_duplicate_extra_rows": 1,
+        "whitespace_only_cells": 0,
+        "formula_risk_cells": 0,
+        "bbox": {
+          "lat_min": -13.918056,
+          "lat_max": -13.506667,
+          "lon_min": -49.978611,
+          "lon_max": -49.509167
+        },
+        "identifiers": {
+          "sample_id": {
+            "unique": 48,
+            "empty": 0,
+            "duplicate_extra_rows": 0,
+            "whitespace_padded": 0
+          }
+        },
+        "populated_geochem_columns": [
+          "au_ppb",
+          "ag_mgkg"
+        ],
+        "empty_geochem_columns": [],
+        "geochem_summary": {
+          "au_ppb": {
+            "non_empty": 48,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.1,
+            "median": 0.3,
+            "max": 1.3
+          },
+          "ag_mgkg": {
+            "non_empty": 48,
+            "empty": 0,
+            "censored": 0,
+            "zero": 0,
+            "negative": 0,
+            "missing_token": 0,
+            "min": 0.001,
+            "median": 0.005,
+            "max": 0.029
+          }
+        }
+      },
+      "warnings": [
+        "Coordenadas repetidas (duplicatas de campo/estação): 1 linhas extras em 1 pontos únicos."
+      ],
+      "errors": []
+    }
+  ]
+}

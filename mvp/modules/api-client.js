@@ -191,6 +191,9 @@
     const resolvedName = String(fileName || (fileOrBlob && fileOrBlob.name) || "amostras.csv");
     formData.append("file", fileOrBlob, resolvedName);
     formData.append("dataset_name", resolvedName);
+    if (options.projectName && String(options.projectName).trim()) {
+      formData.append("project_name", String(options.projectName).trim().slice(0, 120));
+    }
     formData.append("intent", options.intent || DEFAULT_INTENT);
 
     return requestJson(
@@ -210,6 +213,9 @@
       intent: options.intent || DEFAULT_INTENT,
       samples: Array.isArray(samples) ? samples : [],
     };
+    if (options.projectName && String(options.projectName).trim()) {
+      payload.project_name = String(options.projectName).trim().slice(0, 120);
+    }
     return requestJson(
       "/api/v1/predict",
       {
@@ -250,6 +256,30 @@
   async function listFeedback(predictionId) {
     const query = predictionId ? `?prediction_id=${encodeURIComponent(predictionId)}` : "";
     return requestJson(`/api/v1/feedback${query}`, { method: "GET", requireAuth: true }, 8000);
+  }
+
+  async function retrain({ commodity = "ouro", projectName = null, topK = 20 } = {}) {
+    const body = {
+      commodity: String(commodity || "ouro").trim().toLowerCase(),
+      top_k: Number.isFinite(Number(topK)) ? Math.max(1, Math.min(200, Math.round(Number(topK)))) : 20,
+    };
+    if (projectName && String(projectName).trim()) {
+      body.project_name = String(projectName).trim().slice(0, 120);
+    }
+    return requestJson(
+      "/api/v1/retrain",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        requireAuth: true,
+      },
+      25000,
+    );
+  }
+
+  async function getRetrainHistory() {
+    return requestJson("/api/v1/retrain/history", { method: "GET", requireAuth: true }, 8000);
   }
 
   async function exportGis({ format = "geojson", crs = "epsg4326", predictionId = null, status = null } = {}) {
@@ -337,6 +367,8 @@
     predictJson,
     submitFeedback,
     listFeedback,
+    retrain,
+    getRetrainHistory,
     exportGis,
   };
 })(typeof window !== "undefined" ? window : globalThis);

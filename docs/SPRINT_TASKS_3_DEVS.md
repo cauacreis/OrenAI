@@ -125,30 +125,15 @@ Objetivo: conectar Frontend -> Backend FastAPI -> Motor MAPDA + Agentes MAS + Pe
 
 ### Alerrandro (QA E2E, Dados SGB & Infra Docker/PostGIS)
 
-#### `TASK-A1` — Subida Real Docker + PostGIS + Teste E2E de Piloto
-- **Responsável:** Alerrandro
-- **Branch:** `infra/alerrandro-docker-postgis-e2e`
-- **Arquivos alvo:** `scripts/smoke_pilot_e2e.py`, `tests/e2e/test_docker_pilot_e2e.py`, `infra/RUNBOOK_DOCKER_PILOTO.md`
-- **Escopo:**
-  - Subir o stack completo com `docker compose up --build` contra o container `postgis/postgis:16-3.4-alpine` real, validando healthchecks de `db`, `backend` (`:8000`) e `frontend` (`:8787`).
-  - Criar script `scripts/smoke_pilot_e2e.py` que autentica via `X-API-Key` / JWT, envia CSV PT-BR/UTM no `POST /api/v1/predict`, registra `POST /api/v1/feedback`, baixa `.gpkg` via `GET /api/v1/export` (validando integridade SQLite OGC) e confirma persistência após reiniciar o container `backend`.
-  - Documentar passos de deploy/troubleshooting no runbook `infra/RUNBOOK_DOCKER_PILOTO.md`.
-- **Teste obrigatório no PR:**
-  ```powershell
-  docker compose config -q; .\.venv\Scripts\python.exe scripts/smoke_pilot_e2e.py
-  ```
+#### `TASK-A1` — Subida Real Docker + PostGIS + Teste E2E de Piloto ✅ CONCLUÍDA (PR #13)
+- **Responsável:** Alerrandro (`arerandoro`)
+- **Status:** Mergeada na `main` em `3e4e131` (commit `48daf8d`). *Nota:* fluxo `uvicorn` + SQLite + OGC GeoPackage validado; teste contra Docker/PostGIS vivo (`test_live_docker_compose_stack_if_enabled`) fica `SKIPPED` quando `ORENAI_RUN_LIVE_DOCKER_E2E` não está ativo.
+- **Entregue:** `scripts/smoke_pilot_e2e.py`, `tests/e2e/test_docker_pilot_e2e.py`, `infra/RUNBOOK_DOCKER_PILOTO.md`.
 
-#### `TASK-A2` — Auditoria dos 12 Datasets SGB (`data/goias_sgb/`) + Presets Validados
-- **Responsável:** Alerrandro
-- **Branch:** `data/alerrandro-sgb-presets-qa`
-- **Arquivos alvo:** `scripts/validate_sgb_catalog.py`, `data/goias_sgb/processed/`, `tests/integration/test_sgb_catalog.py`
-- **Escopo:**
-  - Auditar os 12 arquivos em `data/goias_sgb/` (encoding UTF-8, coordenadas válidas no Brasil/Goiás, detecção de linhas corrompidas ou duplicadas).
-  - Gerar recortes limpos prontos para demo em `data/goias_sgb/processed/` (ex.: `ipora_oeste_ready.csv` e `pontalina_bateia_ready.csv`) respeitando o limite <25 MB do CI.
-- **Teste obrigatório no PR:**
-  ```powershell
-  .\.venv\Scripts\python.exe -m pytest tests/integration/test_sgb_catalog.py -v
-  ```
+#### `TASK-A2` — Auditoria dos 12 Datasets SGB (`data/goias_sgb/`) + Presets Validados ✅ CONCLUÍDA (PR #12)
+- **Responsável:** Alerrandro (`arerandoro`)
+- **Status:** Mergeada na `main` em `db79513` (commit `a497637`).
+- **Entregue:** `scripts/validate_sgb_catalog.py`, presets limpos em `data/goias_sgb/processed/` (`ipora_oeste_ready.csv`, `pontalina_bateia_ready.csv`, `ambiental_sedimento_ready.csv`, `metalogenia_goias_ready.csv`, `noroeste_goias_ready.csv`, `presets_manifest.json`, `sgb_catalog_audit.json`) e `tests/integration/test_sgb_catalog.py`.
 
 ---
 
@@ -232,7 +217,7 @@ Objetivo: conectar Frontend -> Backend FastAPI -> Motor MAPDA + Agentes MAS + Pe
 
 ## 7. Resumo Rápido — O que cada um puxa AGORA na Onda 3
 
-1. **Alerrandro:** `infra/alerrandro-docker-postgis-e2e` (`TASK-A1` Docker/PostGIS + smoke E2E) e depois `data/alerrandro-sgb-presets-qa` (`TASK-A2` auditoria de `data/goias_sgb/`).
+1. **Alerrandro:** `TASK-A1` (PR #13) e `TASK-A2` (PR #12) concluídas (`data/goias_sgb/processed/` prontos para Gabryel e Rafael). Próximo passo opcional: validar `ORENAI_RUN_LIVE_DOCKER_E2E=1` com `docker compose up --build` ligado.
 2. **Cauã:** `TASK-C5` e `TASK-C6` concluídas (prontas para consumo por `TASK-R5`, `TASK-R6` e `TASK-A1`). Próximo foco: revisar PRs de Alerrandro, Gabryel e Rafael.
 3. **Gabryel:** `ml/gabryel-regional-features-and-s2` (`TASK-G5` referência SGB sem `scratch/`) e `ml/gabryel-multi-region-benchmark` (`TASK-G6`).
 4. **Rafael:** `feat/rafael-uncertainty-col-and-sgb-presets` (`TASK-R5`) e `feat/rafael-audit-badge-and-mobile` (`TASK-R6`).

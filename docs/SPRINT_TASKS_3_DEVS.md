@@ -154,25 +154,17 @@ Objetivo: conectar Frontend -> Backend FastAPI -> Motor MAPDA + Agentes MAS + Pe
 
 ### Cauã (Backend Active Learning, Projetos & Laudo SHA-256)
 
-#### `TASK-C5` — Endpoint `/api/v1/retrain` (Active Learning com HITL) + Campanhas por Projeto
+#### `TASK-C5` — Endpoint `/api/v1/retrain` (Active Learning com HITL) + Campanhas por Projeto ✅ CONCLUÍDA
 - **Responsável:** Cauã
-- **Branch:** `feat/caua-active-learning-endpoint`
-- **Depende de:** `mapda/active_learning.py` (já na `main`)
-- **Arquivos alvo:** `backend/routers/retrain.py`, `backend/services/retrainer.py`, `backend/schemas.py`, `docs/API_CONTRACT.md`, `tests/backend/test_retrain_and_projects.py`
-- **Escopo:**
-  - Criar `POST /api/v1/retrain` (restrito por tenant e `role`) lendo decisões `confirmado`/`rejeitado` de `HitlFeedback` e executando `mapda/active_learning.py` para gerar recalibração isolada por tenant e commodity (Regra `RN-003`).
-  - Adicionar campo opcional `project_name` nas execuções de `PredictionRun` para organizar múltiplas campanhas da mesma mineradora.
+- **Entregue:** `backend/routers/retrain.py`, `backend/services/retrainer.py`, `project_name` em `PredictionRun`, `tests/backend/test_retrain_and_projects.py` (plugado em `mapda/active_learning.py` com isolamento por tenant, RBAC `geologist`/`manager` e Regra `RN-003`).
 - **Teste obrigatório no PR:**
   ```powershell
   .\.venv\Scripts\python.exe -m pytest tests/backend/test_retrain_and_projects.py -v
   ```
 
-#### `TASK-C6` — Laudo Técnico Imutável com Hash SHA-256 (`POST /api/v1/reports/{prediction_id}`)
+#### `TASK-C6` — Laudo Técnico Imutável com Hash SHA-256 (`POST /api/v1/reports/{prediction_id}`) ✅ CONCLUÍDA
 - **Responsável:** Cauã
-- **Branch:** `feat/caua-audit-report-sha256`
-- **Arquivos alvo:** `backend/db.py`, `backend/routers/reports.py`, `backend/schemas.py`, `docs/API_CONTRACT.md`, `tests/backend/test_audit_reports.py`
-- **Escopo:**
-  - Implementar tabela `ReportArtifact` prevista em `docs/ARCHITECTURE.md` e endpoint `POST /api/v1/reports/{prediction_id}` congelando alvos revisados, métricas de quartil/incerteza e resumo TreeSHAP com assinatura **hash SHA-256** verificável (`GET /api/v1/reports/{report_id}/verify`).
+- **Entregue:** tabela `ReportArtifact` em `backend/db.py`, `backend/routers/reports.py`, `tests/backend/test_audit_reports.py` (`POST /api/v1/reports/{prediction_id}`, `GET /api/v1/reports/{report_id}` e `/verify`).
 - **Teste obrigatório no PR:**
   ```powershell
   .\.venv\Scripts\python.exe -m pytest tests/backend/test_audit_reports.py -v
@@ -241,10 +233,8 @@ Objetivo: conectar Frontend -> Backend FastAPI -> Motor MAPDA + Agentes MAS + Pe
 ## 7. Resumo Rápido — O que cada um puxa AGORA na Onda 3
 
 1. **Alerrandro:** `infra/alerrandro-docker-postgis-e2e` (`TASK-A1` Docker/PostGIS + smoke E2E) e depois `data/alerrandro-sgb-presets-qa` (`TASK-A2` auditoria de `data/goias_sgb/`).
-2. **Cauã:** `feat/caua-active-learning-endpoint` (`TASK-C5` `/api/v1/retrain`) e `feat/caua-audit-report-sha256` (`TASK-C6` laudos imutáveis).
+2. **Cauã:** `TASK-C5` e `TASK-C6` concluídas (prontas para consumo por `TASK-R5`, `TASK-R6` e `TASK-A1`). Próximo foco: revisar PRs de Alerrandro, Gabryel e Rafael.
 3. **Gabryel:** `ml/gabryel-regional-features-and-s2` (`TASK-G5` referência SGB sem `scratch/`) e `ml/gabryel-multi-region-benchmark` (`TASK-G6`).
 4. **Rafael:** `feat/rafael-uncertainty-col-and-sgb-presets` (`TASK-R5`) e `feat/rafael-audit-badge-and-mobile` (`TASK-R6`).
-
-**Regra de Ouro:** ninguém faz `git push origin main` direto e ninguém edita fora das próprias pastas sem combinar no PR antes.
 
 **Regra de Ouro:** ninguém faz `git push origin main` direto e ninguém edita fora das próprias pastas sem combinar no PR antes.

@@ -281,6 +281,20 @@ def _fallback_uncertainty(score: float, warnings: list[str]) -> tuple[float, str
     return round(val, 4), level
 
 
+def _extract_raw_features(row: pd.Series) -> dict[str, Any]:
+    raw: dict[str, Any] = {
+        "FONTE": str(row.get("FONTE") or "API_UPLOAD"),
+        "unidade_litologica": str(row.get("unidade_litologica") or row.get("region") or "N/D"),
+    }
+    if row.get("dist_falha_km") is not None and pd.notna(row.get("dist_falha_km")):
+        raw["dist_falha_km"] = float(row["dist_falha_km"])
+    for elem in _ELEM_ALIASES:
+        val = row.get(elem)
+        if val is not None and pd.notna(val):
+            raw[elem] = float(val)
+    return raw
+
+
 def _attach_market_metrics(targets: list[dict[str, Any]]) -> None:
     """Preenche percentil empírico, quartil (Q1-Q4) e fallback de incerteza."""
     if not targets:
@@ -365,6 +379,7 @@ def run_prediction(rows: list[dict[str, Any]]) -> dict[str, Any]:
                     "shap_factors": factors,
                     "shap_breakdown": breakdown,
                     "data_warnings": _collect_data_warnings(row, has_mapda_pkg),
+                    "raw_features": _extract_raw_features(row),
                     "dist_gold_km": row.get("dist_gold_km"),
                     "status": "pendente",
                 }
@@ -423,6 +438,7 @@ def run_prediction(rows: list[dict[str, Any]]) -> dict[str, Any]:
                 "shap_factors": factors,
                 "shap_breakdown": breakdown,
                 "data_warnings": _collect_data_warnings(row, has_mapda_pkg),
+                "raw_features": _extract_raw_features(row),
                 "dist_gold_km": row.get("dist_gold_km"),
                 "status": "pendente",
             }

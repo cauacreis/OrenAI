@@ -8,7 +8,7 @@
 
 | Dev | Concluído na `main` | Próximo Foco Crítico (Onda 3 — Piloto Pago) |
 | :--- | :--- | :--- |
-| **Cauã** | `TASK-C1` a `C4` concluídas + integração `mapda/parsers.py`, `uncertainty` e `percentile` no `backend/` e exportação GIS | `TASK-C5` (`/api/v1/retrain` Active Learning) e `TASK-C6` (laudo imutável SHA-256) |
+| **Cauã** | `TASK-C1` a `C6` concluídas (`/retrain` Active Learning, `project_name`, laudos SHA-256 e integração `mapda`) | Revisar PRs da Onda 3 (`A1/A2`, `G5/G6`, `R5/R6`) e liderar piloto sob NDA |
 | **Rafael** | `TASK-R1` a `R4` + datasets SGB/CPRM concluídos: API `:8000`, KML/GIS, Satélite 3D, Cross-Section, Incerteza e Modo Apresentação | `TASK-R5` (coluna Incerteza + presets SGB + Retreinar) e `TASK-R6` (selo SHA-256 + mobile) |
 | **Gabryel** | `TASK-G1` a `G4` concluídas: `mapda/`, `xai/`, parser PT-BR/UTM, Sentinel-2, Active Learning, incerteza e métricas percentil/quartil | `TASK-G5` (features espaciais portáteis sem `scratch/`) e `TASK-G6` (benchmark multi-região GO) |
 | **Alerrandro** *(novo membro)* | Onboarding na Onda 3 (`tests/e2e/`, `data/`, `scripts/`, `infra/`) | `TASK-A1` (Docker/PostGIS ao vivo + smoke E2E) e `TASK-A2` (auditoria dos 12 datasets SGB) |

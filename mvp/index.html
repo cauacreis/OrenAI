@@ -105,18 +105,14 @@
               <h1>MAPDA Geological Analysis</h1>
             </div>
             <div class="header-actions">
-              <button class="ghost-button" type="button" id="loadCrixasModelButton">
-                <i data-lucide="cpu"></i>
-                Modelo Crixás (MAPDA)
-              </button>
-              <button class="ghost-button" type="button" id="loadCrixasAnmButton">
-                <i data-lucide="map-pin"></i>
-                Crixás ANM/SGB
-              </button>
-              <button class="ghost-button" type="button" id="loadGoiasBeltButton">
-                <i data-lucide="layers"></i>
-                Faixa Goiás (SGB)
-              </button>
+              <div class="region-select-group">
+                <label class="sr-only" for="regionPresetSelect">Região ou modelo ativo</label>
+                <select id="regionPresetSelect" name="regionPreset" class="region-preset-select" aria-label="Selecionar região ou modelo">
+                  <option value="crixas-model" selected>Modelo Crixás (MAPDA)</option>
+                  <option value="crixas-anm">Crixás ANM/SGB</option>
+                  <option value="goias-belt">Faixa Goiás (SGB)</option>
+                </select>
+              </div>
               <div class="sgb-preset-picker">
                 <select id="sgbRegionSelect" class="sgb-preset-select" aria-label="Datasets regionais validados SGB Goiás">
                   <option value="">Mais regiões SGB (GO)…</option>
@@ -257,34 +253,66 @@
 
           <section class="terrain-grid" id="heatmap" aria-label="Mapa de calor e interpretação espacial">
             <article class="heatmap-panel">
-              <div class="panel-header">
+              <div class="panel-header map-panel-header">
                 <div>
                   <div class="map-title-row">
                     <h2>Mapa de calor do terreno</h2>
                     <span class="dataset-pill" id="activeDatasetBadge">Modelo Crixás (MAPDA)</span>
                     <span class="dataset-scale-meta" id="activeDatasetExtent">Crixás / Goiás</span>
                   </div>
-                  <p>Simulação espacial com superfície 2D, mapa geográfico real e leitura 3D do subsolo.</p>
+                  <p>Alterne entre Tático 2D, Mapa Geográfico real e Subsolo 3D mantendo as mesmas camadas de análise.</p>
                 </div>
-                <div class="map-toolbar">
-                  <div class="map-controls" role="group" aria-label="Modo de visualizacao do terreno">
-                    <button class="map-chip active" type="button" data-map-view="surface">Superfície 2D</button>
-                    <button class="map-chip" type="button" data-map-view="subsurface">Subsolo 3D</button>
+              </div>
+
+              <div class="map-control-deck" role="region" aria-label="Controles e modos do mapa">
+                <div class="map-control-row map-global-bar">
+                  <div class="map-control-group">
+                    <span class="map-group-label">Modo</span>
+                    <div class="map-segmented" role="group" aria-label="Modo de visualização do mapa">
+                      <button class="map-mode-tab active" type="button" data-map-mode="tactical" aria-pressed="true">
+                        <strong>Tático 2D</strong>
+                        <small>Isolinhas</small>
+                      </button>
+                      <button class="map-mode-tab" type="button" data-map-mode="geo" aria-pressed="false">
+                        <strong>Mapa Geográfico</strong>
+                        <small>OSM / Satélite</small>
+                      </button>
+                      <button class="map-mode-tab" type="button" data-map-mode="subsurface" aria-pressed="false">
+                        <strong>Subsolo 3D</strong>
+                        <small>Corte 3D</small>
+                      </button>
+                    </div>
                   </div>
-                  <div class="map-controls" id="surfaceModeControls" role="group" aria-label="Camada de superfície 2D">
-                    <button class="map-chip active" type="button" data-surface-mode="tactical">Tático 2D</button>
-                    <button class="map-chip" type="button" data-surface-mode="geo">Mapa Geográfico</button>
-                    <span class="map-controls-divider" id="basemapDivider" hidden></span>
-                    <button class="map-chip active" type="button" data-basemap="osm" hidden>OSM</button>
-                    <button class="map-chip" type="button" data-basemap="satellite" hidden>Satélite</button>
+
+                  <div class="map-control-group">
+                    <span class="map-group-label">Camada <small>(todos os modos)</small></span>
+                    <div class="map-controls" role="group" aria-label="Camadas globais do mapa">
+                      <button class="map-chip active" type="button" data-layer="prospectivity" aria-pressed="true">Score</button>
+                      <button class="map-chip" type="button" data-layer="geochemistry" aria-pressed="false">Geoquímica</button>
+                      <button class="map-chip" type="button" data-layer="risk" aria-pressed="false">Risco</button>
+                      <button class="map-chip" type="button" data-layer="uncertainty" aria-pressed="false">Incerteza</button>
+                    </div>
                   </div>
-                  <div class="map-controls" role="group" aria-label="Camadas do mapa">
-                    <button class="map-chip active" type="button" data-layer="prospectivity">Score</button>
-                    <button class="map-chip" type="button" data-layer="geochemistry">Geoquímica</button>
-                    <button class="map-chip" type="button" data-layer="risk">Risco</button>
-                    <button class="map-chip" type="button" data-layer="uncertainty">Incerteza</button>
+                </div>
+
+                <div class="map-control-row map-mode-options" id="mapModeOptionsBar">
+                  <div class="mode-options-group" id="tacticalModeControls" role="status">
+                    <span class="mode-badge">Opções · Tático 2D</span>
+                    <span class="mode-option-note">Grade analítica 2D com isolinhas e escala métrica. Use as camadas acima ou troque de modo para mapa real e 3D.</span>
                   </div>
-                  <div class="map-controls subsurface-controls" id="subsurfaceControlsBar" role="group" aria-label="Controles do Subsolo 3D" hidden>
+
+                  <div class="mode-options-group" id="geoModeControls" role="group" aria-label="Opções exclusivas do Mapa Geográfico" hidden>
+                    <span class="mode-badge">Exclusivo · Mapa Geográfico</span>
+                    <span class="map-group-label">Mapa-base</span>
+                    <div class="map-controls">
+                      <button class="map-chip active" type="button" data-basemap="osm" aria-pressed="true">OSM</button>
+                      <button class="map-chip" type="button" data-basemap="satellite" aria-pressed="false">Satélite</button>
+                    </div>
+                    <span class="mode-option-note" id="geoBasemapHint" hidden>Requer lat/lon WGS84 neste dataset.</span>
+                  </div>
+
+                  <div class="mode-options-group subsurface-controls" id="subsurfaceControlsBar" role="group" aria-label="Opções exclusivas do Subsolo 3D" hidden>
+                    <span class="mode-badge">Exclusivo · Subsolo 3D</span>
                     <button class="map-chip active" type="button" id="toggle3dSatelliteBtn" aria-pressed="true">
                       Satélite no Topo
                     </button>
@@ -327,7 +355,7 @@
                   </button>
                   <div class="map-legend-body" id="mapLegendBody">
                     <div class="legend-section">
-                      <span class="legend-heading">Alvos prioritários (borda branca)</span>
+                      <span class="legend-heading" id="legendTargetsHeading">Alvos prioritários (borda branca)</span>
                       <div class="legend-item">
                         <span class="legend-dot target-confirmed"></span>
                         <span>Confirmado pelo geólogo</span>
@@ -342,7 +370,7 @@
                       </div>
                     </div>
                     <div class="legend-section">
-                      <span class="legend-heading">Amostras da malha (pontos menores)</span>
+                      <span class="legend-heading" id="legendSamplesHeading">Amostras da malha (pontos menores)</span>
                       <div class="legend-item">
                         <span class="legend-dot sample-high"></span>
                         <span>Anomalia forte (≥ 80%)</span>
@@ -357,9 +385,9 @@
                       </div>
                     </div>
                     <div class="legend-section">
-                      <span class="legend-heading">Círculos / zonas de calor</span>
+                      <span class="legend-heading" id="legendHeatHeading">Círculos / zonas de calor</span>
                       <div class="legend-item">
-                        <span class="legend-heat-bar"></span>
+                        <span class="legend-heat-bar" id="legendHeatBar"></span>
                         <span id="legendHeatHint">Concentração de Score MAPDA</span>
                       </div>
                     </div>

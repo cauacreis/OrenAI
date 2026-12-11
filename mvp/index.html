@@ -117,6 +117,13 @@
                 <i data-lucide="layers"></i>
                 Faixa Goiás (SGB)
               </button>
+              <div class="sgb-preset-picker">
+                <select id="sgbRegionSelect" class="sgb-preset-select" aria-label="Datasets regionais validados SGB Goiás">
+                  <option value="">Mais regiões SGB (GO)…</option>
+                  <option value="ipora-oeste">Iporá Oeste · Solo (SGB)</option>
+                  <option value="pontalina-bateia">Pontalina / Bambuí · Bateia (SGB)</option>
+                </select>
+              </div>
               <button class="ghost-button" type="button" id="uploadButton">
                 <i data-lucide="file-up"></i>
                 Importar CSV
@@ -399,9 +406,18 @@
             <div class="panel-header">
               <div>
                 <h2>Alvos prioritários por amostra</h2>
-                <p>Fila de revisão humana antes do relatório final. Filtre por score, litologia ou status HITL.</p>
+                <p>Fila de revisão humana antes do relatório final. Filtre por score, litologia, incerteza ou status HITL.</p>
               </div>
               <div class="table-header-actions">
+                <button
+                  class="ghost-button small retrain-button"
+                  type="button"
+                  id="retrainHitlButton"
+                  title="Recalibrar pesos do ensemble MAPDA usando decisões HITL confirmadas/rejeitadas"
+                >
+                  <i data-lucide="refresh-cw"></i>
+                  Recalibrar com HITL
+                </button>
                 <button class="ghost-button small" type="button" id="exportKmlButton" title="Exportar alvos ativos em .kml para Google Earth">
                   <i data-lucide="globe-2"></i>
                   Exportar KML
@@ -423,6 +439,8 @@
                 </button>
               </div>
             </div>
+
+            <div class="retrain-status-banner" id="retrainStatusBanner" role="status" aria-live="polite" hidden></div>
 
             <div class="table-filters" role="region" aria-label="Filtros da tabela de alvos">
               <label class="filter-field filter-score">
@@ -447,6 +465,16 @@
                   <option value="all">Todas as litologias</option>
                 </select>
               </label>
+
+              <div class="filter-field filter-uncertainty">
+                <span>Incerteza</span>
+                <div class="filter-chip-group" role="group" aria-label="Filtrar por faixa de incerteza">
+                  <button class="map-chip active" type="button" data-filter-uncertainty="all">Todas</button>
+                  <button class="map-chip" type="button" data-filter-uncertainty="ALTA">Alta</button>
+                  <button class="map-chip" type="button" data-filter-uncertainty="MEDIA">Média</button>
+                  <button class="map-chip" type="button" data-filter-uncertainty="BAIXA">Baixa</button>
+                </div>
+              </div>
 
               <div class="filter-field filter-status">
                 <span>Status HITL</span>
@@ -474,6 +502,7 @@
                     <th>Litologia / Coordenadas</th>
                     <th>Score</th>
                     <th>Percentil</th>
+                    <th>Incerteza</th>
                     <th>Fatores SHAP</th>
                     <th>Status</th>
                     <th>Ação</th>

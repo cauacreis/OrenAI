@@ -130,6 +130,17 @@
     };
   }
 
+  function normalizeUncertaintyLevel(value) {
+    const raw = String(value || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim()
+      .toUpperCase();
+    if (raw === "ALTA" || raw === "HIGH") return "ALTA";
+    if (raw === "MEDIA" || raw === "MEDIO" || raw === "MEDIUM") return "MEDIA";
+    return "BAIXA";
+  }
+
   function computeUncertaintyMetrics({ score, risk, missingChemWarning, rawUncertainty }) {
     const parsedRaw = Number(rawUncertainty);
     if (Number.isFinite(parsedRaw) && parsedRaw >= 0) {
@@ -576,7 +587,7 @@
         quartile: String(item.quartile || item.quartil_mapda || ""),
         uncertainty: uncertaintyInfo.uncertainty,
         uncertaintyPct: uncertaintyInfo.uncertaintyPct,
-        uncertaintyLevel: String(item.uncertainty_level || uncertaintyInfo.uncertaintyLevel),
+        uncertaintyLevel: normalizeUncertaintyLevel(item.uncertainty_level || uncertaintyInfo.uncertaintyLevel),
         confidence: String(item.confidence || (score >= 80 ? "alta" : score >= 65 ? "media" : "baixa")),
         factors: factors.length > 0 ? factors : ["MAPDA", "TreeSHAP"],
         shapBreakdown: breakdown,
@@ -722,6 +733,7 @@
     const minScore = Number.isFinite(Number(filters.minScore)) ? Number(filters.minScore) : 0;
     const lithology = String(filters.lithology || "all").trim();
     const status = String(filters.status || "all").trim();
+    const uncertainty = String(filters.uncertainty || "all").trim().toUpperCase();
 
     return targetList.filter((target) => {
       if ((Number(target.score) || 0) < minScore) return false;
@@ -730,6 +742,9 @@
         if (targetLito !== lithology) return false;
       }
       if (status !== "all" && target.status !== status) return false;
+      if (uncertainty !== "ALL") {
+        if (normalizeUncertaintyLevel(target.uncertaintyLevel) !== uncertainty) return false;
+      }
       return true;
     });
   }
@@ -747,6 +762,7 @@
     parseCsvProfile,
     parseJsonProfile,
     computeUncertaintyMetrics,
+    normalizeUncertaintyLevel,
     computeEmpiricalPercentiles,
     quartileForPercentile,
     buildRealTargetsFromRows,

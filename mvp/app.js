@@ -39,6 +39,9 @@ const filterMinScoreValue = document.querySelector("#filterMinScoreValue");
 const filterLithology = document.querySelector("#filterLithology");
 const filterResultCount = document.querySelector("#filterResultCount");
 const clearFiltersButton = document.querySelector("#clearFiltersButton");
+const sgbRegionSelect = document.querySelector("#sgbRegionSelect");
+const retrainHitlButton = document.querySelector("#retrainHitlButton");
+const retrainStatusBanner = document.querySelector("#retrainStatusBanner");
 const exportKmlButton = document.querySelector("#exportKmlButton");
 const exportGisButton = document.querySelector("#exportGisButton");
 const gisFormatSelect = document.querySelector("#gisFormatSelect");
@@ -179,7 +182,23 @@ const targets = [
   },
 ];
 
-const allTargets = targets.map((item) => ({ ...item }));
+const allTargets = targets.map((item) => {
+  const unc =
+    dataParser && typeof dataParser.computeUncertaintyMetrics === "function"
+      ? dataParser.computeUncertaintyMetrics({
+          score: item.score,
+          risk: item.risk,
+          missingChemWarning: Boolean(item.missingChemWarning),
+          rawUncertainty: item.uncertainty,
+        })
+      : { uncertainty: 0.25, uncertaintyPct: 25, uncertaintyLevel: "BAIXA" };
+  return {
+    ...item,
+    uncertainty: unc.uncertainty,
+    uncertaintyPct: unc.uncertaintyPct,
+    uncertaintyLevel: unc.uncertaintyLevel,
+  };
+});
 
 const terrainHotspots = [
   { x: 0.72, y: 0.28, score: 92, geochem: 88, risk: 21, label: "Zona A" },
@@ -234,6 +253,7 @@ const apiState = {
   engine: null,
   modelVersion: null,
   predictionId: null,
+  projectName: "default",
   intent: null,
 };
 
@@ -250,7 +270,23 @@ let activeSource = {
 const tableFilters = {
   minScore: 0,
   lithology: "all",
+  uncertainty: "all",
   status: "all",
+};
+
+const SGB_REGION_PRESETS = {
+  "ipora-oeste": {
+    path: "./demo-data/ipora_oeste_ready.csv",
+    fileName: "ipora_oeste_ready.csv",
+    title: "Iporá Oeste · Solo (SGB)",
+    projectName: "sgb_ipora_oeste",
+  },
+  "pontalina-bateia": {
+    path: "./demo-data/pontalina_bateia_ready.csv",
+    fileName: "pontalina_bateia_ready.csv",
+    title: "Pontalina / Bambuí · Bateia (SGB)",
+    projectName: "sgb_pontalina_bateia",
+  },
 };
 
 let lastReportPayload = null;
@@ -410,6 +446,7 @@ function hasActiveTableFilters() {
   return (
     tableFilters.minScore > 0 ||
     tableFilters.lithology !== "all" ||
+    tableFilters.uncertainty !== "all" ||
     tableFilters.status !== "all"
   );
 }
@@ -418,8 +455,29 @@ function describeActiveFilters() {
   const parts = [];
   if (tableFilters.minScore > 0) parts.push(`Score ≥ ${tableFilters.minScore}%`);
   if (tableFilters.lithology !== "all") parts.push(`Litologia: ${tableFilters.lithology}`);
+  if (tableFilters.uncertainty !== "all") parts.push(`Incerteza: ${formatUncertaintyLabel(tableFilters.uncertainty)}`);
   if (tableFilters.status !== "all") parts.push(`Status: ${formatStatus(tableFilters.status)}`);
   return parts.length > 0 ? parts.join(" · ") : "Sem filtros restritivos";
+}
+
+function formatUncertaintyLabel(level) {
+  const normalized =
+    dataParser && typeof dataParser.normalizeUncertaintyLevel === "function"
+      ? dataParser.normalizeUncertaintyLevel(level)
+      : String(level || "BAIXA").toUpperCase();
+  if (normalized === "ALTA") return "ALTA";
+  if (normalized === "MEDIA") return "MÉDIA";
+  return "BAIXA";
+}
+
+function getUncertaintyBadgeClass(level) {
+  const normalized =
+    dataParser && typeof dataParser.normalizeUncertaintyLevel === "function"
+      ? dataParser.normalizeUncertaintyLevel(level)
+      : String(level || "BAIXA").toUpperCase();
+  if (normalized === "ALTA") return "is-alta";
+  if (normalized === "MEDIA") return "is-media";
+  return "is-baixa";
 }
 
 function renderSidebarDrivers() {
@@ -1268,8 +1326,8 @@ function renderTargets() {
   if (filtered.length === 0) {
     const emptyRow = document.createElement("tr");
     emptyRow.innerHTML = `
-      <td colspan="7" class="filter-empty-cell">
-        Nenhum alvo corresponde aos filtros atuais (${escapeHtml(describeActiveFilters())}). Ajuste o score mínimo, a litologia ou o status HITL.
+      <td colspan="8" class="filter-empty-cell">
+        Nenhum alvo corresponde aos filtros atuais (${escapeHtml(describeActiveFilters())}). Ajuste o score mínimo, a litologia, a incerteza ou o status HITL.
       </td>
     `;
     targetRows.appendChild(emptyRow);
@@ -1304,6 +1362,14 @@ function renderTargets() {
         ? `P${pctNum.toFixed(1)}${target.quartile ? ` · ${target.quartile}` : ""}`
         : "—";
       const pctClass = Number.isFinite(pctNum) && pctNum >= 75 ? "percentile-pill is-top-quartile" : "percentile-pill";
+      const uncLevel =
+        dataParser && typeof dataParser.normalizeUncertaintyLevel === "function"
+          ? dataParser.normalizeUncertaintyLevel(target.uncertaintyLevel)
+          : String(target.uncertaintyLevel || "BAIXA").toUpperCase();
+      const uncLabel = formatUncertaintyLabel(uncLevel);
+      const uncClass = getUncertaintyBadgeClass(uncLevel);
+      const uncPctNum = Number(target.uncertaintyPct);
+      const uncText = Number.isFinite(uncPctNum) ? `${uncLabel} · ${uncPctNum}%` : uncLabel;
       const factorsHtml = (target.factors || []).map((factor) => `<span>${escapeHtml(factor)}</span>`).join("");
       const warningTitle =
         Array.isArray(target.dataWarnings) && target.dataWarnings.length > 0
@@ -1333,6 +1399,7 @@ function renderTargets() {
         </td>
         <td><strong>${safeScore}%</strong></td>
         <td><span class="${pctClass}">${escapeHtml(pctLabel)}</span></td>
+        <td><span class="uncertainty-badge ${uncClass}" title="Incerteza do ensemble: ${escapeHtml(uncText)}">${escapeHtml(uncText)}</span></td>
         <td><div class="factor-list">${factorsHtml}</div></td>
         <td><span class="status-badge ${safeStatus}">${escapeHtml(formatStatus(target.status))}</span></td>
         <td>
@@ -1442,18 +1509,48 @@ function setActivePresetButton(presetKey) {
   Object.entries(mapButtons).forEach(([key, button]) => {
     if (button) button.classList.toggle("active", key === presetKey);
   });
+  if (sgbRegionSelect) {
+    const isSgbPreset = Boolean(SGB_REGION_PRESETS[presetKey]);
+    sgbRegionSelect.value = isSgbPreset ? presetKey : "";
+    sgbRegionSelect.classList.toggle("is-active", isSgbPreset);
+  }
 }
 
 function resetTableFiltersState() {
   tableFilters.minScore = 0;
   tableFilters.lithology = "all";
+  tableFilters.uncertainty = "all";
   tableFilters.status = "all";
   if (filterMinScore) filterMinScore.value = "0";
   if (filterMinScoreValue) filterMinScoreValue.textContent = "0%";
   if (filterLithology) filterLithology.value = "all";
+  document.querySelectorAll("[data-filter-uncertainty]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.filterUncertainty === "all");
+  });
   document.querySelectorAll("[data-filter-status]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.filterStatus === "all");
   });
+}
+
+function hideRetrainStatusBanner() {
+  if (!retrainStatusBanner) return;
+  retrainStatusBanner.hidden = true;
+  retrainStatusBanner.classList.remove("is-online", "is-offline", "is-error");
+  retrainStatusBanner.innerHTML = "";
+}
+
+function showRetrainStatusBanner({ mode, title, detail, meta = "" }) {
+  if (!retrainStatusBanner) return;
+  retrainStatusBanner.classList.remove("is-online", "is-offline", "is-error");
+  retrainStatusBanner.classList.add(mode === "online" ? "is-online" : mode === "error" ? "is-error" : "is-offline");
+  retrainStatusBanner.innerHTML = `
+    <div class="retrain-banner-main">
+      <strong>${escapeHtml(title)}</strong>
+      <span>${escapeHtml(detail)}</span>
+    </div>
+    ${meta ? `<div class="retrain-banner-meta">${escapeHtml(meta)}</div>` : ""}
+  `;
+  retrainStatusBanner.hidden = false;
 }
 
 function applyMappedDataset(name, mapped, options = {}) {
@@ -1502,11 +1599,13 @@ function applyMappedDataset(name, mapped, options = {}) {
 
   if (options.apiMeta) {
     apiState.predictionId = options.apiMeta.predictionId || null;
+    apiState.projectName = options.apiMeta.projectName || options.projectName || presetKey || "default";
     apiState.engine = options.apiMeta.engine || null;
     apiState.modelVersion = options.apiMeta.modelVersion || null;
     apiState.intent = options.apiMeta.intent || null;
   } else {
     apiState.predictionId = null;
+    apiState.projectName = options.projectName || presetKey || "default";
     apiState.engine = null;
     apiState.modelVersion = null;
     apiState.intent = null;
@@ -1516,6 +1615,7 @@ function applyMappedDataset(name, mapped, options = {}) {
   lastAuditVerified = null;
   auditLoading = false;
   auditFallbackReason = null;
+  hideRetrainStatusBanner();
   resetTableFiltersState();
   populateLithologyFilter();
   setActivePresetButton(presetKey);
@@ -1619,15 +1719,16 @@ function buildJsonSamplesForApi(rows) {
     .filter(Boolean);
 }
 
-async function runPredictViaApi({ file, rawText, kind, fileName, rows, title, presetKey, profile, pipelineState }) {
+async function runPredictViaApi({ file, rawText, kind, fileName, rows, title, presetKey, projectName, profile, pipelineState }) {
   if (!apiClient) {
     return { ok: false, fallbackLocal: true, detail: "Cliente API indisponível." };
   }
 
+  const resolvedProject = projectName || presetKey || "default";
   let res;
   if (kind === "csv" && (file || rawText)) {
     const blob = file || new Blob([rawText], { type: "text/csv;charset=utf-8" });
-    res = await apiClient.predictCsv(blob, fileName);
+    res = await apiClient.predictCsv(blob, fileName, { projectName: resolvedProject });
   } else {
     const samples = buildJsonSamplesForApi(rows);
     if (samples.length === 0) {
@@ -1637,7 +1738,7 @@ async function runPredictViaApi({ file, rawText, kind, fileName, rows, title, pr
         detail: "Dataset sem latitude/longitude WGS84 para envio à API.",
       };
     }
-    res = await apiClient.predictJson(fileName, samples);
+    res = await apiClient.predictJson(fileName, samples, { projectName: resolvedProject });
   }
 
   if (!res.ok) {
@@ -1841,6 +1942,7 @@ function captureActiveMapImage() {
     prospectivity: "Score MAPDA",
     geochemistry: "Geoquímica",
     risk: "Risco",
+    uncertainty: "Incerteza",
   };
   const layerTitle = layerNames[activeLayer] || "Score MAPDA";
 
@@ -2238,6 +2340,22 @@ if (loadGoiasBeltButton) {
   });
 }
 
+if (sgbRegionSelect) {
+  sgbRegionSelect.addEventListener("change", () => {
+    const presetKey = sgbRegionSelect.value;
+    const cfg = SGB_REGION_PRESETS[presetKey];
+    if (!cfg) return;
+    loadPresetDataset(cfg.path, cfg.fileName, {
+      title: cfg.title,
+      presetKey,
+      projectName: cfg.projectName,
+    }).catch(() => {
+      showToast(`Não consegui carregar o preset regional ${cfg.title}.`);
+      setActivePresetButton(mapMeta.presetKey);
+    });
+  });
+}
+
 fileInput.addEventListener("change", (event) => {
   const file = event.target.files[0];
   if (!file) return;
@@ -2320,6 +2438,15 @@ if (filterLithology) {
   });
 }
 
+document.querySelectorAll("[data-filter-uncertainty]").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll("[data-filter-uncertainty]").forEach((item) => item.classList.remove("active"));
+    button.classList.add("active");
+    tableFilters.uncertainty = button.dataset.filterUncertainty || "all";
+    renderTargets();
+  });
+});
+
 document.querySelectorAll("[data-filter-status]").forEach((button) => {
   button.addEventListener("click", () => {
     document.querySelectorAll("[data-filter-status]").forEach((item) => item.classList.remove("active"));
@@ -2334,6 +2461,97 @@ if (clearFiltersButton) {
     resetTableFiltersState();
     renderTargets();
     showToast("Filtros da tabela limpos.");
+  });
+}
+
+async function handleRetrainWithHitl() {
+  const resolved = allTargets.filter((t) => t.status === "confirmado" || t.status === "rejeitado");
+  const confirmedCount = resolved.filter((t) => t.status === "confirmado").length;
+  const rejectedCount = resolved.filter((t) => t.status === "rejeitado").length;
+
+  if (resolved.length === 0) {
+    showRetrainStatusBanner({
+      mode: "error",
+      title: "Nenhum feedback HITL resolvido",
+      detail: "Confirme ou rejeite ao menos 1 alvo na tabela antes de recalibrar os pesos do ensemble.",
+    });
+    showToast("Confirme ou rejeite ao menos 1 alvo antes de recalibrar.");
+    return;
+  }
+
+  if (retrainHitlButton) {
+    retrainHitlButton.disabled = true;
+    retrainHitlButton.setAttribute("aria-busy", "true");
+    retrainHitlButton.innerHTML = '<i data-lucide="loader-circle"></i> Recalibrando';
+    refreshIcons();
+  }
+
+  try {
+    const isOnline = apiState.online || (await refreshApiConnectionStatus({ silent: true, timeoutMs: 1500 }));
+    if (isOnline && apiClient && typeof apiClient.retrain === "function") {
+      const commodity = (apiState.intent && apiState.intent.commodity) || "ouro";
+      const res = await apiClient.retrain({
+        commodity,
+        projectName: apiState.projectName || mapMeta.presetKey || "default",
+        topK: 20,
+      });
+
+      if (res.ok && res.data) {
+        const weightsStr = Array.isArray(res.data.weights)
+          ? res.data.weights.map((w) => Number(w).toFixed(3)).join(" / ")
+          : "—";
+        const beforePct = Math.round((Number(res.data.recall_at_top20_before) || 0) * 100);
+        const afterPct = Math.round((Number(res.data.recall_at_top20_after) || 0) * 100);
+        const shortChecksum = String(res.data.weights_checksum || "").slice(0, 12);
+
+        showRetrainStatusBanner({
+          mode: "online",
+          title: `Ensemble recalibrado via API (${res.data.n_feedback_samples} amostras HITL)`,
+          detail: `Pesos [XGB / HGB / RF]: ${weightsStr} · Recall@Top20: ${beforePct}% → ${afterPct}%`,
+          meta: `Projeto: ${res.data.project_name} · Checksum: ${shortChecksum}`,
+        });
+        reportCard.textContent = `Active Learning concluído (${res.data.n_feedback_samples} feedbacks HITL): pesos ${weightsStr} e Recall@Top20 ${afterPct}%.`;
+        showToast("Pesos MAPDA recalibrados com sucesso no servidor.");
+        return;
+      }
+
+      if (!res.isNetworkError) {
+        showRetrainStatusBanner({
+          mode: "error",
+          title: `Recalibração recusada pela API (${res.status})`,
+          detail: res.detail || "Execute 'Rodar Motor MAPDA' para registrar feedbacks no servidor antes de recalibrar.",
+        });
+        showToast(res.detail || "Não foi possível recalibrar na API.");
+        return;
+      }
+
+      apiState.online = false;
+      updateApiStatusBadge();
+    }
+
+    // Transparent offline fallback when API :8000 is not running
+    showRetrainStatusBanner({
+      mode: "offline",
+      title: "Modo Offline · Simulação Local",
+      detail: `${resolved.length} decisões HITL em fila (${confirmedCount} confirmados, ${rejectedCount} rejeitados). Conecte a API (:8000) e rode o Motor MAPDA para persistir e recalibrar os pesos reais.`,
+      meta: `Projeto ativo: ${apiState.projectName || mapMeta.presetKey || "default"}`,
+    });
+    showToast(`Modo Offline: ${resolved.length} decisões HITL prontas para recalibração quando a API (:8000) estiver online.`);
+  } finally {
+    if (retrainHitlButton) {
+      retrainHitlButton.disabled = false;
+      retrainHitlButton.removeAttribute("aria-busy");
+      retrainHitlButton.innerHTML = '<i data-lucide="refresh-cw"></i> Recalibrar com HITL';
+      refreshIcons();
+    }
+  }
+}
+
+if (retrainHitlButton) {
+  retrainHitlButton.addEventListener("click", () => {
+    handleRetrainWithHitl().catch(() => {
+      showToast("Erro inesperado ao recalibrar com HITL.");
+    });
   });
 }
 

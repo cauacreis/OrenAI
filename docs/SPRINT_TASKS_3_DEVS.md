@@ -159,8 +159,9 @@ Objetivo: conectar Frontend -> Backend FastAPI -> Motor MAPDA + Agentes MAS + Pe
 
 ### Gabryel (Geologia Espacial Portátil + Benchmark Multi-Região Goiás)
 
-#### `TASK-G5` — Índices Espaciais SGB Portáteis (`data/goias_sgb/`) + Sentinel-2 no `predict_samples`
-- **Responsável:** Gabryel
+#### `TASK-G5` — Índices Espaciais SGB Portáteis (`data/goias_sgb/`) + Sentinel-2 no `predict_samples` ✅ CONCLUÍDA (PR #14)
+- **Responsável:** Gabryel (`gabryelrodr7gues`)
+- **Status:** Mergeada na `main` em `6cfeb62`.
 - **Branch:** `ml/gabryel-regional-features-and-s2`
 - **Depende de:** `TASK-A2` (ou leitura direta de `data/goias_sgb/reference_maps/`)
 - **Arquivos alvo:** `mapda/features.py`, `mapda/inference.py`, `tests/ml/test_regional_features_integration.py`
@@ -172,8 +173,9 @@ Objetivo: conectar Frontend -> Backend FastAPI -> Motor MAPDA + Agentes MAS + Pe
   .\.venv\Scripts\python.exe -m pytest tests/ml/test_regional_features_integration.py -v
   ```
 
-#### `TASK-G6` — Benchmark Espacial Multi-Região em Goiás (`Iporá`, `Pontalina`, `Metalogenia`)
-- **Responsável:** Gabryel
+#### `TASK-G6` — Benchmark Espacial Multi-Região em Goiás (`Iporá`, `Pontalina`, `Metalogenia`) ✅ CONCLUÍDA (PR #15)
+- **Responsável:** Gabryel (`gabryelrodr7gues`)
+- **Status:** Mergeada na `main` em `d6c2522`.
 - **Branch:** `ml/gabryel-multi-region-benchmark`
 - **Arquivos alvo:** `experiments/benchmark_goias_regions.py`, `experiments/benchmark_goias_regions.json`, `tests/ml/test_multi_region_benchmark.py`
 - **Escopo:**
@@ -187,8 +189,9 @@ Objetivo: conectar Frontend -> Backend FastAPI -> Motor MAPDA + Agentes MAS + Pe
 
 ### Rafael (UX de Incerteza, Novos Presets SGB, Selo SHA-256 & Responsividade)
 
-#### `TASK-R5` — Coluna Incerteza na Tabela + Botão Retreinar HITL + Presets SGB
-- **Responsável:** Rafael
+#### `TASK-R5` — Coluna Incerteza na Tabela + Botão Retreinar HITL + Presets SGB ✅ CONCLUÍDA (PR #16)
+- **Responsável:** Rafael (`DevFarias11`)
+- **Status:** Mergeada na `main` em `a00f26d`.
 - **Branch:** `feat/rafael-uncertainty-col-and-sgb-presets`
 - **Depende de:** `TASK-C5` (pode desenvolver o botão com mock/fallback até o merge de `C5`) e `TASK-A2`
 - **Arquivos alvo:** `mvp/index.html`, `mvp/app.js`, `mvp/styles.css`, `tests/frontend/task_r5_smoke.mjs`
@@ -200,8 +203,9 @@ Objetivo: conectar Frontend -> Backend FastAPI -> Motor MAPDA + Agentes MAS + Pe
   node --check mvp/app.js; node tests/frontend/task_r5_smoke.mjs
   ```
 
-#### `TASK-R6` — Selo SHA-256 no Relatório + Polimento Mobile (`<= 720px`)
-- **Responsável:** Rafael
+#### `TASK-R6` — Selo SHA-256 no Relatório + Polimento Mobile (`<= 720px`) ✅ CONCLUÍDA (PR #17)
+- **Responsável:** Rafael (`DevFarias11`)
+- **Status:** Mergeada na `main` em `e04055a`.
 - **Branch:** `feat/rafael-audit-badge-and-mobile`
 - **Depende de:** `TASK-C6`
 - **Arquivos alvo:** `mvp/modules/report-exporter.js`, `mvp/modules/api-client.js`, `mvp/styles.css`, `tests/frontend/task_r6_smoke.mjs`

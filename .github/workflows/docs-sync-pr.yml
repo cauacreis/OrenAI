@@ -1,0 +1,63 @@
+name: OrenAI Docs Auto-Sync PR
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync-docs-pr:
+    runs-on: ubuntu-latest
+    # Evita ciclo quando o proprio PR de sincronizacao automatica e mergeado na main.
+    if: "!contains(github.event.head_commit.message, 'docs(auto):')"
+
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          if [ -f "requirements.txt" ]; then
+            pip install -q -r requirements.txt
+          fi
+
+      - name: Sync OpenAPI, project index and changelog
+        run: python scripts/sync_docs.py --changelog
+
+      - name: Open or update docs Pull Request when drift exists
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -z "$(git status --porcelain docs/)" ]; then
+            echo "Documentacao ja esta 100% atualizada."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B chore/auto-sync-docs
+          git add docs/
+          git commit -m "docs(auto): sincroniza indice tecnico, OpenAPI e changelog"
+          git push -f origin chore/auto-sync-docs
+
+          OPEN_PRS=$(gh pr list --head chore/auto-sync-docs --state open --json number --jq length)
+          if [ "$OPEN_PRS" = "0" ]; then
+            gh pr create \
+              --base main \
+              --head chore/auto-sync-docs \
+              --title "docs(auto): atualiza documentacao tecnica e changelog" \
+              --body "PR automatico gerado apos merge na \`main\` via \`scripts/sync_docs.py --changelog\`.\n\nAtualiza:\n- \`docs/PROJECT_INDEX.md\`\n- \`docs/API_CONTRACT.md\` (secao OpenAPI)\n- \`docs/CHANGELOG.md\`"
+          else
+            echo "PR aberto em chore/auto-sync-docs atualizado."
+          fi

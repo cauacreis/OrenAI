@@ -32,4 +32,5 @@
 - [ ] Alterei apenas arquivos dentro do escopo da minha task (sem editar `Modelo De MVP/extracted_mvp/` manualmente).
 - [ ] Todos os testes locais aplicáveis passaram (`pytest`, `python -m compileall`, `node --check` e teste no navegador).
 - [ ] Não há chaves de API, `.env`, dados sigilosos ou caches pesados (`scratch/`) incluídos no commit.
-- [ ] Se houver mudança de contrato de API ou arquitetura, a documentação correspondente foi atualizada.
+- [ ] Docstrings/comentários explicando o *porquê* foram adicionados no código alterado e `python scripts/sync_docs.py --check` passou sem drift (`docs/API_CONTRACT.md`, `docs/PROJECT_INDEX.md`).
+- [ ] Se houver mudança conceitual de contrato de API, arquitetura ou sprint, a documentação manual correspondente também foi atualizada.

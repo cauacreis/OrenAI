@@ -83,13 +83,17 @@ jobs:
           print("OK: No oversized files (>25 MB).")
           EOF
 
+      - name: Install Python dependencies & verify docs sync
+        run: |
+          pip install -q pytest
+          if [ -f "requirements.txt" ]; then
+            pip install -q -r requirements.txt
+          fi
+          python scripts/sync_docs.py --check
+
       - name: Run pytest (when tests exist)
         run: |
           if [ -d "tests" ] && [ "$(ls -A tests)" ]; then
-            pip install -q pytest
-            if [ -f "requirements.txt" ]; then
-              pip install -q -r requirements.txt
-            fi
             pytest -v
           else
             echo "No tests/ directory yet; skipping pytest."

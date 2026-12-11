@@ -204,3 +204,53 @@ Exporta alvos do tenant para softwares GIS (QGIS / ArcGIS).
 - `geojson`: `application/geo+json`
 - `gpkg`: `application/geopackage+sqlite3` (arquivo `.gpkg` padrão OGC)
 - `shp`: `application/zip` contendo `.shp`, `.shx`, `.dbf` e `.prj`
+
+---
+
+<!-- AUTO-SYNC:OPENAPI:START -->
+## 3. Referência Viva OpenAPI (Gerada Automaticamente)
+
+> **Não edite manualmente este bloco.** Alterações em rotas, tags ou schemas em `backend/` devem ser refletidas executando `python scripts/sync_docs.py`.
+
+### Endpoints Registrados
+
+| Método | Rota | Tags | Autenticação | Resumo |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/auth/token` | `auth` | `X-API-Key / Bearer` | Issue Token |
+| `GET` | `/api/v1/export` | `export` | `X-API-Key / Bearer` | Export Gis |
+| `GET` | `/api/v1/feedback` | `feedback` | `X-API-Key / Bearer` | List Feedback |
+| `POST` | `/api/v1/feedback` | `feedback` | `X-API-Key / Bearer` | Submit Feedback |
+| `POST` | `/api/v1/predict` | `predict` | `X-API-Key / Bearer` | Predict Prospectivity |
+| `GET` | `/api/v1/predictions` | `predict` | `X-API-Key / Bearer` | List Predictions |
+| `GET` | `/api/v1/predictions/{prediction_id}` | `predict` | `X-API-Key / Bearer` | Get Prediction Detail |
+| `POST` | `/api/v1/reports/{prediction_id}` | `reports` | `X-API-Key / Bearer` | Create Immutable Report |
+| `GET` | `/api/v1/reports/{report_id}` | `reports` | `X-API-Key / Bearer` | Get Immutable Report |
+| `GET` | `/api/v1/reports/{report_id}/verify` | `reports` | `X-API-Key / Bearer` | Verify Report Integrity |
+| `POST` | `/api/v1/retrain` | `retrain` | `X-API-Key / Bearer` | Retrain From Hitl |
+| `GET` | `/api/v1/retrain/history` | `retrain` | `X-API-Key / Bearer` | List Retrain History |
+| `GET` | `/health` | `health` | `Pública` | Health Check |
+
+### Schemas Pydantic
+
+| Schema | Campos Principais |
+| :--- | :--- |
+| `BboxSummary` | `min_lat*`, `max_lat*`, `min_lon*`, `max_lon*` |
+| `Body_predict_prospectivity_api_v1_predict_post` | `file`, `dataset_name`, `project_name`, `intent` |
+| `ClusterSummary` | `top_score*`, `strong_count*`, `bbox*` |
+| `FeedbackCreateRequest` | `prediction_id*`, `sample_id*`, `status*`, `notes`, `geologist_id` |
+| `FeedbackResponse` | `id*`, `prediction_id*`, `tenant_id*`, `sample_id*`, `status*`, `notes*`, `geologist_id*`, `created_at*` |
+| `HTTPValidationError` | `detail` |
+| `HealthResponse` | `status`, `service`, `version`, `model_loaded*`, `mapda_package_available*`, `auth_required*` |
+| `IntentSummary` | `commodity*`, `specialist_active*`, `silo_isolated`, `warning` |
+| `PredictResponse` | `prediction_id*`, `tenant_id*`, `project_name`, `dataset_name*`, `model_version*`, `engine*`, `intent*`, `sample_count*`, +2 |
+| `PredictionSummaryItem` | `prediction_id*`, `tenant_id*`, `project_name`, `dataset_name*`, `model_version*`, `engine*`, `sample_count*`, `created_at*` |
+| `ReportResponse` | `report_id*`, `prediction_id*`, `tenant_id*`, `project_name*`, `sha256_hash*`, `generated_by*`, `summary*`, `targets*`, +1 |
+| `ReportSummaryStats` | `total_targets*`, `confirmed_count*`, `rejected_count*`, `pending_count*`, `top_score*`, `q4_count*`, `high_uncertainty_count*` |
+| `ReportVerifyResponse` | `report_id*`, `prediction_id*`, `tenant_id*`, `valid*`, `sha256_hash*`, `expected_hash*` |
+| `RetrainRequest` | `commodity`, `project_name`, `top_k` |
+| `RetrainResponse` | `calibration_id*`, `tenant_id*`, `project_name*`, `commodity*`, `weights*`, `recall_at_top20_before*`, `recall_at_top20_after*`, `n_feedback_samples*`, +3 |
+| `ShapContribution` | `feature*`, `contribution*` |
+| `TargetPrediction` | `sample_id*`, `region*`, `latitude*`, `longitude*`, `score*`, `percentile`, `quartile`, `uncertainty`, +9 |
+| `TokenResponse` | `access_token*`, `token_type`, `tenant_id*`, `role*`, `expires_in*` |
+| `ValidationError` | `loc*`, `msg*`, `type*`, `input`, `ctx` |
+<!-- AUTO-SYNC:OPENAPI:END -->

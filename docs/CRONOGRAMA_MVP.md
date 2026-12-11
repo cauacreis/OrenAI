@@ -11,7 +11,7 @@
 | **Cauã** | `TASK-C1` a `C6` concluídas (`/retrain` Active Learning, `project_name`, laudos SHA-256 e integração `mapda`) | Revisar PRs da Onda 3 (`A1/A2`, `G5/G6`, `R5/R6`) e liderar piloto sob NDA |
 | **Rafael** | `TASK-R1` a `R4` + datasets SGB/CPRM concluídos: API `:8000`, KML/GIS, Satélite 3D, Cross-Section, Incerteza e Modo Apresentação | `TASK-R5` (coluna Incerteza + presets SGB + Retreinar) e `TASK-R6` (selo SHA-256 + mobile) |
 | **Gabryel** | `TASK-G1` a `G4` concluídas: `mapda/`, `xai/`, parser PT-BR/UTM, Sentinel-2, Active Learning, incerteza e métricas percentil/quartil | `TASK-G5` (features espaciais portáteis sem `scratch/`) e `TASK-G6` (benchmark multi-região GO) |
-| **Alerrandro** *(novo membro)* | Onboarding na Onda 3 (`tests/e2e/`, `data/`, `scripts/`, `infra/`) | `TASK-A1` (Docker/PostGIS ao vivo + smoke E2E) e `TASK-A2` (auditoria dos 12 datasets SGB) |
+| **Alerrandro** | `TASK-A1` (PR #13) e `TASK-A2` (PR #12) concluídas (`smoke_pilot_e2e.py`, runbook Docker/PostGIS e 5 presets limpos em `data/goias_sgb/processed/`) | Rodar `ORENAI_RUN_LIVE_DOCKER_E2E=1` contra containers PostGIS ao vivo e apoiar testes dos novos PRs |
 
 ---
 

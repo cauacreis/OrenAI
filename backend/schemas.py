@@ -94,6 +94,10 @@ class TargetPrediction(BaseModel):
     latitude: float
     longitude: float
     score: float
+    percentile: float = 50.0
+    quartile: str = "Q2"
+    uncertainty: float = 0.25
+    uncertainty_level: str = "BAIXA"
     confidence: str
     risk: int
     risk_level: str

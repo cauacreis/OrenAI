@@ -55,6 +55,8 @@ def test_export_geojson_and_sirgas2000(client: TestClient) -> None:
     assert data["type"] == "FeatureCollection"
     assert data["metadata"]["crs_epsg"] == 4674
     assert len(data["features"]) == 2
+    props = data["features"][0]["properties"]
+    assert "percentile" in props and "uncertainty" in props
     coords = data["features"][0]["geometry"]["coordinates"]
     assert len(coords) == 2
 

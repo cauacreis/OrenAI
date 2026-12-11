@@ -90,10 +90,27 @@ def _decode_csv_bytes(raw_bytes: bytes) -> str:
 
 
 def parse_csv_rows(raw_bytes: bytes) -> list[dict[str, Any]]:
-    """Converte bytes CSV (`,` ou `;`) em lista de dicionários validados."""
+    """Converte bytes CSV (`,` ou `;`, decimal PT-BR, `<LD` e UTM -> WGS84) via mapda.parsers."""
     text = _decode_csv_bytes(raw_bytes).strip()
     if not text:
         raise PredictionValidationError("Arquivo CSV vazio.")
+    try:
+        parsers_mod = importlib.import_module("mapda.parsers")
+        parse_nda = getattr(parsers_mod, "parse_nda_csv", None)
+    except ImportError:
+        parse_nda = None
+
+    if callable(parse_nda):
+        try:
+            df_parsed = parse_nda(raw_bytes)
+            df_clean = df_parsed.where(pd.notna(df_parsed), None)
+            rows = df_clean.to_dict(orient="records")
+            if not rows:
+                raise PredictionValidationError("CSV contém apenas cabeçalho, sem amostras.")
+            return rows
+        except ValueError as exc:
+            raise PredictionValidationError(str(exc)) from exc
+
     first_line = text.splitlines()[0]
     delimiter = ";" if first_line.count(";") > first_line.count(",") else ","
     reader = csv.DictReader(io.StringIO(text), delimiter=delimiter)
@@ -245,8 +262,48 @@ def _collect_data_warnings(row: pd.Series, has_mapda_pkg: bool) -> list[str]:
     return warnings
 
 
+def _quartile_for_percentile(percentile: float) -> str:
+    if percentile >= 75.0:
+        return "Q4"
+    if percentile >= 50.0:
+        return "Q3"
+    if percentile >= 25.0:
+        return "Q2"
+    return "Q1"
+
+
+def _fallback_uncertainty(score: float, warnings: list[str]) -> tuple[float, str]:
+    p = min(0.98, max(0.02, score / 100.0))
+    entropy = -(p * np.log2(p) + (1.0 - p) * np.log2(1.0 - p))
+    boost = 0.22 if any("fe e mn zerados" in w.lower() for w in warnings) else 0.0
+    val = float(np.clip(0.55 * entropy + 0.12 + boost, 0.05, 0.98))
+    level = "ALTA" if val >= 0.65 else "MEDIA" if val >= 0.35 else "BAIXA"
+    return round(val, 4), level
+
+
+def _attach_market_metrics(targets: list[dict[str, Any]]) -> None:
+    """Preenche percentil empírico, quartil (Q1-Q4) e fallback de incerteza."""
+    if not targets:
+        return
+    scores = [float(t["score"]) for t in targets]
+    try:
+        metrics_mod = importlib.import_module("mapda.metrics")
+        pcts = metrics_mod.compute_score_percentiles(scores)
+    except Exception:
+        pcts = (pd.Series(scores).rank(method="average", pct=True).to_numpy() * 100.0).round(2)
+
+    for target, pct in zip(targets, pcts):
+        pct_val = round(float(pct), 2)
+        target["percentile"] = pct_val
+        target["quartile"] = _quartile_for_percentile(pct_val)
+        if "uncertainty" not in target or target["uncertainty"] is None:
+            u_val, u_lvl = _fallback_uncertainty(float(target["score"]), target.get("data_warnings") or [])
+            target["uncertainty"] = u_val
+            target["uncertainty_level"] = u_lvl
+
+
 def run_prediction(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """Executa inferência MAPDA + TreeSHAP sobre amostras validadas."""
+    """Executa inferência MAPDA + TreeSHAP + incerteza + percentis sobre amostras validadas."""
     df = normalize_input_rows(rows)
     has_mapda_pkg = is_mapda_package_available()
     bundle = _load_bundle(str(get_settings().model_path))
@@ -267,8 +324,21 @@ def run_prediction(rows: list[dict[str, Any]]) -> dict[str, Any]:
         pkg_df = mod.predict_samples(df, bundle=bundle)
         if isinstance(pkg_df, dict) and "targets" in pkg_df:
             return pkg_df
+
+        unc_by_idx: dict[Any, tuple[float, str]] = {}
+        try:
+            feat_mod = importlib.import_module("mapda.features")
+            cal_mod = importlib.import_module("mapda.calibration")
+            feature_cols = list(bundle.get("feature_cols", []))
+            _, X_mat = feat_mod.build_feature_matrix(df, feature_cols=feature_cols)
+            unc_df = cal_mod.compute_ensemble_uncertainty(bundle["models"], X_mat)
+            for idx_val, u_row in unc_df.iterrows():
+                unc_by_idx[idx_val] = (round(float(u_row["uncertainty"]), 4), str(u_row["uncertainty_level"]))
+        except Exception as exc:
+            logger.debug("Fallback de incerteza ativado: %s", exc)
+
         targets_out: list[dict[str, Any]] = []
-        for _, row in pkg_df.iterrows():
+        for idx_val, row in pkg_df.iterrows():
             score = float(row["score_anomalia_mapda"])
             raw_shap = row.get("shap_factors") or []
             breakdown = [
@@ -281,6 +351,7 @@ def run_prediction(rows: list[dict[str, Any]]) -> dict[str, Any]:
             factors = [item["feature"] for item in breakdown]
             confidence = "alta" if score >= 80 else "media" if score >= 65 else "baixa"
             region_val = str(row.get("region") or row.get("unidade_litologica") or "Área importada")
+            u_pair = unc_by_idx.get(idx_val)
             targets_out.append(
                 {
                     "sample_id": str(row["sample_id"]),
@@ -288,6 +359,8 @@ def run_prediction(rows: list[dict[str, Any]]) -> dict[str, Any]:
                     "latitude": round(float(row["latitude"]), 6),
                     "longitude": round(float(row["longitude"]), 6),
                     "score": round(score, 1),
+                    "uncertainty": u_pair[0] if u_pair else None,
+                    "uncertainty_level": u_pair[1] if u_pair else None,
                     "confidence": confidence,
                     "shap_factors": factors,
                     "shap_breakdown": breakdown,
@@ -296,6 +369,7 @@ def run_prediction(rows: list[dict[str, Any]]) -> dict[str, Any]:
                     "status": "pendente",
                 }
             )
+        _attach_market_metrics(targets_out)
         targets_out.sort(key=lambda item: item["score"], reverse=True)
         return {
             "model_version": "orenai_mapda_goias_gold_v1",
@@ -354,6 +428,7 @@ def run_prediction(rows: list[dict[str, Any]]) -> dict[str, Any]:
             }
         )
 
+    _attach_market_metrics(targets)
     targets.sort(key=lambda item: item["score"], reverse=True)
     return {
         "model_version": model_version,

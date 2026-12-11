@@ -39,6 +39,10 @@ def _safe_target_props(target: dict[str, Any]) -> dict[str, Any]:
         "sample_id": neutralize_csv_cell(target.get("sample_id", "")),
         "region": neutralize_csv_cell(target.get("region", "")),
         "score": round(float(target.get("score", 0.0)), 2),
+        "percentile": round(float(target.get("percentile", 50.0)), 2),
+        "quartile": neutralize_csv_cell(target.get("quartile", "Q2")),
+        "uncertainty": round(float(target.get("uncertainty", 0.25)), 4),
+        "uncertainty_level": neutralize_csv_cell(target.get("uncertainty_level", "BAIXA")),
         "confidence": neutralize_csv_cell(target.get("confidence", "")),
         "risk": int(target.get("risk", 0)),
         "shap": neutralize_csv_cell(factors),
@@ -81,6 +85,10 @@ def build_shapefile_zip_bytes(targets: list[dict[str, Any]], crs: str = "epsg432
         writer.field("SAMPLE_ID", "C", size=60)
         writer.field("REGION", "C", size=80)
         writer.field("SCORE", "N", size=8, decimal=2)
+        writer.field("PERCENTILE", "N", size=7, decimal=2)
+        writer.field("QUARTILE", "C", size=8)
+        writer.field("UNCERT", "N", size=7, decimal=4)
+        writer.field("UNC_LVL", "C", size=12)
         writer.field("CONFID", "C", size=20)
         writer.field("RISK", "N", size=5, decimal=0)
         writer.field("SHAP", "C", size=120)
@@ -93,6 +101,10 @@ def build_shapefile_zip_bytes(targets: list[dict[str, Any]], crs: str = "epsg432
                 props["sample_id"][:60],
                 props["region"][:80],
                 props["score"],
+                props["percentile"],
+                props["quartile"][:8],
+                props["uncertainty"],
+                props["uncertainty_level"][:12],
                 props["confidence"][:20],
                 props["risk"],
                 props["shap"][:120],
@@ -168,6 +180,10 @@ def build_geopackage_bytes(targets: list[dict[str, Any]], crs: str = "epsg4326")
                     sample_id TEXT,
                     region TEXT,
                     score REAL,
+                    percentile REAL,
+                    quartile TEXT,
+                    uncertainty REAL,
+                    uncertainty_level TEXT,
                     confidence TEXT,
                     risk INTEGER,
                     shap_factors TEXT,
@@ -209,14 +225,18 @@ def build_geopackage_bytes(targets: list[dict[str, Any]], crs: str = "epsg4326")
                 conn.execute(
                     """
                     INSERT INTO orenai_targets
-                    (geom, sample_id, region, score, confidence, risk, shap_factors, status, geologist_rationale)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    (geom, sample_id, region, score, percentile, quartile, uncertainty, uncertainty_level, confidence, risk, shap_factors, status, geologist_rationale)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         geom_blob,
                         props["sample_id"],
                         props["region"],
                         props["score"],
+                        props["percentile"],
+                        props["quartile"],
+                        props["uncertainty"],
+                        props["uncertainty_level"],
                         props["confidence"],
                         props["risk"],
                         props["shap"],

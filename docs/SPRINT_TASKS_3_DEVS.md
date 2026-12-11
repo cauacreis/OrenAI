@@ -70,41 +70,15 @@ Objetivo: conectar Frontend -> Backend FastAPI -> Motor MAPDA + Agentes MAS + Pe
   .\.venv\Scripts\python.exe -m pytest tests/backend/ -v
   ```
 
-### `TASK-G2` — Pipeline Sentinel-2 / SRTM + Ingestão de Shapefile/GeoJSON Privado
-- **Responsável:** Gabryel
-- **Branch:** `ml/gabryel-sentinel2-ingestion`
-- **Depende de:** `TASK-G1`
-- **Arquivos alvo:**
-  - `mapda/raster_features.py`, `mapda/parsers.py`
-  - `experiments/OrenAI_Goias_Crixas_Colab.ipynb`
-  - `tests/ml/test_parsers_and_rasters.py`
-- **Escopo:**
-  - Criar parser robusto para formatos reais recebidos de mineradoras sob NDA: CSVs com separador `;`/`,`, vírgula decimal PT-BR, UTM (SIRGAS 2000 22S/23S -> WGS84) e GeoJSON/GPKG de sondagem/títulos.
-  - Implementar extração de índices espectrais Sentinel-2 (Óxido de Ferro `B4/B2`, Hidroxila/Argila `B11/B12`, NDVI para máscara de vegetação) via Planetary Computer STAC / rasterio com fallback gracioso quando offline.
-  - Atualizar `OrenAI_Goias_Crixas_Colab.ipynb` para consumir `mapda/` diretamente no Google Colab Pro (A100/L4).
-- **Critérios de Aceite (DoD):**
-  - Conversor UTM SIRGAS 2000 -> WGS84 validado contra coordenadas conhecidas de Crixás (`-14.54`, `-49.96` com erro < 10m).
-  - Parser lida com `12,34` (vírgula decimal) e `<5` (abaixo do limite de detecção geoquímico — convertendo para `0.5 * DL` como padrão da indústria).
-- **Teste obrigatório no PR:**
-  ```powershell
-  .\.venv\Scripts\python.exe -m pytest tests/ml/ -v
-  ```
+### `TASK-G2` — Pipeline Sentinel-2 / SRTM + Ingestão de Shapefile/GeoJSON Privado ✅ CONCLUÍDA (PR #6)
+- **Responsável:** Gabryel (`gabryelrodr7gues`)
+- **Status:** Mergeada na `main` em `bec593a` (commit `cfee649`) e integrada ao `/api/v1/predict` (`mapda/parsers.py`).
+- **Entregue:** `mapda/parsers.py`, `mapda/raster_features.py`, `experiments/OrenAI_Goias_Crixas_Colab.ipynb`, `tests/ml/test_parsers_and_rasters.py`.
 
-### `TASK-R2` — Integração Frontend <-> Backend API + Filtros Geoquímicos & Exportação PDF/Briefing
-- **Responsável:** Rafael
-- **Branch:** `feat/rafael-api-integration-and-export`
-- **Depende de:** `TASK-C1` (pode desenvolver com fixture JSON de `docs/API_CONTRACT.md` antes do merge final de `TASK-C2`)
-- **Arquivos alvo:**
-  - `mvp/app.js`, `mvp/index.html`, `mvp/subsurface-three.js`
-- **Escopo:**
-  - Conectar botão `Importar CSV` / botão `Rodar Motor MAPDA (API)` ao endpoint `POST /api/v1/predict` com fallback automático para modo estático offline caso a API local (`:8000`) não esteja rodando (exibindo badge discreto `Modo Offline` vs `Motor Conectado`).
-  - Persistir confirmações/rejeições HITL via `POST /api/v1/feedback` (e `localStorage` quando offline).
-  - Adicionar filtros na tabela de alvos (score mínimo, litologia, status HITL: Pendentes / Confirmados / Rejeitados) e exportação de relatório HTML/Print-to-PDF com mapa + top alvos + explicação TreeSHAP.
-- **Critérios de Aceite (DoD):**
-  - Funciona tanto com backend ligado (`uvicorn backend.main:app`) quanto apenas com `npx serve ... mvp` (offline).
-  - Exportação de relatório gera documento legível pronto para enviar a um geólogo-chefe.
-- **Teste obrigatório no PR:**
-  - Testar fluxo completo em modo conectado e modo offline com print no PR + `node --check`.
+### `TASK-R2` — Integração Frontend <-> Backend API + Filtros Geoquímicos & Exportação PDF/Briefing ✅ CONCLUÍDA (PR #7)
+- **Responsável:** Rafael (`DevFarias11`)
+- **Status:** Mergeada na `main` em `a166cb6` (commit `c658f1c`).
+- **Entregue:** `mvp/modules/api-client.js`, `mvp/modules/hitl-store.js`, `mvp/modules/report-exporter.js`, filtros por score/litologia/HITL e `tests/frontend/task_r2_smoke.mjs`.
 
 ---
 
@@ -115,21 +89,15 @@ Objetivo: conectar Frontend -> Backend FastAPI -> Motor MAPDA + Agentes MAS + Pe
 - **Entregue:** `backend/auth.py`, `backend/security.py`, `Dockerfile`, `docker-compose.yml`, `tests/backend/test_auth_security.py`.
 - **Teste:** `pytest tests/backend/test_auth_security.py` + `docker compose config`.
 
-### `TASK-G3` — Loop de Active Learning (Retreino com HITL) + Curva de Confiabilidade / Incerteza
-- **Responsável:** Gabryel
-- **Branch:** `ml/gabryel-active-learning-uncertainty`
-- **Arquivos alvo:** `mapda/active_learning.py`, `mapda/calibration.py`, `tests/ml/test_active_learning.py`
-- **Escopo:** Consumir decisões HITL confirmadas/rejeitadas pelo geólogo para recalibrar pesos do ensemble e gerar coluna `uncertainty` (entropia / variância entre XGBoost, HistGB e RandomForest) destacando exatamente onde o modelo tem alta incerteza (candidatos a amostragem adicional).
-- **Teste:** `pytest tests/ml/test_active_learning.py` comprovando melhora ou preservação do Recall@Top20 após simulação de feedback.
+### `TASK-G3` — Loop de Active Learning (Retreino com HITL) + Curva de Confiabilidade / Incerteza ✅ CONCLUÍDA (PR #6)
+- **Responsável:** Gabryel (`gabryelrodr7gues`)
+- **Status:** Mergeada na `main` em `bec593a` (commit `cfee649`) e exposta via `uncertainty`/`uncertainty_level` na API.
+- **Entregue:** `mapda/active_learning.py`, `mapda/calibration.py`, `tests/ml/test_active_learning.py`.
 
-### `TASK-R3` — Camada 3D de Incerteza, Satélite no Topo do Bloco 3D, Cross-Section & Modo Apresentação
-- **Responsável:** Rafael
-- **Branch:** `feat/rafael-3d-cross-section-pitch-mode`
-- **Arquivos alvo:** `mvp/subsurface-three.js`, `mvp/app.js`, `mvp/index.html`
-- **Escopo:**
-  - Projetar textura de mapa/satélite real (alinhada à bounding box WGS84 com proporção geográfica correta) no plano superior (`createSurface()`) do `Subsolo 3D`, conectando visualmente a superfície real às camadas abaixo — mantendo aviso explícito de que as camadas inferiores são projeção de score/incerteza até haver geofísica/sondagem em profundidade.
-  - Adicionar plano de corte vertical interativo (`Cross-Section`) no `Subsolo 3D`, toggle de visualização de Incerteza vs Score e modo **Apresentação (tela cheia limpa)** para usar em reuniões em Crixás/investidores.
-- **Teste:** Print comparativo do plano de corte 3D + textura de satélite alinhada + teste manual de FPS/interação suave + `node --check`.
+### `TASK-R3` — Camada 3D de Incerteza, Satélite no Topo do Bloco 3D, Cross-Section & Modo Apresentação ✅ CONCLUÍDA (PR #10)
+- **Responsável:** Rafael (`DevFarias11`)
+- **Status:** Mergeada na `main` em `409081d` (commit `bb78d9d`).
+- **Entregue:** `mvp/subsurface-three.js` (Satélite Esri/OSM no topo 3D, plano de corte Cross-Section, camada de incerteza, Modo Apresentação) e `tests/frontend/task_r3_3d_smoke.mjs`.
 
 ---
 
@@ -140,27 +108,24 @@ Objetivo: conectar Frontend -> Backend FastAPI -> Motor MAPDA + Agentes MAS + Pe
 - **Entregue:** `backend/services/gis_export.py`, `backend/routers/export.py`, `tests/backend/test_gis_export.py` (GeoJSON, Shapefile `.zip` com `.prj` e OGC GeoPackage `.gpkg` em WGS84 e SIRGAS 2000).
 - **Teste:** `.\.venv\Scripts\python.exe -m pytest tests/backend/test_gis_export.py -v`
 
-### `TASK-G4` — Métrica de validação no formato de mercado (percentil / quartil)
-- **Responsável:** Gabryel | **Branch:** `ml/gabryel-percentile-validation` | **Depende de:** `TASK-G1`
-- **Arquivos alvo:** `mapda/metrics.py`, `tests/ml/test_percentile_metrics.py`
-- **Escopo:** calcular a fração das ocorrências conhecidas que caem no quartil superior e o percentil de cada alvo, no teste cego de Crixás, e gerar a tabela para o pitch.
-- **Teste:** `.\.venv\Scripts\python.exe -m pytest tests/ml/test_percentile_metrics.py -v`
+### `TASK-G4` — Métrica de validação no formato de mercado (percentil / quartil) ✅ CONCLUÍDA (PR #6)
+- **Responsável:** Gabryel (`gabryelrodr7gues`)
+- **Status:** Mergeada na `main` em `bec593a` (commit `cfee649`) e integrada à API + exportação GIS.
+- **Entregue:** `mapda/metrics.py`, `tests/ml/test_percentile_metrics.py`.
 
-### `TASK-R4` — Coordenadas na Tabela, Alerta de Dado Zerado, Exportação KML/GIS & Percentil
-- **Responsável:** Rafael | **Branch:** `feat/rafael-gis-export-ui` | **Depende de:** `TASK-C4` e `TASK-G4` (a parte de `.kml` offline + coluna `Lat, Lon` + alerta de dado zerado pode ser feita antes, independente do backend)
-- **Arquivos alvo:** `mvp/app.js`, `mvp/modules/data-parser.js`, `mvp/index.html`
-- **Escopo:**
-  - Exibir `Lat, Lon` com cópia rápida direto na tabela de alvos (`renderTargets`) e no modal de relatório.
-  - Mostrar badge de alerta quando uma amostra tiver variáveis geoquímicas zeradas/ausentes (ex.: `Fe = 0.0` e `Mn = 0` em Serra do Cotovelo) para evitar falso senso de certeza.
-  - Botão **Exportar KML (Google Earth)** e **Exportar GIS (GeoJSON/GeoPackage)** usando os alvos ativos/filtrados + coluna de percentil quando disponível.
-- **DoD:** botão baixa `.kml` (abre no Google Earth) e `.geojson`/`.gpkg` (modo conectado ou fallback offline); `node --check` passa e há print no PR.
+### `TASK-R4` — Coordenadas na Tabela, Alerta de Dado Zerado, Exportação KML/GIS & Percentil ✅ CONCLUÍDA (PR #9)
+- **Responsável:** Rafael (`DevFarias11`)
+- **Status:** Mergeada na `main` em `1085849` (commit `69b8fde`).
+- **Entregue:** `mvp/modules/gis-exporter.js` (KML 2.2 + GeoJSON + chamada API `/api/v1/export`), percentil empírico, cópia `Lat/Lon` e `tests/frontend/task_r4_gis_smoke.mjs`.
 
 ---
 
-## 6. Resumo Rápido: O que cada um puxa AGORA
+## 6. Estado Atual — Todas as Ondas Concluídas na `main`
 
-1. **Cauã:** `TASK-C1`, `TASK-C2`, `TASK-C3` e `TASK-C4` concluídas. Contrato travado em [`docs/API_CONTRACT.md`](API_CONTRACT.md). Próximo foco: apoiar a integração com `mapda/` (Gabryel) e `mvp/` (Rafael).
-2. **Gabryel:** `TASK-G1` concluída (PR #5). Próximo passo: cria `ml/gabryel-sentinel2-ingestion` para `TASK-G2` Parte 1 (parser PT-BR, `<DL` e conversor UTM SIRGAS 2000 → WGS84) e depois `TASK-G4` (métrica quartil/percentil).
-3. **Rafael:** `TASK-R1` concluída. Com `docs/API_CONTRACT.md` + `TASK-C1..C4` no ar, já pode puxar `TASK-R2` (conectar MVP na API `:8000` com `X-API-Key: orenai-dev-crixas-key` + fallback offline), `TASK-R4` (exportação GIS/KML e percentil) ou `TASK-R3` (satélite no topo do `Subsolo 3D` + Cross-Section).
+1. **Cauã:** `TASK-C1` a `TASK-C4` concluídas + integração final de `mapda/parsers.py`, `uncertainty` e `percentile` no `backend/` e exportação GIS.
+2. **Gabryel:** `TASK-G1` a `TASK-G4` concluídas (PRs #5 e #6).
+3. **Rafael:** `TASK-R1` a `TASK-R4` + datasets SGB/CPRM (`data/goias_sgb/`) concluídos (PRs #3, #7, #8, #9, #10).
+
+**Próximo passo fora de código:** validar `docker compose up --build` no PostGIS vivo (quando forem demonstrar em campo) e iniciar prospecção de piloto sob NDA em Crixás/Goiás.
 
 **Regra de Ouro:** ninguém faz `git push origin main` direto e ninguém edita fora das próprias pastas sem combinar no PR antes.

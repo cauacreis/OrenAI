@@ -6,11 +6,11 @@
 
 ## 1. Situação Atual (Linha de Base)
 
-| Dev | Concluído na `main` / em PR | Próximo Foco Crítico |
+| Dev | Concluído na `main` | Próximo Foco (Piloto) |
 | :--- | :--- | :--- |
-| **Cauã** | `TASK-C1`, `C2`, `C3`, `C4` concluídas no PR #4 (`e7508ff`: FastAPI, MAS, HITL DB, GIS export, Auth JWT/API Key, Docker Compose, 11 testes) | Subir `docker compose up --build` com PostGIS vivo, plugar retorno `DataFrame` de `mapda.inference` em `backend/services/predictor.py` e revisar PRs |
-| **Rafael** | `TASK-R1` concluída no PR #3 (`48bf041` + melhorias de legenda retrátil, clique-para-mapa e Leitura Executiva dinâmica) | `TASK-R2` (conectar `mvp/` na API `:8000` com fallback offline) e `TASK-R4` (exportação GIS/KML e percentil) |
-| **Gabryel** | `TASK-G1` concluída no PR #5 (`452af8d` / `ca89cf8`: `mapda/`, `xai/` e 6 testes `pytest` passando, já plugada no backend) | `TASK-G2` Parte 1 (parser PT-BR / UTM SIRGAS 2000 / `<DL`) e `TASK-G4` (métrica quartil/percentil) |
+| **Cauã** | `TASK-C1` a `C4` concluídas (PR #4) + integração final de `mapda/parsers.py`, `uncertainty` e `percentile` no `backend/` e exportação GIS | Subir `docker compose up --build` quando quiser validar PostGIS ao vivo e liderar piloto sob NDA |
+| **Rafael** | `TASK-R1` a `R4` + datasets SGB/CPRM concluídos (PRs #3, #7, #8, #9, #10): API `:8000`, KML/GIS, Satélite 3D, Cross-Section, Incerteza e Modo Apresentação | Ajustes finos de campo pós-piloto |
+| **Gabryel** | `TASK-G1` a `G4` concluídas (PRs #5 e #6): `mapda/`, `xai/`, parser PT-BR/UTM, Sentinel-2, Active Learning, incerteza e métricas percentil/quartil | Treinar/adaptar modelo nos dados privados sob NDA assim que o piloto fechar |
 
 ---
 

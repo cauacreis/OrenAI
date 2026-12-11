@@ -24,13 +24,18 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Check JavaScript syntax (MVP)
+      - name: Check JavaScript syntax and frontend smoke tests
         run: |
           node --check mvp/app.js
           node --check mvp/subsurface-three.js
           if [ -d "mvp/modules" ]; then
             for f in mvp/modules/*.js; do
               node --check "$f"
+            done
+          fi
+          if [ -d "tests/frontend" ]; then
+            for f in tests/frontend/*.mjs; do
+              node "$f"
             done
           fi
 

@@ -75,9 +75,26 @@ def test_predict_json_valid_contract(client: TestClient) -> None:
     assert len(data["targets"]) == 2
 
     first = data["targets"][0]
-    assert set(["sample_id", "region", "latitude", "longitude", "score", "confidence", "shap_factors", "status"]).issubset(
-        first.keys()
-    )
+    assert set(
+        [
+            "sample_id",
+            "region",
+            "latitude",
+            "longitude",
+            "score",
+            "percentile",
+            "quartile",
+            "uncertainty",
+            "uncertainty_level",
+            "confidence",
+            "shap_factors",
+            "status",
+        ]
+    ).issubset(first.keys())
+    assert 0.0 <= first["percentile"] <= 100.0
+    assert first["quartile"] in {"Q1", "Q2", "Q3", "Q4"}
+    assert 0.0 <= first["uncertainty"] <= 1.0
+    assert first["uncertainty_level"] in {"BAIXA", "MEDIA", "ALTA"}
     assert len(first["shap_factors"]) > 0
 
 
@@ -105,3 +122,25 @@ def test_predict_csv_upload_and_missing_latlon_returns_422(client: TestClient) -
     assert bad.status_code == 422
     assert "latitude" in bad.json()["detail"].lower()
     assert "longitude" in bad.json()["detail"].lower()
+
+
+def test_predict_nda_csv_semicolon_ptbr_and_utm_sirgas2000(client: TestClient) -> None:
+    nda_csv = (
+        "sample_id;unidade_litologica;x;y;au_ppb;cu_mgkg;fe_pct;mn_mgkg\n"
+        "NDA-01;Rio Vermelho;612075;8392180;<5;42,5;4,6;3100\n"
+        "NDA-02;Pilar;615200;8389500;12,3;28,0;3,1;950\n"
+    ).encode("utf-8")
+
+    resp = client.post(
+        "/api/v1/predict",
+        files={"file": ("campanha_nda.csv", nda_csv, "text/csv")},
+        headers=DEV_HEADERS_CRIXAS,
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["sample_count"] == 2
+    target = body["targets"][0]
+    assert -15.0 < target["latitude"] < -14.0
+    assert -50.5 < target["longitude"] < -49.5
+    assert 0.0 <= target["uncertainty"] <= 1.0
+    assert target["quartile"] in {"Q1", "Q2", "Q3", "Q4"}

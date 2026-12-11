@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Generator
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, JSON, String, Text, create_engine
+from sqlalchemy import DateTime, Float, ForeignKey, Integer, JSON, String, Text, create_engine, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
@@ -45,6 +45,10 @@ class PredictionTarget(Base):
     latitude: Mapped[float] = mapped_column(Float)
     longitude: Mapped[float] = mapped_column(Float)
     score: Mapped[float] = mapped_column(Float)
+    percentile: Mapped[float] = mapped_column(Float, default=50.0)
+    quartile: Mapped[str] = mapped_column(String(8), default="Q2")
+    uncertainty: Mapped[float] = mapped_column(Float, default=0.25)
+    uncertainty_level: Mapped[str] = mapped_column(String(16), default="BAIXA")
     confidence: Mapped[str] = mapped_column(String(32))
     risk: Mapped[int] = mapped_column(Integer)
     risk_level: Mapped[str] = mapped_column(String(32))
@@ -87,6 +91,21 @@ _SessionLocal: sessionmaker[Session] | None = None
 _active_db_url: str | None = None
 
 
+def _ensure_sqlite_columns(engine: Engine) -> None:
+    """Garante migração leve de colunas novas em bancos SQLite locais já existentes."""
+    with engine.begin() as conn:
+        existing = {row[1] for row in conn.execute(text("PRAGMA table_info(prediction_targets)")).fetchall()}
+        migrations = {
+            "percentile": "ALTER TABLE prediction_targets ADD COLUMN percentile FLOAT DEFAULT 50.0",
+            "quartile": "ALTER TABLE prediction_targets ADD COLUMN quartile VARCHAR(8) DEFAULT 'Q2'",
+            "uncertainty": "ALTER TABLE prediction_targets ADD COLUMN uncertainty FLOAT DEFAULT 0.25",
+            "uncertainty_level": "ALTER TABLE prediction_targets ADD COLUMN uncertainty_level VARCHAR(16) DEFAULT 'BAIXA'",
+        }
+        for col, ddl in migrations.items():
+            if col not in existing:
+                conn.execute(text(ddl))
+
+
 def configure_database(database_url: str | None = None) -> Engine:
     """Inicializa engine e tabelas para o banco especificado."""
     global _engine, _SessionLocal, _active_db_url
@@ -101,6 +120,8 @@ def configure_database(database_url: str | None = None) -> Engine:
     _SessionLocal = sessionmaker(bind=_engine, autoflush=False, autocommit=False, expire_on_commit=False)
     _active_db_url = url
     Base.metadata.create_all(bind=_engine)
+    if url.startswith("sqlite"):
+        _ensure_sqlite_columns(_engine)
     return _engine
 
 

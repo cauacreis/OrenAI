@@ -230,7 +230,9 @@ let activeMapView = "surface";
 let activeSurfaceMode = "tactical";
 let activeBasemap = "osm";
 let selectedTargetId = null;
-let isLegendExpanded = true;
+let isLegendExpanded = typeof window !== "undefined" && typeof window.matchMedia === "function"
+  ? !window.matchMedia("(max-width: 720px)").matches
+  : true;
 let analysisRuns = 1;
 let datasetState = {
   name: "geoquimica_demo.csv",
@@ -288,6 +290,10 @@ const SGB_REGION_PRESETS = {
 };
 
 let lastReportPayload = null;
+let lastAuditReport = null;
+let lastAuditVerified = null;
+let auditLoading = false;
+let auditFallbackReason = null;
 let isPitchMode = false;
 let is3dSatelliteEnabled = true;
 const crossSectionState = {
@@ -1605,6 +1611,10 @@ function applyMappedDataset(name, mapped, options = {}) {
     apiState.intent = null;
   }
 
+  lastAuditReport = null;
+  lastAuditVerified = null;
+  auditLoading = false;
+  auditFallbackReason = null;
   hideRetrainStatusBanner();
   resetTableFiltersState();
   populateLithologyFilter();
@@ -1993,6 +2003,10 @@ function buildCurrentReportPayload() {
     filteredTargets: getFilteredTargets(),
     datasetState,
     apiState,
+    auditReport: lastAuditReport,
+    auditVerified: lastAuditVerified,
+    auditLoading,
+    auditFallbackReason,
     scenarioLabel: scenarioLabels[activeScenario] || activeScenario,
     confidenceRange: data.confidence,
     strongCount: data.strong,
@@ -2010,6 +2024,42 @@ function populateReportDialog() {
   }
 }
 
+async function ensureAuditReportForCurrentRun() {
+  if (!apiState.online || !apiState.predictionId || !apiClient || typeof apiClient.createImmutableReport !== "function") {
+    auditLoading = false;
+    lastAuditReport = null;
+    lastAuditVerified = null;
+    auditFallbackReason = null;
+    return;
+  }
+  if (lastAuditReport && lastAuditReport.prediction_id === apiState.predictionId) {
+    return;
+  }
+
+  auditLoading = true;
+  auditFallbackReason = null;
+  populateReportDialog();
+  refreshIcons();
+
+  const res = await apiClient.createImmutableReport(apiState.predictionId);
+  auditLoading = false;
+
+  if (res.ok && res.data && res.data.sha256_hash) {
+    lastAuditReport = res.data;
+    lastAuditVerified = null;
+    auditFallbackReason = null;
+  } else {
+    lastAuditReport = null;
+    lastAuditVerified = null;
+    auditFallbackReason = res.detail || "Não foi possível registrar o selo SHA-256 no servidor; relatório mantido em Modo Offline.";
+  }
+
+  if (reportDialog && reportDialog.open) {
+    populateReportDialog();
+    refreshIcons();
+  }
+}
+
 function openReport() {
   populateReportDialog();
   updatePipelineState("report");
@@ -2020,6 +2070,9 @@ function openReport() {
     showToast(reportExporter.buildPlainTextReport(lastReportPayload));
   }
   refreshIcons();
+  ensureAuditReportForCurrentRun().catch(() => {
+    auditLoading = false;
+  });
 }
 
 function downloadReport() {
@@ -2174,6 +2227,8 @@ targetRows.addEventListener("click", async (event) => {
     if (!nextStatus) return;
 
     target.status = nextStatus;
+    lastAuditReport = null;
+    lastAuditVerified = null;
     renderTargets();
     if (window.OrenAISubsurfaceScene && typeof window.OrenAISubsurfaceScene.refreshData === "function") {
       window.OrenAISubsurfaceScene.refreshData();
@@ -2325,6 +2380,35 @@ if (downloadHtmlReportButton) {
 }
 if (printReportButton) {
   printReportButton.addEventListener("click", printReportPdf);
+}
+
+if (reportSummary) {
+  reportSummary.addEventListener("click", async (event) => {
+    const verifyBtn = event.target.closest("#verifyReportHashButton");
+    if (!verifyBtn || !apiClient || typeof apiClient.verifyImmutableReport !== "function") return;
+    const reportId = verifyBtn.dataset.reportId;
+    if (!reportId) return;
+
+    verifyBtn.disabled = true;
+    verifyBtn.textContent = "Verificando…";
+    try {
+      const res = await apiClient.verifyImmutableReport(reportId);
+      if (res.ok && res.data) {
+        lastAuditVerified = Boolean(res.data.valid);
+        populateReportDialog();
+        refreshIcons();
+        showToast(
+          res.data.valid
+            ? `Integridade confirmada: SHA-256 válido (${reportId}).`
+            : `Alerta: hash divergente para o laudo ${reportId}.`,
+        );
+      } else {
+        showToast(res.detail || "Não foi possível verificar o SHA-256 na API.");
+      }
+    } finally {
+      verifyBtn.disabled = false;
+    }
+  });
 }
 
 if (apiStatusBadge) {
@@ -2526,6 +2610,9 @@ async function handleCopyCommand(button, targetEl) {
   const text = targetEl.matches("input, textarea") ? targetEl.value : (targetEl.innerText || targetEl.textContent || "").trim();
   if (!text) return;
 
+  const isHashCopy = targetEl.id === "reportSha256Code";
+  const copyToast = isHashCopy ? "Hash SHA-256 copiado." : `Coordenadas copiadas: ${text}`;
+
   try {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
       await navigator.clipboard.writeText(text);
@@ -2533,12 +2620,12 @@ async function handleCopyCommand(button, targetEl) {
       throw new Error("Copy failed");
     }
     reportCopyResult(button, true);
-    showToast(`Coordenadas copiadas: ${text}`);
+    showToast(copyToast);
   } catch (_) {
     try {
       if (legacyCopyText(text)) {
         reportCopyResult(button, true);
-        showToast(`Coordenadas copiadas: ${text}`);
+        showToast(copyToast);
         return;
       }
     } catch (_) {
@@ -2728,6 +2815,8 @@ document.querySelector("#resetButton").addEventListener("click", async () => {
   allTargets.forEach((target) => {
     target.status = "pendente";
   });
+  lastAuditReport = null;
+  lastAuditVerified = null;
   renderTargets();
   if (window.OrenAISubsurfaceScene && typeof window.OrenAISubsurfaceScene.refreshData === "function") {
     window.OrenAISubsurfaceScene.refreshData();

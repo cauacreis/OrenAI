@@ -71,6 +71,36 @@
 
     const apiState = context.apiState || {};
     const isConnected = Boolean(apiState.online && apiState.predictionId);
+    const rawAudit = context.auditReport && context.auditReport.sha256_hash ? context.auditReport : null;
+    const audit = rawAudit
+      ? {
+          mode: "verified",
+          reportId: String(rawAudit.report_id || ""),
+          predictionId: String(rawAudit.prediction_id || apiState.predictionId || ""),
+          sha256Hash: String(rawAudit.sha256_hash || ""),
+          generatedBy: String(rawAudit.generated_by || "api"),
+          projectName: String(rawAudit.project_name || "default"),
+          createdAt: rawAudit.created_at ? String(rawAudit.created_at) : formattedDate,
+          verified: typeof context.auditVerified === "boolean" ? context.auditVerified : null,
+          loading: false,
+          fallbackReason: null,
+        }
+      : {
+          mode: "offline",
+          reportId: null,
+          predictionId: apiState.predictionId || null,
+          sha256Hash: null,
+          generatedBy: null,
+          projectName: null,
+          createdAt: null,
+          verified: null,
+          loading: Boolean(context.auditLoading),
+          fallbackReason:
+            context.auditFallbackReason ||
+            (isConnected
+              ? "Emitindo laudo imutável SHA-256 no servidor..."
+              : "Relatório gerado em Modo Offline (sem snapshot registrado no servidor). Conecte a API (:8000) e execute 'Rodar Motor MAPDA' para emitir o selo SHA-256 imutável."),
+        };
 
     return {
       generatedAt: formattedDate,
@@ -90,6 +120,7 @@
       modelVersion: apiState.modelVersion || "orenai_mapda_local",
       predictionId: apiState.predictionId || null,
       intent: apiState.intent || null,
+      audit,
       filtersSummary: context.filtersSummary || "Sem filtros restritivos",
       mapImageDataUrl: context.mapImageDataUrl || null,
       mapCaption: context.mapCaption || "Mapa de prospectividade OrenAI",
@@ -149,6 +180,66 @@
       return `P${p}${q}`;
     }
     return "—";
+  }
+
+  function renderModalAuditSealHtml(audit) {
+    if (!audit || audit.mode !== "verified") {
+      const reason =
+        (audit && audit.fallbackReason) ||
+        "Relatório gerado em Modo Offline (sem snapshot registrado no servidor).";
+      return `
+        <div class="report-audit-seal is-offline">
+          <div class="report-audit-head">
+            <strong>${audit && audit.loading ? "Registrando selo SHA-256…" : "Modo Offline — Sem Selo SHA-256 do Servidor"}</strong>
+            <span class="report-audit-pill is-offline">${audit && audit.loading ? "Sincronizando" : "Local"}</span>
+          </div>
+          <p class="report-audit-note">${escapeHtml(reason)}</p>
+        </div>
+      `;
+    }
+
+    const verifyBadge =
+      audit.verified === true
+        ? '<span class="report-audit-pill is-verified">Integridade verificada</span>'
+        : audit.verified === false
+          ? '<span class="report-audit-pill is-tampered">Hash divergente</span>'
+          : '<span class="report-audit-pill is-verified">SHA-256 Imutável</span>';
+
+    return `
+      <div class="report-audit-seal is-verified">
+        <div class="report-audit-head">
+          <div>
+            <strong>Selo de Integridade SHA-256</strong>
+            <span class="report-audit-meta">Laudo <code>${escapeHtml(audit.reportId)}</code> · Emissor: ${escapeHtml(audit.generatedBy)}</span>
+          </div>
+          ${verifyBadge}
+        </div>
+        <div class="audit-hash-row">
+          <code id="reportSha256Code" class="audit-hash-code">${escapeHtml(audit.sha256Hash)}</code>
+          <span class="copy-inline">
+            <button
+              type="button"
+              class="copy-coord-btn"
+              command="--copy"
+              commandfor="reportSha256Code"
+              aria-label="Copiar hash SHA-256 do laudo"
+              title="Copiar SHA-256"
+            >
+              <i data-lucide="copy" aria-hidden="true"></i>
+            </button>
+            <span class="copy-tip" role="status"></span>
+          </span>
+          <button
+            type="button"
+            class="ghost-button small"
+            id="verifyReportHashButton"
+            data-report-id="${escapeHtml(audit.reportId)}"
+          >
+            Verificar integridade
+          </button>
+        </div>
+      </div>
+    `;
   }
 
   function renderModalPreviewHtml(payload) {
@@ -233,6 +324,8 @@
         ${payload.predictionId ? `<span>Run: <code>${escapeHtml(payload.predictionId)}</code></span>` : ""}
         <span>Gerado em: ${escapeHtml(payload.generatedAt)}</span>
       </div>
+
+      ${renderModalAuditSealHtml(payload.audit)}
 
       <div class="report-kpi-grid">
         <article>
@@ -383,6 +476,28 @@
     }
     .pill.online { background: #dcefed; color: #0b6d6f; border: 1px solid #117e7f; }
     .pill.offline { background: rgba(201,135,43,0.16); color: #744b13; border: 1px solid #c9872b; }
+    .audit-seal-box {
+      margin: 14px 0 18px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid #d7d2c8;
+      background: #faf9f6;
+    }
+    .audit-seal-box.is-verified { border-color: #117e7f; background: #f2f9f8; }
+    .audit-seal-box.is-offline { border-color: #c9872b; background: rgba(201,135,43,0.08); }
+    .audit-seal-title { font-size: 12px; font-weight: 800; text-transform: uppercase; color: #0b6d6f; margin-bottom: 4px; }
+    .audit-seal-box.is-offline .audit-seal-title { color: #744b13; }
+    .audit-hash-line {
+      margin-top: 6px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: #ffffff;
+      border: 1px solid #d7d2c8;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11px;
+      word-break: break-all;
+      overflow-wrap: anywhere;
+    }
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -479,6 +594,23 @@
       </div>
     </header>
 
+    ${
+      payload.audit && payload.audit.mode === "verified"
+        ? `
+      <section class="audit-seal-box is-verified avoid-break">
+        <div class="audit-seal-title">Selo de Integridade SHA-256 · Laudo Imutável</div>
+        <div class="small">Laudo ID: <span class="mono">${escapeHtml(payload.audit.reportId)}</span> · Projeto: <strong>${escapeHtml(payload.audit.projectName)}</strong> · Emissor: ${escapeHtml(payload.audit.generatedBy)}</div>
+        <div class="audit-hash-line">SHA-256: ${escapeHtml(payload.audit.sha256Hash)}</div>
+      </section>
+    `
+        : `
+      <section class="audit-seal-box is-offline avoid-break">
+        <div class="audit-seal-title">Modo Offline — Sem Selo SHA-256 do Servidor</div>
+        <div class="small">${escapeHtml((payload.audit && payload.audit.fallbackReason) || "Relatório gerado localmente sem snapshot registrado na API.")}</div>
+      </section>
+    `
+    }
+
     <section class="kpi-grid">
       <div class="kpi">
         <span>Amostras analisadas</span>
@@ -550,6 +682,12 @@
       `Gerado em: ${payload.generatedAt}`,
       `Motor: ${payload.engineLabel} (${payload.modelVersion})`,
       payload.predictionId ? `Prediction ID: ${payload.predictionId}` : null,
+      payload.audit && payload.audit.mode === "verified"
+        ? `Laudo Imutável ID: ${payload.audit.reportId}`
+        : null,
+      payload.audit && payload.audit.mode === "verified"
+        ? `SHA-256: ${payload.audit.sha256Hash}`
+        : `Auditoria: ${(payload.audit && payload.audit.fallbackReason) || "Gerado em Modo Offline (sem SHA-256 do servidor)."}`,
       `Dataset: ${payload.datasetTitle} (${payload.datasetName})`,
       `Amostras: ${payload.sampleCount} | Variáveis: ${payload.variableCount} | Integridade: ${payload.integrity}%`,
       `Filtros: ${payload.filtersSummary}`,

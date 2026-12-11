@@ -258,6 +258,39 @@
     return requestJson(`/api/v1/feedback${query}`, { method: "GET", requireAuth: true }, 8000);
   }
 
+  async function createImmutableReport(predictionId) {
+    if (!predictionId) {
+      return { ok: false, isNetworkError: false, status: 400, detail: "prediction_id ausente." };
+    }
+    return requestJson(
+      `/api/v1/reports/${encodeURIComponent(String(predictionId))}`,
+      { method: "POST", requireAuth: true },
+      15000,
+    );
+  }
+
+  async function getImmutableReport(reportId) {
+    if (!reportId) {
+      return { ok: false, isNetworkError: false, status: 400, detail: "report_id ausente." };
+    }
+    return requestJson(
+      `/api/v1/reports/${encodeURIComponent(String(reportId))}`,
+      { method: "GET", requireAuth: true },
+      10000,
+    );
+  }
+
+  async function verifyImmutableReport(reportId) {
+    if (!reportId) {
+      return { ok: false, isNetworkError: false, status: 400, detail: "report_id ausente." };
+    }
+    return requestJson(
+      `/api/v1/reports/${encodeURIComponent(String(reportId))}/verify`,
+      { method: "GET", requireAuth: true },
+      10000,
+    );
+  }
+
   async function retrain({ commodity = "ouro", projectName = null, topK = 20 } = {}) {
     const body = {
       commodity: String(commodity || "ouro").trim().toLowerCase(),
@@ -367,6 +400,9 @@
     predictJson,
     submitFeedback,
     listFeedback,
+    createImmutableReport,
+    getImmutableReport,
+    verifyImmutableReport,
     retrain,
     getRetrainHistory,
     exportGis,

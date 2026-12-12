@@ -140,36 +140,36 @@
             </div>
           </header>
 
-          <section class="scenario-strip" aria-label="Cenários de análise">
+          <section class="scenario-strip" aria-label="Cenários de corte de prospectividade">
             <button class="scenario-option active" type="button" data-scenario="base">
-              <span>Base Case</span>
+              <span>Base Case · Corte ≥ 80%</span>
               <strong>Modelo calibrado</strong>
             </button>
             <button class="scenario-option" type="button" data-scenario="upside">
-              <span>Exploratório</span>
+              <span>Exploratório · Corte ≥ 70%</span>
               <strong>Mais sensível</strong>
             </button>
             <button class="scenario-option" type="button" data-scenario="conservative">
-              <span>Conservador</span>
+              <span>Conservador · Corte ≥ 85%</span>
               <strong>Menos falso positivo</strong>
             </button>
           </section>
 
           <section class="metric-row" aria-label="Indicadores principais">
             <article>
-              <span>Alvos priorizados</span>
-              <strong id="targetCount">24</strong>
-              <small>+6 vs rodada anterior</small>
+              <span>Alvos acima do corte</span>
+              <strong id="targetCount">—</strong>
+              <small id="targetCountHint">Calculando sobre o dataset ativo</small>
             </article>
             <article>
-              <span>Anomalias fortes</span>
-              <strong id="strongCount">7</strong>
-              <small>Au, As e Cu dominantes</small>
+              <span>Anomalias prioritárias</span>
+              <strong id="strongCount">—</strong>
+              <small id="strongCountHint">Drivers dominantes do recorte</small>
             </article>
             <article>
-              <span>Confiança MAPDA</span>
-              <strong id="confidenceRange">68% - 91%</strong>
-              <small>intervalo estimado</small>
+              <span>Faixa de score priorizada</span>
+              <strong id="confidenceRange">—</strong>
+              <small id="confidenceRangeHint">Incerteza média do conjunto</small>
             </article>
           </section>
 
@@ -177,17 +177,23 @@
             <article class="chart-panel">
               <div class="panel-header">
                 <div>
-                  <h2>Prospectivity Score</h2>
-                  <p>Ranking espacial com faixa de confiança e pontos revisados pelo geólogo.</p>
+                  <h2>Ranking de Prospectividade</h2>
+                  <p id="chartSubtitle">Top 18 amostras reais ordenadas por score · clique em uma barra para focar no mapa.</p>
                 </div>
-                <div class="legend" aria-label="Legenda do gráfico">
-                  <span><b class="line-dot"></b> Score MAPDA</span>
-                  <span><b class="dash-dot"></b> Baseline</span>
-                  <span><b class="range-dot"></b> Confiança</span>
+                <div class="legend" aria-label="Legenda do ranking">
+                  <span><b class="bar-dot is-above"></b> Acima do corte</span>
+                  <span><b class="bar-dot is-confirmed"></b> Confirmado HITL</span>
+                  <span><b class="dash-dot"></b> Limiar do cenário</span>
+                  <span><b class="whisker-dot"></b> Incerteza</span>
                 </div>
               </div>
               <div class="chart-wrap">
-                <canvas id="prospectivityChart" width="980" height="380" aria-label="Gráfico de prospectividade"></canvas>
+                <canvas id="prospectivityChart" width="980" height="280" aria-label="Ranking real de prospectividade das top amostras"></canvas>
+                <div id="chartTooltip" class="chart-tooltip" role="tooltip" hidden></div>
+              </div>
+              <div class="chart-breakdown-row" aria-label="Resumo quantitativo do dataset ativo">
+                <div class="breakdown-card" id="scoreDistributionCard"></div>
+                <div class="breakdown-card" id="lithologyBreakdownCard"></div>
               </div>
             </article>
 
@@ -199,10 +205,12 @@
                 </div>
               </div>
 
-              <div class="upload-drop" id="dropZone">
+              <div class="upload-drop" id="dropZone" role="button" tabindex="0" aria-label="Importar CSV ou JSON geoquímico">
                 <i data-lucide="database"></i>
-                <strong>CSV geoquímico pronto</strong>
-                <span id="datasetSummary">128 amostras · 11 variáveis · coordenadas válidas</span>
+                <div class="upload-drop-copy">
+                  <strong>CSV geoquímico pronto</strong>
+                  <span id="datasetSummary">128 amostras · 11 variáveis · coordenadas válidas</span>
+                </div>
               </div>
 
               <div class="pipeline-list" aria-label="Pipeline da análise">
@@ -210,21 +218,21 @@
                   <i data-lucide="check"></i>
                   <span>
                     <strong>Ingestão</strong>
-                    <small>dataset validado</small>
+                    <small>validado</small>
                   </span>
                 </div>
                 <div class="pipeline-step active" data-step="analysis">
                   <i data-lucide="activity"></i>
                   <span>
                     <strong>MAPDA</strong>
-                    <small>modelo calibrado</small>
+                    <small>calibrado</small>
                   </span>
                 </div>
                 <div class="pipeline-step" data-step="report">
                   <i data-lucide="file-text"></i>
                   <span>
                     <strong>Relatório</strong>
-                    <small>aguardando revisão</small>
+                    <small>revisão</small>
                   </span>
                 </div>
               </div>
@@ -246,7 +254,7 @@
 
               <div class="report-card" id="reportCard">
                 <span>Último evento</span>
-                <p>MAPDA detectou concentração anômala em amostras com Au, As e Cu acima do background regional.</p>
+                <p>Carregando recorte geológico e drivers TreeSHAP.</p>
               </div>
             </article>
           </section>

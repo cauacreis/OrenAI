@@ -1,5 +1,12 @@
 const prospectivityCanvas = document.querySelector("#prospectivityChart");
 const prospectivityContext = prospectivityCanvas.getContext("2d");
+const chartTooltip = document.querySelector("#chartTooltip");
+const chartSubtitle = document.querySelector("#chartSubtitle");
+const scoreDistributionCard = document.querySelector("#scoreDistributionCard");
+const lithologyBreakdownCard = document.querySelector("#lithologyBreakdownCard");
+const targetCountHint = document.querySelector("#targetCountHint");
+const strongCountHint = document.querySelector("#strongCountHint");
+const confidenceRangeHint = document.querySelector("#confidenceRangeHint");
 const terrainCanvas = document.querySelector("#terrainHeatmap");
 const terrainContext = terrainCanvas.getContext("2d");
 const heatmapWrap = document.querySelector(".heatmap-wrap");
@@ -77,29 +84,20 @@ const hitlStore = window.OrenAIHitlStore;
 const gisExporter = window.OrenAIGisExporter;
 const reportExporter = window.OrenAIReportExporter;
 
-const scenarios = {
-  base: {
-    targets: 24,
-    strong: 7,
-    confidence: "68% - 91%",
-    trend: [34, 38, 42, 48, 52, 59, 63, 69, 74, 82, 86],
-    baseline: [32, 35, 38, 41, 45, 49, 54, 58, 63, 67, 72],
-  },
-  upside: {
-    targets: 31,
-    strong: 11,
-    confidence: "61% - 88%",
-    trend: [36, 43, 49, 57, 62, 70, 74, 79, 83, 89, 92],
-    baseline: [32, 36, 40, 44, 49, 53, 58, 62, 67, 71, 75],
-  },
-  conservative: {
-    targets: 16,
-    strong: 4,
-    confidence: "74% - 93%",
-    trend: [31, 34, 39, 43, 47, 52, 57, 61, 66, 72, 77],
-    baseline: [30, 32, 35, 38, 42, 46, 51, 55, 59, 63, 67],
-  },
+const SCENARIO_CONFIG = {
+  base: { label: "Base Case", cutoff: 80, strongCutoff: 85 },
+  upside: { label: "Exploratório", cutoff: 70, strongCutoff: 80 },
+  conservative: { label: "Conservador", cutoff: 85, strongCutoff: 90 },
 };
+
+const scenarios = {
+  base: { targets: 0, strong: 0, confidence: "—", cutoff: 80 },
+  upside: { targets: 0, strong: 0, confidence: "—", cutoff: 70 },
+  conservative: { targets: 0, strong: 0, confidence: "—", cutoff: 85 },
+};
+
+let chartBarHitboxes = [];
+let hoveredChartTargetId = null;
 
 const targets = [
   {
@@ -862,130 +860,359 @@ function resizeCanvases() {
   syncSubsurfaceScene();
 }
 
+function getActiveScenarioConfig(scenarioKey = activeScenario) {
+  return SCENARIO_CONFIG[scenarioKey] || SCENARIO_CONFIG.base;
+}
+
+function getScoreDistributionPool() {
+  if (samplePoints.length >= allTargets.length && samplePoints.length > 0) {
+    return samplePoints;
+  }
+  return allTargets.length > 0 ? allTargets : targets;
+}
+
+function computeDashboardMetrics(scenarioKey = activeScenario) {
+  const cfg = getActiveScenarioConfig(scenarioKey);
+  const rankedPool = [...(allTargets.length > 0 ? allTargets : targets)].sort((a, b) => (b.score || 0) - (a.score || 0));
+  const fullPool = getScoreDistributionPool();
+  const totalCount = Math.max(fullPool.length, rankedPool.length, 1);
+
+  const aboveCutoffFull = fullPool.filter((item) => Number(item.score) >= cfg.cutoff);
+  const strongFull = fullPool.filter((item) => Number(item.score) >= cfg.strongCutoff);
+  const aboveCutoffRanked = rankedPool.filter((item) => Number(item.score) >= cfg.cutoff);
+  const focusSlice = aboveCutoffRanked.length > 0 ? aboveCutoffRanked : rankedPool.slice(0, Math.min(7, rankedPool.length));
+
+  const scoresAsc = focusSlice.map((t) => Math.round(Number(t.score) || 0)).sort((a, b) => a - b);
+  const confidence =
+    scoresAsc.length === 0
+      ? "—"
+      : scoresAsc[0] === scoresAsc.at(-1)
+        ? `${scoresAsc[0]}%`
+        : `${scoresAsc[0]}% – ${scoresAsc.at(-1)}%`;
+
+  const factorFreq = new Map();
+  focusSlice.forEach((item) => {
+    (item.factors || []).forEach((f) => {
+      const key = String(f || "").trim();
+      if (!key) return;
+      factorFreq.set(key, (factorFreq.get(key) || 0) + 1);
+    });
+  });
+  const topFactors = [...factorFreq.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([name]) => name);
+
+  const uncValues = focusSlice
+    .map((item) => Number(item.uncertaintyPct))
+    .filter((n) => Number.isFinite(n));
+  const avgUncertaintyPct = uncValues.length
+    ? Math.round(uncValues.reduce((sum, n) => sum + n, 0) / uncValues.length)
+    : null;
+  const uncTone =
+    avgUncertaintyPct === null
+      ? ""
+      : avgUncertaintyPct >= 45
+        ? "Alta"
+        : avgUncertaintyPct >= 28
+          ? "Média"
+          : "Baixa";
+
+  const pctAbove = Math.round((aboveCutoffFull.length / totalCount) * 100);
+
+  return {
+    cfg,
+    rankedPool,
+    fullPool,
+    totalCount,
+    aboveCutoffCount: aboveCutoffFull.length,
+    pctAbove,
+    strongCount: strongFull.length,
+    aboveCutoffRanked,
+    confidence,
+    topFactors,
+    avgUncertaintyPct,
+    uncTone,
+  };
+}
+
+function formatCompactSampleId(id) {
+  const str = String(id || "").trim();
+  if (str.length <= 9) return str;
+  if (str.includes("-")) {
+    const parts = str.split("-");
+    return parts.slice(-2).join("-").slice(0, 9);
+  }
+  return `…${str.slice(-7)}`;
+}
+
 function drawProspectivityChart() {
+  if (!prospectivityCanvas || !prospectivityContext) return;
   const { width, height } = prepareCanvas(prospectivityCanvas, prospectivityContext);
   const context = prospectivityContext;
-  const data = scenarios[activeScenario];
-  const padding = { top: 28, right: 42, bottom: 44, left: 56 };
-  const chartWidth = width - padding.left - padding.right;
-  const chartHeight = height - padding.top - padding.bottom;
-  const labels = ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10", "A11"];
-  const minValue = 20;
-  const maxValue = 100;
-  const chartBackground = colorToken("--chart-bg", "#0F1516");
-  const chartGrid = colorToken("--chart-grid", "#273234");
-  const chartLabel = colorToken("--chart-label", "#73817F");
-  const chartRange = colorToken("--chart-range", "rgba(72, 209, 206, 0.14)");
-  const chartAnnotation = colorToken("--chart-annotation", "#f1f6f4");
-  const chartAnnotationLine = colorToken("--chart-annotation-line", "#6f7d79");
-  const chartLine = colorToken("--chart-line", "#48D1CE");
-  const chartBaseline = colorToken("--chart-baseline", "#8BB8B5");
+  const metrics = computeDashboardMetrics(activeScenario);
+  const { cfg, rankedPool, aboveCutoffCount } = metrics;
+  const displayCount = Math.min(18, Math.max(1, Math.floor((width - 80) / 42)), rankedPool.length);
+  const items = rankedPool.slice(0, displayCount);
+
+  if (chartSubtitle) {
+    chartSubtitle.textContent = `Top ${items.length} amostras reais de ${datasetState.title || datasetState.name} · corte ≥ ${cfg.cutoff}% · clique em uma barra para focar no mapa.`;
+  }
+
+  const padding = { top: 38, right: 20, bottom: 52, left: 42 };
+  const chartWidth = Math.max(40, width - padding.left - padding.right);
+  const chartHeight = Math.max(40, height - padding.top - padding.bottom);
+
+  const chartBackground = colorToken("--chart-bg", "#fbfaf6");
+  const chartGrid = colorToken("--chart-grid", "#e5ded2");
+  const chartLabel = colorToken("--chart-label", "#6f746f");
+  const teal = colorToken("--teal", "#117e7f");
+  const tealDark = colorToken("--teal-dark", "#0b6d6f");
+  const green = colorToken("--green", "#2b9b60");
+  const red = colorToken("--red", "#d94b37");
+  const ink = colorToken("--ink", "#17191b");
+  const mutedBar = "#c8c2b6";
 
   context.clearRect(0, 0, width, height);
   context.fillStyle = chartBackground;
   context.fillRect(0, 0, width, height);
 
-  function xAt(index) {
-    return padding.left + (chartWidth / (data.trend.length - 1)) * index;
+  chartBarHitboxes = [];
+  if (items.length === 0) {
+    context.fillStyle = chartLabel;
+    context.font = "13px Segoe UI, sans-serif";
+    context.fillText("Nenhuma amostra pontuada disponível para exibir.", padding.left, padding.top + 32);
+    return;
   }
 
   function yAt(value) {
-    const normalized = (value - minValue) / (maxValue - minValue);
-    return padding.top + chartHeight - normalized * chartHeight;
+    const clamped = Math.max(0, Math.min(100, value));
+    return padding.top + chartHeight - (clamped / 100) * chartHeight;
   }
 
   context.strokeStyle = chartGrid;
   context.lineWidth = 1;
-  context.setLineDash([4, 5]);
+  context.setLineDash([3, 4]);
   context.fillStyle = chartLabel;
-  context.font = "12px Segoe UI, sans-serif";
+  context.font = "11px Segoe UI, sans-serif";
+  context.textAlign = "right";
 
-  for (let value = 20; value <= 100; value += 20) {
+  for (let value = 0; value <= 100; value += 25) {
     const y = yAt(value);
     context.beginPath();
     context.moveTo(padding.left, y);
     context.lineTo(width - padding.right, y);
     context.stroke();
-    context.fillText(String(value), 14, y + 4);
+    context.fillText(`${value}`, padding.left - 8, y + 3.5);
   }
   context.setLineDash([]);
+  context.textAlign = "left";
 
-  context.fillStyle = chartRange;
-  context.beginPath();
-  data.trend.forEach((value, index) => {
-    const x = xAt(index);
-    const y = yAt(Math.min(100, value + 10));
-    index === 0 ? context.moveTo(x, y) : context.lineTo(x, y);
-  });
-  [...data.trend].reverse().forEach((value, reverseIndex) => {
-    const index = data.trend.length - 1 - reverseIndex;
-    context.lineTo(xAt(index), yAt(Math.max(20, value - 11)));
-  });
-  context.closePath();
-  context.fill();
+  const slotWidth = chartWidth / items.length;
+  const barWidth = Math.max(12, Math.min(36, Math.round(slotWidth * 0.62)));
 
-  context.strokeStyle = chartLine;
-  context.lineWidth = 3;
-  context.beginPath();
-  data.trend.forEach((value, index) => {
-    const x = xAt(index);
-    const y = yAt(value);
-    index === 0 ? context.moveTo(x, y) : context.lineTo(x, y);
-  });
-  context.stroke();
+  items.forEach((target, idx) => {
+    const scoreVal = Math.max(0, Math.min(100, Number(target.score) || 0));
+    const cx = padding.left + slotWidth * idx + slotWidth / 2;
+    const x = Math.round(cx - barWidth / 2);
+    const yTop = yAt(scoreVal);
+    const yBottom = yAt(0);
+    const barHeight = Math.max(3, yBottom - yTop);
 
-  context.strokeStyle = chartBaseline;
-  context.lineWidth = 2;
-  context.setLineDash([10, 10]);
-  context.beginPath();
-  data.baseline.forEach((value, index) => {
-    const x = xAt(index);
-    const y = yAt(value);
-    index === 0 ? context.moveTo(x, y) : context.lineTo(x, y);
-  });
-  context.stroke();
-  context.setLineDash([]);
+    const isConfirmed = target.status === "confirmado";
+    const isRejected = target.status === "rejeitado";
+    const isAbove = scoreVal >= cfg.cutoff;
+    const isSelected = target.id === selectedTargetId;
+    const isHovered = target.id === hoveredChartTargetId;
 
-  data.trend.forEach((value, index) => {
-    const x = xAt(index);
-    const y = yAt(value);
-    context.fillStyle = chartLine;
+    let fillColor = isAbove ? teal : mutedBar;
+    if (isConfirmed) fillColor = green;
+    if (isRejected) fillColor = red;
+
+    context.save();
+    context.globalAlpha = isRejected ? 0.72 : isHovered || isSelected ? 1 : 0.9;
+    context.fillStyle = fillColor;
     context.beginPath();
-    context.arc(x, y, index === 5 ? 7 : 5, 0, Math.PI * 2);
+    context.roundRect(x, yTop, barWidth, barHeight, [4, 4, 0, 0]);
     context.fill();
-  });
 
-  [
-    { index: 3, label: "Au + As\ncrescem juntos", offset: -48 },
-    { index: 6, label: "limiar MAPDA\natingido", offset: -58 },
-    { index: 9, label: "revisão HITL\nconfirmada", offset: -64 },
-  ].forEach((item) => {
-    const x = xAt(item.index);
-    const y = yAt(data.trend[item.index]);
-    context.strokeStyle = chartAnnotationLine;
-    context.lineWidth = 1;
-    context.beginPath();
-    context.moveTo(x, y - 8);
-    context.lineTo(x, y + item.offset + 22);
-    context.stroke();
-    context.fillStyle = chartAnnotation;
-    context.beginPath();
-    context.arc(x, y + item.offset + 18, 4, 0, Math.PI * 2);
-    context.fill();
-    context.font = "12px Segoe UI, sans-serif";
-    item.label.split("\n").forEach((line, lineIndex) => {
-      context.fillText(line, x - 42, y + item.offset + lineIndex * 14);
+    if (isSelected || isHovered) {
+      context.strokeStyle = isSelected ? ink : tealDark;
+      context.lineWidth = 2;
+      context.stroke();
+    }
+    context.restore();
+
+    const uncPct = Number(target.uncertaintyPct);
+    if (Number.isFinite(uncPct) && uncPct > 0) {
+      const halfSpread = Math.min(14, Math.max(2, uncPct * 0.24));
+      const yHigh = yAt(Math.min(100, scoreVal + halfSpread));
+      const yLow = yAt(Math.max(0, scoreVal - halfSpread));
+      context.strokeStyle = "rgba(23, 25, 27, 0.48)";
+      context.lineWidth = 1.4;
+      context.beginPath();
+      context.moveTo(cx, yHigh);
+      context.lineTo(cx, yLow);
+      context.moveTo(cx - 3.5, yHigh);
+      context.lineTo(cx + 3.5, yHigh);
+      context.moveTo(cx - 3.5, yLow);
+      context.lineTo(cx + 3.5, yLow);
+      context.stroke();
+    }
+
+    if (slotWidth >= 32) {
+      context.font = `${isSelected ? "700" : "600"} 10.5px Segoe UI, sans-serif`;
+      context.textAlign = "center";
+      if (barHeight >= 30) {
+        context.fillStyle = isAbove || isConfirmed || isRejected ? "#ffffff" : ink;
+        context.fillText(`${Math.round(scoreVal)}`, cx, yTop + 16);
+      } else {
+        context.fillStyle = isSelected ? ink : colorToken("--muted-strong", "#45494a");
+        context.fillText(`${Math.round(scoreVal)}`, cx, Math.max(padding.top - 4, yTop - 6));
+      }
+    }
+
+    const shortId = formatCompactSampleId(target.id);
+    context.save();
+    context.translate(cx, yBottom + 10);
+    if (slotWidth < 60) {
+      context.rotate(-0.42);
+      context.textAlign = "right";
+    } else {
+      context.textAlign = "center";
+    }
+    context.fillStyle = isSelected ? ink : chartLabel;
+    context.font = `${isSelected ? "700" : "500"} 10.5px Segoe UI, sans-serif`;
+    context.fillText(shortId, 0, 6);
+    context.restore();
+
+    chartBarHitboxes.push({
+      x: cx - slotWidth / 2,
+      y: padding.top,
+      w: slotWidth,
+      h: chartHeight + 12,
+      cx,
+      yTop,
+      target,
     });
   });
 
-  context.fillStyle = chartLabel;
-  labels.forEach((label, index) => {
-    context.fillText(label, xAt(index) - 8, height - 18);
-  });
+  const cutoffY = yAt(cfg.cutoff);
+  context.strokeStyle = tealDark;
+  context.lineWidth = 1.6;
+  context.setLineDash([6, 5]);
+  context.beginPath();
+  context.moveTo(padding.left, cutoffY);
+  context.lineTo(width - padding.right, cutoffY);
+  context.stroke();
+  context.setLineDash([]);
 
-  context.fillStyle = chartLine;
-  context.font = "700 12px Segoe UI, sans-serif";
-  context.fillText(`Score final ${data.trend.at(-1)}%`, width - 138, yAt(data.trend.at(-1)) + 5);
+  const badgeText = `Corte ${cfg.cutoff}% · ${aboveCutoffCount} acima`;
+  context.font = "600 11px Segoe UI, sans-serif";
+  const badgeW = Math.ceil(context.measureText(badgeText).width) + 16;
+  const badgeH = 20;
+  const badgeX = Math.max(padding.left + 6, width - padding.right - badgeW);
+  const badgeY = 8;
+
+  context.fillStyle = "rgba(247, 246, 242, 0.94)";
+  context.strokeStyle = "rgba(17, 126, 127, 0.42)";
+  context.lineWidth = 1;
+  context.beginPath();
+  context.roundRect(badgeX, badgeY, badgeW, badgeH, 999);
+  context.fill();
+  context.stroke();
+
+  context.fillStyle = tealDark;
+  context.textAlign = "left";
+  context.fillText(badgeText, badgeX + 8, badgeY + 13.5);
+}
+
+function renderDashboardBreakdowns() {
+  const metrics = computeDashboardMetrics(activeScenario);
+  const { cfg, fullPool, totalCount, aboveCutoffRanked, rankedPool } = metrics;
+
+  if (scoreDistributionCard) {
+    const buckets = [
+      { label: "≥ 85% · Prioritário", count: fullPool.filter((p) => Number(p.score) >= 85).length, cls: "is-top" },
+      { label: "75–84% · Elevado", count: fullPool.filter((p) => Number(p.score) >= 75 && Number(p.score) < 85).length, cls: "is-high" },
+      { label: "60–74% · Moderado", count: fullPool.filter((p) => Number(p.score) >= 60 && Number(p.score) < 75).length, cls: "is-mid" },
+      { label: "< 60% · Background", count: fullPool.filter((p) => Number(p.score) < 60).length, cls: "is-low" },
+    ];
+    const maxBucket = Math.max(1, ...buckets.map((b) => b.count));
+
+    scoreDistributionCard.innerHTML = `
+      <div class="breakdown-head">
+        <h3>Distribuição do dataset</h3>
+        <span>${escapeHtml(totalCount)} amostras</span>
+      </div>
+      <div class="breakdown-list">
+        ${buckets
+          .map((bucket) => {
+            const pct = Math.round((bucket.count / totalCount) * 100);
+            const barWidth = bucket.count === 0 ? 0 : Math.max(4, Math.round((bucket.count / maxBucket) * 100));
+            return `
+              <div class="breakdown-item">
+                <div class="breakdown-item-row">
+                  <span>${escapeHtml(bucket.label)}</span>
+                  <strong>${escapeHtml(bucket.count)} (${escapeHtml(pct)}%)</strong>
+                </div>
+                <div class="breakdown-track">
+                  <div class="breakdown-fill ${bucket.cls}" style="width: ${barWidth}%"></div>
+                </div>
+              </div>
+            `;
+          })
+          .join("")}
+      </div>
+    `;
+  }
+
+  if (lithologyBreakdownCard) {
+    const sourceForLitho = aboveCutoffRanked.length > 0 ? aboveCutoffRanked : rankedPool;
+    const byLitho = new Map();
+    sourceForLitho.forEach((item) => {
+      const name = String(item.lithology || item.region || "Não informada").trim() || "Não informada";
+      const existing = byLitho.get(name) || { name, count: 0, maxScore: 0 };
+      existing.count += 1;
+      existing.maxScore = Math.max(existing.maxScore, Math.round(Number(item.score) || 0));
+      byLitho.set(name, existing);
+    });
+
+    const topLithos = [...byLitho.values()]
+      .sort((a, b) => b.count - a.count || b.maxScore - a.maxScore)
+      .slice(0, 4);
+    const maxCount = Math.max(1, ...topLithos.map((l) => l.count));
+    const scopeLabel = aboveCutoffRanked.length > 0 ? `corte ≥ ${cfg.cutoff}%` : "top do dataset";
+
+    lithologyBreakdownCard.innerHTML = `
+      <div class="breakdown-head">
+        <h3>Concentração por litologia</h3>
+        <span>${escapeHtml(scopeLabel)}</span>
+      </div>
+      ${
+        topLithos.length === 0
+          ? `<p class="breakdown-empty">Nenhuma unidade litológica identificada neste arquivo.</p>`
+          : `<div class="breakdown-list">
+              ${topLithos
+                .map((litho) => {
+                  const barWidth = Math.max(8, Math.round((litho.count / maxCount) * 100));
+                  return `
+                    <button class="litho-row-btn" type="button" data-filter-litho="${escapeHtml(litho.name)}" title="Filtrar tabela HITL por ${escapeHtml(litho.name)}">
+                      <div class="breakdown-item-row">
+                        <span class="litho-name">${escapeHtml(litho.name)}</span>
+                        <span class="litho-stat">${escapeHtml(litho.count)} ${litho.count === 1 ? "alvo" : "alvos"} · máx ${escapeHtml(litho.maxScore)}%</span>
+                      </div>
+                      <div class="breakdown-track">
+                        <div class="breakdown-fill is-mid" style="width: ${barWidth}%"></div>
+                      </div>
+                    </button>
+                  `;
+                })
+                .join("")}
+            </div>`
+      }
+    `;
+  }
 }
 
 function heatColor(value, layer) {
@@ -1535,6 +1762,8 @@ function renderTargets() {
   renderSidebarDrivers();
   updateReviewedCount();
   updatePitchHud();
+  drawProspectivityChart();
+  renderDashboardBreakdowns();
   drawTerrainHeatmap();
   refreshIcons();
 }
@@ -1602,12 +1831,37 @@ function updatePipelineState(state) {
 }
 
 function updateScenario(nextScenario) {
-  activeScenario = nextScenario;
-  const data = scenarios[nextScenario];
-  document.querySelector("#targetCount").textContent = String(data.targets);
-  document.querySelector("#strongCount").textContent = String(data.strong);
-  document.querySelector("#confidenceRange").textContent = data.confidence;
+  activeScenario = SCENARIO_CONFIG[nextScenario] ? nextScenario : "base";
+  const metrics = computeDashboardMetrics(activeScenario);
+  const data = scenarios[activeScenario];
+  data.targets = metrics.aboveCutoffCount;
+  data.strong = metrics.strongCount;
+  data.confidence = metrics.confidence;
+  data.cutoff = metrics.cfg.cutoff;
+
+  document.querySelector("#targetCount").textContent = String(metrics.aboveCutoffCount);
+  if (targetCountHint) {
+    targetCountHint.textContent = `Limiar ≥ ${metrics.cfg.cutoff}% · ${metrics.pctAbove}% de ${metrics.totalCount} amostras`;
+  }
+
+  document.querySelector("#strongCount").textContent = String(metrics.strongCount);
+  if (strongCountHint) {
+    strongCountHint.textContent =
+      metrics.topFactors.length > 0
+        ? `Drivers: ${metrics.topFactors.join(", ")}`
+        : `Amostras com score ≥ ${metrics.cfg.strongCutoff}%`;
+  }
+
+  document.querySelector("#confidenceRange").textContent = metrics.confidence;
+  if (confidenceRangeHint) {
+    confidenceRangeHint.textContent =
+      metrics.avgUncertaintyPct !== null
+        ? `Incerteza média: ${metrics.avgUncertaintyPct}% (${metrics.uncTone})`
+        : "Intervalo dos alvos priorizados";
+  }
+
   drawProspectivityChart();
+  renderDashboardBreakdowns();
 }
 
 function syncRegionPresetSelect(presetKey, title) {
@@ -2104,15 +2358,14 @@ async function runAnalysis() {
     // Automatic offline fallback (deterministic local analysis)
     showToast("API offline — executando motor estático local (Modo Offline).");
     await new Promise((resolve) => window.setTimeout(resolve, 450));
-    const data = scenarios[activeScenario];
-    data.trend = data.trend.map((value, index) => Math.min(96, value + (index > 4 ? 1 : 0)));
     allTargets.forEach((target, index) => {
       target.score = Math.min(96, Number((target.score + (index < 3 ? 0.5 : 0)).toFixed(1)));
     });
     updateScenario(activeScenario);
     renderTargets();
     updatePipelineState("report");
-    reportCard.textContent = `Rodada local ${analysisRuns} (Modo Offline): ${allTargets.length} alvos priorizados, ${data.strong} anomalias fortes e faixa ${data.confidence}.`;
+    const data = scenarios[activeScenario];
+    reportCard.textContent = `Rodada local ${analysisRuns} (Modo Offline): ${data.targets} alvos acima do corte (≥ ${data.cutoff}%), ${data.strong} anomalias prioritárias e faixa ${data.confidence}.`;
     showToast("Rodada concluída em Modo Offline. Relatório pronto para exportação.");
   } finally {
     runAnalysisButton.disabled = false;
@@ -2965,6 +3218,98 @@ document.querySelector("#resetButton").addEventListener("click", async () => {
   }
   showToast("Revisão HITL resetada para pendente.");
 });
+
+if (prospectivityCanvas) {
+  function findChartBarHit(event) {
+    const rect = prospectivityCanvas.getBoundingClientRect();
+    const mx = event.clientX - rect.left;
+    const my = event.clientY - rect.top;
+    return chartBarHitboxes.find((box) => mx >= box.x && mx <= box.x + box.w && my >= box.y && my <= box.y + box.h) || null;
+  }
+
+  prospectivityCanvas.addEventListener("mousemove", (event) => {
+    const hit = findChartBarHit(event);
+    const nextHoverId = hit ? hit.target.id : null;
+    prospectivityCanvas.style.cursor = hit ? "pointer" : "default";
+
+    if (nextHoverId !== hoveredChartTargetId) {
+      hoveredChartTargetId = nextHoverId;
+      drawProspectivityChart();
+    }
+
+    if (!chartTooltip) return;
+    if (!hit) {
+      chartTooltip.hidden = true;
+      return;
+    }
+
+    const t = hit.target;
+    const uncLabel = Number.isFinite(Number(t.uncertaintyPct)) ? ` · Incerteza ${Math.round(Number(t.uncertaintyPct))}%` : "";
+    const factorsText = (t.factors || []).length > 0 ? (t.factors || []).join(" · ") : "Sem drivers adicionais";
+    chartTooltip.innerHTML = `
+      <div class="chart-tooltip-head">
+        <strong>${escapeHtml(t.id)}</strong>
+        <span class="chart-tooltip-score">${escapeHtml(Math.round(Number(t.score) || 0))}%</span>
+      </div>
+      <div class="chart-tooltip-meta">${escapeHtml(t.lithology || t.region || "Unidade não informada")}${escapeHtml(uncLabel)}</div>
+      <div class="chart-tooltip-meta">HITL: ${escapeHtml(formatStatus(t.status))}</div>
+      <div class="chart-tooltip-factors">${escapeHtml(factorsText)}</div>
+    `;
+    chartTooltip.hidden = false;
+
+    const wrapRect = prospectivityCanvas.parentElement.getBoundingClientRect();
+    const tipWidth = chartTooltip.offsetWidth || 210;
+    const left = Math.max(8, Math.min(wrapRect.width - tipWidth - 8, hit.cx - tipWidth / 2));
+    const top = Math.max(8, hit.yTop - (chartTooltip.offsetHeight || 88) - 10);
+    chartTooltip.style.left = `${Math.round(left)}px`;
+    chartTooltip.style.top = `${Math.round(top)}px`;
+  });
+
+  prospectivityCanvas.addEventListener("mouseleave", () => {
+    prospectivityCanvas.style.cursor = "default";
+    if (hoveredChartTargetId !== null) {
+      hoveredChartTargetId = null;
+      drawProspectivityChart();
+    }
+    if (chartTooltip) chartTooltip.hidden = true;
+  });
+
+  prospectivityCanvas.addEventListener("click", (event) => {
+    const hit = findChartBarHit(event);
+    if (!hit) return;
+    focusTargetOnMap(hit.target.id);
+  });
+}
+
+if (lithologyBreakdownCard) {
+  lithologyBreakdownCard.addEventListener("click", (event) => {
+    const btn = event.target.closest("button[data-filter-litho]");
+    if (!btn) return;
+    const litho = btn.dataset.filterLitho;
+    if (!litho) return;
+    tableFilters.lithology = litho;
+    if (filterLithology) {
+      const hasOption = [...filterLithology.options].some((opt) => opt.value === litho);
+      if (hasOption) filterLithology.value = litho;
+    }
+    renderTargets();
+    const reviewSection = document.querySelector("#review");
+    if (reviewSection) {
+      reviewSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    showToast(`Tabela filtrada para litologia "${litho}".`);
+  });
+}
+
+const dropZoneEl = document.querySelector("#dropZone");
+if (dropZoneEl) {
+  dropZoneEl.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      fileInput.click();
+    }
+  });
+}
 
 window.addEventListener("resize", () => {
   resizeCanvases();

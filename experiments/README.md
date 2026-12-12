@@ -1,8 +1,6 @@
 # OrenAI - Provas de Conceito (PoCs) e Evidências Experimentais
 
-Este diretório reúne as 5 implementações experimentais executáveis desenvolvidas para validar empiricamente a arquitetura e mitigar os riscos técnicos do projeto **OrenAI** durante o **4º Período (Fase 02 - Engenharia de Software / UniEvangélica)**.
-
-Em atendimento integral aos feedbacks docentes da Fase 02, este repositório disponibiliza evidências de execução reproduzíveis, demarcação transparente entre dados reais e simulações, e a comprovação em código do funcionamento da arquitetura multiagente.
+Este diretório reúne as implementações experimentais executáveis desenvolvidas para validar empiricamente a arquitetura e mitigar os riscos técnicos do projeto **OrenAI**, disponibilizando evidências de execução reproduzíveis, demarcação transparente entre dados reais e simulações, e a comprovação em código do funcionamento da arquitetura multiagente.
 
 ---
 

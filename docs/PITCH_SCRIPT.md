@@ -82,9 +82,9 @@ O pitch da OrenAI foi concebido sob a técnica de **Storytelling Direto e Orient
 ### Slide 8: Origem Técnica e Founder-Market Fit
 - **Visual:** [`assets/slides/slide_08_technical_origin.png`](../assets/slides/slide_08_technical_origin.png)
 - **Título do Slide:** Origem Técnica: Da Prática Operacional ao Código
-- **Pontos-Chave:** Vivência técnica de mineração na equipe fundadora • Validação com professores e geólogos de campo.
+- **Pontos-Chave:** Vivência técnica de mineração na equipe fundadora • Validação com geólogos de campo.
 - **Roteiro do Orador (20s):**
-  > *"A OrenAI não nasceu de suposições de laboratório. Um dos nossos fundadores tem formação técnica em mineração e vivenciou em campo a dor real dos furos estéreis, validando essa oportunidade com docentes da área antes de escrevermos a primeira linha de código."*
+  > *"A OrenAI não nasceu de suposições de laboratório. Um dos nossos fundadores tem formação técnica em mineração e vivenciou em campo a dor real dos furos estéreis, validando essa oportunidade com especialistas da área antes de escrevermos a primeira linha de código."*
 
 ---
 

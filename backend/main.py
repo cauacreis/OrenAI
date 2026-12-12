@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.auth import AuthContext, create_access_token, get_current_auth
 from backend.config import get_settings
-from backend.db import configure_database
+from backend.db import check_database_health, configure_database
 from backend.routers import export, feedback, predict, reports, retrain
 from backend.schemas import HealthResponse, TokenResponse
 from backend.services.predictor import is_mapda_package_available, is_model_available
@@ -42,13 +42,15 @@ def create_app() -> FastAPI:
     @app.get("/health", response_model=HealthResponse, tags=["health"])
     def health_check() -> HealthResponse:
         current = get_settings()
+        db_ok = check_database_health()
         return HealthResponse(
-            status="ok",
+            status="ok" if db_ok else "degraded",
             service="orenai-api",
             version="1.0.0",
             model_loaded=is_model_available(),
             mapda_package_available=is_mapda_package_available(),
             auth_required=current.auth_required,
+            db_ok=db_ok,
         )
 
     @app.post("/api/v1/auth/token", response_model=TokenResponse, tags=["auth"])

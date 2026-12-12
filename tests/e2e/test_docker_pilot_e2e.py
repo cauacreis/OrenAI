@@ -97,27 +97,41 @@ def test_docker_compose_and_dockerfile_contract() -> None:
     compose_text = DOCKER_COMPOSE_PATH.read_text(encoding="utf-8")
     dockerfile_text = DOCKERFILE_PATH.read_text(encoding="utf-8")
 
-    # Contrato docker-compose.yml (PostGIS + FastAPI + Nginx + volume persistente)
+    # Contrato docker-compose.yml (PostGIS + FastAPI + Nginx + volume persistente + hardening NDA)
     assert "postgis/postgis:16-3.4-alpine" in compose_text
     assert "pg_isready" in compose_text
     assert "pgdata:/var/lib/postgresql/data" in compose_text
     assert re.search(r"(?m)^volumes:\s*\n\s+pgdata:\s*$", compose_text) is not None
-    assert '"5432:5432"' in compose_text
+    assert '"127.0.0.1:5432:5432"' in compose_text
+    assert '"5432:5432"' not in compose_text
     assert '"8000:8000"' in compose_text
     assert '"8787:80"' in compose_text
-    assert "condition: service_healthy" in compose_text
+    assert compose_text.count("condition: service_healthy") >= 2
     assert "postgresql+psycopg2://" in compose_text
     assert "ORENAI_AUTH_REQUIRED" in compose_text
+    assert "ORENAI_API_KEYS_JSON" in compose_text
+    assert "127.0.0.1:8787" in compose_text
     assert "./mvp:/usr/share/nginx/html:ro" in compose_text
     assert "nginx:alpine" in compose_text
 
-    # Contrato Dockerfile (Python 3.11, non-root user, HEALTHCHECK, uvicorn)
+    # Contrato Dockerfile (Python 3.11, libgomp1, psycopg2-binary com aspas, non-root user, HEALTHCHECK, Alembic)
     assert re.search(r"(?m)^FROM\s+python:3\.11-slim\b", dockerfile_text) is not None
+    assert "libgomp1" in dockerfile_text
+    assert '"psycopg2-binary>=2.9.9"' in dockerfile_text
     assert re.search(r"(?m)^USER\s+orenai\b", dockerfile_text) is not None
     assert "HEALTHCHECK" in dockerfile_text
     assert "/health" in dockerfile_text
     assert "backend.main:app" in dockerfile_text
-    for expected_copy in ("backend", "agents", "mapda", "xai", "experiments/models", "docs/API_CONTRACT.md"):
+    for expected_copy in (
+        "backend",
+        "agents",
+        "mapda",
+        "xai",
+        "experiments/models",
+        "docs/API_CONTRACT.md",
+        "alembic.ini",
+        "alembic",
+    ):
         assert f"COPY {expected_copy} /app/{expected_copy}" in dockerfile_text
 
 
@@ -143,6 +157,8 @@ def test_runbook_docker_piloto_has_mandatory_sections() -> None:
         "psycopg2-binary",
         "libgomp1",
         "scikit-learn",
+        "alembic upgrade head",
+        "/pdf",
     ]
     missing = [token for token in required_tokens if token not in text]
     assert not missing, f"Runbook sem itens obrigatórios: {missing}"

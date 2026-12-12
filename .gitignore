@@ -54,3 +54,9 @@ scratch/
 *.sqlite
 *.sqlite3
 .pytest_cache/
+
+# Environment secrets & local Docker overrides (NDA protection)
+.env
+.env.*
+!.env.example
+docker-compose.override.yml

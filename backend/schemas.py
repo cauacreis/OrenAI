@@ -19,6 +19,7 @@ class HealthResponse(BaseModel):
     model_loaded: bool
     mapda_package_available: bool
     auth_required: bool
+    db_ok: bool = True
 
 
 class TokenResponse(BaseModel):

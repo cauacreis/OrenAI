@@ -143,6 +143,21 @@ def _ensure_sqlite_columns(engine: Engine) -> None:
                 conn.execute(text(ddl))
 
 
+def _ensure_postgres_columns(engine: Engine) -> None:
+    """Garante migração leve e idempotente de colunas da Onda 3 em volumes PostgreSQL antigos."""
+    ddl_statements = (
+        "ALTER TABLE prediction_runs ADD COLUMN IF NOT EXISTS project_name VARCHAR(120) DEFAULT 'default'",
+        "ALTER TABLE prediction_targets ADD COLUMN IF NOT EXISTS percentile DOUBLE PRECISION DEFAULT 50.0",
+        "ALTER TABLE prediction_targets ADD COLUMN IF NOT EXISTS quartile VARCHAR(8) DEFAULT 'Q2'",
+        "ALTER TABLE prediction_targets ADD COLUMN IF NOT EXISTS uncertainty DOUBLE PRECISION DEFAULT 0.25",
+        "ALTER TABLE prediction_targets ADD COLUMN IF NOT EXISTS uncertainty_level VARCHAR(16) DEFAULT 'BAIXA'",
+        "ALTER TABLE prediction_targets ADD COLUMN IF NOT EXISTS raw_features_json JSON DEFAULT '{}'::json",
+    )
+    with engine.begin() as conn:
+        for ddl in ddl_statements:
+            conn.execute(text(ddl))
+
+
 def configure_database(database_url: str | None = None) -> Engine:
     """Inicializa engine e tabelas para o banco especificado."""
     global _engine, _SessionLocal, _active_db_url
@@ -153,13 +168,33 @@ def configure_database(database_url: str | None = None) -> Engine:
         _engine.dispose()
 
     connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
-    _engine = create_engine(url, connect_args=connect_args, future=True)
+    _engine = create_engine(url, connect_args=connect_args, pool_pre_ping=True, future=True)
     _SessionLocal = sessionmaker(bind=_engine, autoflush=False, autocommit=False, expire_on_commit=False)
     _active_db_url = url
     Base.metadata.create_all(bind=_engine)
     if url.startswith("sqlite"):
         _ensure_sqlite_columns(_engine)
+    elif url.startswith("postgresql") or url.startswith("postgres"):
+        _ensure_postgres_columns(_engine)
     return _engine
+
+
+def get_engine() -> Engine:
+    """Retorna o engine ativo, inicializando-o caso ainda não configurado."""
+    if _engine is None:
+        return configure_database()
+    return _engine
+
+
+def check_database_health() -> bool:
+    """Executa probe leve SELECT 1 no banco ativo; retorna False se indisponível."""
+    try:
+        engine = get_engine()
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return True
+    except Exception:
+        return False
 
 
 def dispose_database() -> None:

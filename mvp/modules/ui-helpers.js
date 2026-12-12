@@ -65,10 +65,87 @@
     return value.toFixed(decimals);
   }
 
+  const GEOLOGICAL_FACTOR_LABELS = {
+    has_bif_ferro: "BIF / Formação Ferrífera",
+    has_metavulc_greenstone: "Metavulcânica (Greenstone)",
+    has_xisto: "Xisto / Metassedimento",
+    has_maf_ultramaf: "Máfica / Ultramáfica",
+    has_granito_gnaisse: "Granito-Gnaisse",
+    dist_fault_km: "Proximidade de Falha",
+    dist_falha_km: "Proximidade de Falha",
+    dist_shear_km: "Zona de Cisalhamento",
+    dist_greenstone_km: "Contato Greenstone",
+    fault_density_3km: "Densidade Estrutural (3 km)",
+    fault_density_5km: "Densidade Estrutural (5 km)",
+    fault_density_10km: "Densidade Estrutural (10 km)",
+    chalcophile_idx: "Índice Calcófilo",
+    mafic_idx: "Assinatura Máfica",
+    is_arqueano: "Embasamento Arqueano",
+    is_paleoproterozoico: "Paleoproterozoico",
+    is_proterozoico: "Proterozoico",
+    is_fanerozoico: "Fanerozoico",
+    is_metamorfica: "Rocha Metamórfica",
+    is_ignea: "Rocha Ígnea",
+    is_sedimentar: "Rocha Sedimentar",
+    cu_zn_ratio: "Razão Cu/Zn",
+    ni_cr_ratio: "Razão Ni/Cr",
+    fe_mn_ratio: "Razão Fe/Mn",
+    ag_cu_ratio: "Razão Ag/Cu",
+    "cisalh.": "Cisalhamento",
+    "geoq.": "Geoquímica",
+    esp: "Controle Estrutural",
+    mapda: "Assinatura Regional",
+    treeshaP: "Critério Geoquímico",
+    treeshap: "Critério Geoquímico",
+  };
+
+  function formatGeologicalFactor(rawName) {
+    if (rawName === null || rawName === undefined) return "";
+    const trimmed = String(rawName).trim();
+    if (!trimmed) return "";
+    const lower = trimmed.toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(GEOLOGICAL_FACTOR_LABELS, lower)) {
+      return GEOLOGICAL_FACTOR_LABELS[lower];
+    }
+    const pctLitoMatch = lower.match(/^([a-z]{1,2})_pct_lito$/);
+    if (pctLitoMatch) {
+      const elem = pctLitoMatch[1].charAt(0).toUpperCase() + pctLitoMatch[1].slice(1);
+      return `${elem} (anomalia na litologia)`;
+    }
+    const pctFonteMatch = lower.match(/^([a-z]{1,2})_pct_fonte$/);
+    if (pctFonteMatch) {
+      const elem = pctFonteMatch[1].charAt(0).toUpperCase() + pctFonteMatch[1].slice(1);
+      return `${elem} (normalizado na campanha)`;
+    }
+    if (trimmed.includes("_") && /^[a-z0-9_]+$/i.test(trimmed)) {
+      return trimmed
+        .replace(/^has_/, "")
+        .replace(/^is_/, "")
+        .split("_")
+        .map((part) => (part ? part.charAt(0).toUpperCase() + part.slice(1) : ""))
+        .join(" ");
+    }
+    return trimmed;
+  }
+
+  function formatValidationStatus(status, options = {}) {
+    const compact = Boolean(options && options.compact);
+    const key = String(status || "pendente").toLowerCase();
+    if (key === "confirmado" || key === "confirmed") {
+      return compact ? "Validado" : "Validado pelo geólogo";
+    }
+    if (key === "rejeitado" || key === "rejected") {
+      return "Descartado";
+    }
+    return compact ? "Aguardando" : "Aguardando validação";
+  }
+
   globalScope.OrenAIHelpers = {
     escapeHtml,
     haversineKm,
     computeScaleBar,
     formatCoord,
+    formatGeologicalFactor,
+    formatValidationStatus,
   };
 })(window);

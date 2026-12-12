@@ -13,6 +13,18 @@
             .replace(/"/g, "&quot;")
             .replace(/'/g, "&#39;");
         };
+  const formatGeologicalFactor =
+    typeof helpers.formatGeologicalFactor === "function"
+      ? helpers.formatGeologicalFactor
+      : (value) => String(value ?? "");
+  const formatValidationStatus =
+    typeof helpers.formatValidationStatus === "function"
+      ? helpers.formatValidationStatus
+      : (status) => {
+          if (status === "confirmado") return "Validado";
+          if (status === "rejeitado") return "Descartado";
+          return "Aguardando";
+        };
 
   function formatCoordPair(target) {
     if (target && Number.isFinite(target.lat) && Number.isFinite(target.lon)) {
@@ -25,9 +37,7 @@
   }
 
   function formatStatusLabel(status) {
-    if (status === "confirmado") return "Confirmado";
-    if (status === "rejeitado") return "Rejeitado";
-    return "Pendente";
+    return formatValidationStatus(status, { compact: true });
   }
 
   function slugify(value) {
@@ -99,17 +109,17 @@
             context.auditFallbackReason ||
             (isConnected
               ? "Emitindo laudo imutável SHA-256 no servidor..."
-              : "Relatório gerado em Modo Offline (sem snapshot registrado no servidor). Conecte a API (:8000) e execute 'Rodar Motor MAPDA' para emitir o selo SHA-256 imutável."),
+              : "Relatório gerado em Modo Offline (sem registro no servidor). Conecte o servidor de análise e clique em 'Executar Análise' para emitir o selo SHA-256 imutável."),
         };
 
     return {
       generatedAt: formattedDate,
-      datasetName: context.datasetState?.name || "dataset.csv",
-      datasetTitle: context.datasetState?.title || context.datasetState?.name || "Dataset ativo",
+      datasetName: context.datasetState?.name || "malha_geoquimica.csv",
+      datasetTitle: context.datasetState?.title || context.datasetState?.name || "Base ativa",
       sampleCount: context.datasetState?.samples ?? allTargets.length,
       variableCount: context.datasetState?.variables ?? 0,
       integrity: context.datasetState?.integrity ?? 95,
-      scenarioLabel: context.scenarioLabel || "Base Case",
+      scenarioLabel: context.scenarioLabel || "Padrão",
       confidenceRange: context.confidenceRange || "—",
       strongCount: context.strongCount ?? sortedAll.filter((t) => t.score >= 80).length,
       prioritizedTotal: context.prioritizedTotal ?? allTargets.length,
@@ -154,7 +164,7 @@
               const cls = val >= 0 ? "positive" : "negative";
               return `
                 <div class="shap-bar-row">
-                  <span class="shap-feat">${escapeHtml(item.feature)}</span>
+                  <span class="shap-feat">${escapeHtml(formatGeologicalFactor(item.feature))}</span>
                   <div class="shap-track"><div class="shap-fill ${cls}" style="width:${widthPct}%"></div></div>
                   <strong class="shap-val ${cls}">${sign}${val.toFixed(3)}</strong>
                 </div>
@@ -168,7 +178,7 @@
     const factors = Array.isArray(target.factors) ? target.factors : [];
     return `
       <div class="shap-chips">
-        ${factors.map((f) => `<span class="shap-chip">${escapeHtml(f)}</span>`).join("")}
+        ${factors.map((f) => `<span class="shap-chip">${escapeHtml(formatGeologicalFactor(f))}</span>`).join("")}
       </div>
     `;
   }
@@ -320,8 +330,8 @@
     return `
       <div class="report-meta-strip">
         <span class="report-engine-pill ${engineClass}">${escapeHtml(payload.engineLabel)}</span>
-        <span>Dataset: <strong>${escapeHtml(payload.datasetTitle)}</strong></span>
-        ${payload.predictionId ? `<span>Run: <code>${escapeHtml(payload.predictionId)}</code></span>` : ""}
+        <span>Base geoquímica: <strong>${escapeHtml(payload.datasetTitle)}</strong></span>
+        ${payload.predictionId ? `<span>Registro: <code>${escapeHtml(payload.predictionId)}</code></span>` : ""}
         <span>Gerado em: ${escapeHtml(payload.generatedAt)}</span>
       </div>
 
@@ -339,16 +349,16 @@
           <small>Faixa: ${escapeHtml(payload.confidenceRange)}</small>
         </article>
         <article>
-          <span>Revisão HITL</span>
-          <strong>${escapeHtml(payload.counts.confirmed)} conf. · ${escapeHtml(payload.counts.rejected)} rej.</strong>
-          <small>${escapeHtml(payload.counts.pending)} pendentes</small>
+          <span>Validação Geológica</span>
+          <strong>${escapeHtml(payload.counts.confirmed)} val. · ${escapeHtml(payload.counts.rejected)} desc.</strong>
+          <small>${escapeHtml(payload.counts.pending)} aguardando</small>
         </article>
       </div>
 
       ${mapPreviewHtml}
 
       <div class="report-section-title">
-        <span>Top Alvos &amp; Explicabilidade TreeSHAP</span>
+        <span>Alvos Prioritários e Fatores de Influência</span>
         <small>Exibindo ${escapeHtml(payload.shapSpotlight.length)} destaques de ${escapeHtml(payload.counts.filtered)} alvos ativos</small>
       </div>
       <div class="report-target-list">
@@ -381,7 +391,7 @@
           <td class="mono"><strong>${escapeHtml(t.score)}%</strong></td>
           <td class="mono">${escapeHtml(formatPercentileBadge(t))}</td>
           <td class="mono">${escapeHtml(t.risk ?? "—")}%</td>
-          <td>${escapeHtml((t.factors || []).join(", "))}</td>
+          <td>${escapeHtml((t.factors || []).map((f) => formatGeologicalFactor(f)).join(", "))}</td>
           <td><span class="badge ${escapeHtml(t.status)}">${escapeHtml(formatStatusLabel(t.status))}</span></td>
         </tr>
       `,
@@ -418,14 +428,14 @@
       .join("");
 
     const intentLine = payload.intent
-      ? `Commodity: ${escapeHtml(payload.intent.commodity || "ouro")} · Especialista: ${escapeHtml(payload.intent.specialist_active || "subagent_ouro_orogenico")}`
+      ? `Commodity: ${escapeHtml(payload.intent.commodity || "ouro")} · Domínio: ${escapeHtml(payload.intent.specialist_active || "Ouro Orogênico")}`
       : `Cenário: ${escapeHtml(payload.scenarioLabel)}`;
 
     return `<!doctype html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
-  <title>OrenAI MAPDA Briefing — ${escapeHtml(payload.datasetTitle)}</title>
+  <title>OrenAI Relatório Técnico — ${escapeHtml(payload.datasetTitle)}</title>
   <style>
     @page { size: A4; margin: 14mm; }
     * { box-sizing: border-box; }
@@ -582,7 +592,7 @@
   <div class="sheet">
     <header>
       <div>
-        <div class="brand-eyebrow">OrenAI · Relatório Técnico MAPDA &amp; TreeSHAP</div>
+        <div class="brand-eyebrow">OrenAI · Relatório Técnico de Prospecção Mineral</div>
         <h1>${escapeHtml(payload.datasetTitle)}</h1>
         <div class="muted">${intentLine} · Arquivo: ${escapeHtml(payload.datasetName)}</div>
       </div>
@@ -615,7 +625,7 @@
       <div class="kpi">
         <span>Amostras analisadas</span>
         <strong>${escapeHtml(payload.sampleCount)}</strong>
-        <small>${escapeHtml(payload.variableCount)} variáveis · ${escapeHtml(payload.integrity)}% integridade</small>
+        <small>${escapeHtml(payload.variableCount)} variáveis · ${escapeHtml(payload.integrity)}% qualidade</small>
       </div>
       <div class="kpi">
         <span>Alvos no recorte</span>
@@ -628,9 +638,9 @@
         <small>Confiança: ${escapeHtml(payload.confidenceRange)}</small>
       </div>
       <div class="kpi">
-        <span>Revisão HITL</span>
-        <strong>${escapeHtml(payload.counts.confirmed)} conf.</strong>
-        <small>${escapeHtml(payload.counts.rejected)} rejeitados · ${escapeHtml(payload.counts.pending)} pendentes</small>
+        <span>Validação Geológica</span>
+        <strong>${escapeHtml(payload.counts.confirmed)} val.</strong>
+        <small>${escapeHtml(payload.counts.rejected)} descartados · ${escapeHtml(payload.counts.pending)} aguardando</small>
       </div>
     </section>
 
@@ -645,11 +655,11 @@
             <th>Amostra</th>
             <th>Litologia / Região</th>
             <th>Coordenadas</th>
-            <th>Score</th>
+            <th>Índice</th>
             <th>Percentil</th>
             <th>Risco</th>
-            <th>Fatores Dominantes</th>
-            <th>Status HITL</th>
+            <th>Fatores de Influência</th>
+            <th>Validação</th>
           </tr>
         </thead>
         <tbody>
@@ -659,15 +669,15 @@
     </section>
 
     <section class="section">
-      <h2>Explicabilidade TreeSHAP &amp; Parecer Técnico</h2>
+      <h2>Justificativa Geoquímica e Fatores de Influência</h2>
       <div class="shap-grid">
         ${shapCards || "<p>Sem destaques para exibir.</p>"}
       </div>
     </section>
 
     <footer>
-      <span>Governança HITL: a decisão soberana de campanha e sondagem pertence exclusivamente ao geólogo responsável.</span>
-      <span>OrenAI Mineral Intelligence</span>
+      <span>Soberania técnica: a decisão final de campanha e sondagem pertence exclusivamente ao geólogo responsável.</span>
+      <span>OrenAI Prospecção Mineral</span>
     </footer>
   </div>
 </body>
@@ -677,36 +687,36 @@
   function buildPlainTextReport(payload) {
     const topTarget = payload.topTargets[0];
     const lines = [
-      "OrenAI MAPDA Briefing Técnico",
-      "=============================",
+      "OrenAI — Relatório Técnico de Prospecção Mineral",
+      "================================================",
       `Gerado em: ${payload.generatedAt}`,
-      `Motor: ${payload.engineLabel} (${payload.modelVersion})`,
-      payload.predictionId ? `Prediction ID: ${payload.predictionId}` : null,
+      `Ambiente: ${payload.engineLabel} (${payload.modelVersion})`,
+      payload.predictionId ? `Registro ID: ${payload.predictionId}` : null,
       payload.audit && payload.audit.mode === "verified"
         ? `Laudo Imutável ID: ${payload.audit.reportId}`
         : null,
       payload.audit && payload.audit.mode === "verified"
         ? `SHA-256: ${payload.audit.sha256Hash}`
         : `Auditoria: ${(payload.audit && payload.audit.fallbackReason) || "Gerado em Modo Offline (sem SHA-256 do servidor)."}`,
-      `Dataset: ${payload.datasetTitle} (${payload.datasetName})`,
-      `Amostras: ${payload.sampleCount} | Variáveis: ${payload.variableCount} | Integridade: ${payload.integrity}%`,
+      `Base geoquímica: ${payload.datasetTitle} (${payload.datasetName})`,
+      `Amostras: ${payload.sampleCount} | Variáveis: ${payload.variableCount} | Qualidade dos dados: ${payload.integrity}%`,
       `Filtros: ${payload.filtersSummary}`,
       "",
       `Alvos no recorte: ${payload.counts.filtered} de ${payload.counts.total}`,
       `Anomalias fortes (>=80%): ${payload.strongCount}`,
       `Faixa de confiança: ${payload.confidenceRange}`,
-      `Revisão HITL: ${payload.counts.confirmed} confirmados, ${payload.counts.rejected} rejeitados, ${payload.counts.pending} pendentes`,
+      `Validação Geológica: ${payload.counts.confirmed} validados, ${payload.counts.rejected} descartados, ${payload.counts.pending} aguardando`,
       "",
-      "Top Alvos:",
+      "Alvos Prioritários:",
       ...payload.topTargets.map(
         (t, idx) =>
-          `${idx + 1}. ${t.id} | ${t.lithology || t.region} | Score ${t.score}% | Risco ${t.risk ?? "—"}% | ${formatCoordPair(t)} | HITL: ${t.status} | Fatores: ${(t.factors || []).join(", ")}`,
+          `${idx + 1}. ${t.id} | ${t.lithology || t.region} | Índice ${t.score}% | Risco ${t.risk ?? "—"}% | ${formatCoordPair(t)} | Validação: ${formatStatusLabel(t.status)} | Fatores: ${(t.factors || []).map((f) => formatGeologicalFactor(f)).join(", ")}`,
       ),
       "",
       topTarget && topTarget.geologistRationale
         ? `Parecer do alvo líder: ${topTarget.geologistRationale}`
         : null,
-      "Governança HITL: o modelo MAPDA atua como apoio à decisão geológica e não substitui a validação de campo.",
+      "Soberania técnica: o modelo atua como apoio à decisão geológica e não substitui a validação de campo.",
     ];
     return lines.filter((line) => line !== null).join("\n");
   }

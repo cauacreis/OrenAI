@@ -136,6 +136,15 @@
                 <i data-lucide="maximize-2"></i>
                 Apresentação
               </button>
+              <a
+                class="ghost-button globe-entry-link"
+                href="./entrada.html"
+                id="globalGlobeLink"
+                title="Abrir visão global 3D (ETOPO 2022 + alvos priorizados)"
+              >
+                <i data-lucide="globe"></i>
+                Visão Global 3D
+              </a>
               <input id="fileInput" type="file" accept=".csv,.json" hidden />
             </div>
           </header>
@@ -316,6 +325,28 @@
                     <button class="map-chip active" type="button" id="toggle3dSatelliteBtn" aria-pressed="true">
                       Satélite no Topo
                     </button>
+                    <button
+                      class="map-chip active"
+                      type="button"
+                      id="toggle3dReliefBtn"
+                      aria-pressed="true"
+                      title="Ativar ou desativar relevo topográfico 3D (DEM)"
+                    >
+                      Relevo 3D (DEM)
+                    </button>
+                    <div class="slice-slider-wrap relief-slider-wrap" id="reliefExaggerationControls">
+                      <span class="map-group-label">Exagero</span>
+                      <input
+                        id="reliefExaggerationSlider"
+                        type="range"
+                        min="0"
+                        max="4"
+                        step="0.25"
+                        value="2"
+                        aria-label="Exagero vertical do relevo 3D"
+                      />
+                      <output id="reliefExaggerationValue" for="reliefExaggerationSlider">2.0×</output>
+                    </div>
                     <button class="map-chip" type="button" id="toggleCrossSectionBtn" aria-pressed="false">
                       Corte 3D (Cross-Section)
                     </button>
@@ -598,6 +629,7 @@
     <script src="./modules/hitl-store.js"></script>
     <script src="./modules/gis-exporter.js"></script>
     <script src="./modules/report-exporter.js"></script>
+    <script src="./modules/terrain-3d-engine.js"></script>
     <script src="./app.js"></script>
     <script type="module" src="./subsurface-three.js"></script>
   </body>

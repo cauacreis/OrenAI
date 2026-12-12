@@ -3,25 +3,26 @@ import { OrbitControls } from "./assets/three-addons/controls/OrbitControls.js";
 
 const container = document.querySelector("#subsurfaceViewport");
 const data = window.OrenAIMapData || { targets: [], terrainHotspots: [] };
+const terrainEngine = window.OrenTerrain3D || null;
 
 const layerConfig = {
   prospectivity: {
     metric: "score",
     threshold: 55,
     title: "Score MAPDA",
-    heat: ["#ffd37a", "#f07a32", "#bf241f"],
+    heat: ["#f0d2a2", "#cc785c", "#a32e22"],
   },
   geochemistry: {
     metric: "geochem",
     threshold: 56,
     title: "Geoquimica",
-    heat: ["#ffe0a3", "#dc7b2f", "#a33123"],
+    heat: ["#f5ddb0", "#d4843a", "#9e3620"],
   },
   risk: {
     metric: "risk",
     threshold: 34,
     title: "Risco",
-    heat: ["#f3d29a", "#e2763f", "#9b211b"],
+    heat: ["#f2d0a4", "#d96b43", "#9b221c"],
   },
   uncertainty: {
     metric: "uncertaintyPct",
@@ -35,7 +36,11 @@ const world = {
   width: 10,
   depth: 6.4,
   height: 3.4,
+  skirtDepth: 0.48,
 };
+
+const RELIEF_COLS = 72;
+const RELIEF_ROWS = 48;
 
 let activeLayer = "prospectivity";
 let activeView = "surface";
@@ -43,12 +48,17 @@ let renderer;
 let scene;
 let camera;
 let controls;
+let surfaceMesh;
+let surfaceGeometry;
 let surfaceMaterial;
 let heatTexture;
+let strataSkirtTexture;
+let terrainSkirtGroup;
 let volumeGroup;
 let markerGroup;
 let depthSliceGroup;
 let crossSectionGroup;
+let interactiveMarkers = [];
 let targetPointsById = new Map();
 let focusRing = null;
 let selectedTargetId = null;
@@ -60,6 +70,17 @@ let satelliteCanvas = null;
 let satelliteSignature = "";
 let satelliteLoadToken = 0;
 
+let reliefEnabled = true;
+let reliefExaggeration = 2.0;
+let activeReliefGrid = null;
+let rawDemHeights = null;
+let demSignature = "";
+let demLoadToken = 0;
+
+const raycaster = new THREE.Raycaster();
+const pointerNdc = new THREE.Vector2();
+let pointerDownPos = null;
+
 const crossSection = {
   enabled: false,
   axis: "x",
@@ -69,6 +90,32 @@ const clippingPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
 
 function activeClippingPlanes() {
   return crossSection.enabled ? [clippingPlane] : [];
+}
+
+function getEffectiveExaggeration() {
+  return reliefEnabled ? reliefExaggeration : 0;
+}
+
+function getActiveGeoBounds() {
+  const meta = data.meta || {};
+  const bounds = meta.geoBounds;
+  if (
+    bounds &&
+    Number.isFinite(bounds.minLat) &&
+    Number.isFinite(bounds.maxLat) &&
+    Number.isFinite(bounds.minLon) &&
+    Number.isFinite(bounds.maxLon)
+  ) {
+    return bounds;
+  }
+  return terrainEngine ? terrainEngine.DEFAULT_BOUNDS : null;
+}
+
+function terrainYAt(u, v) {
+  if (!reliefEnabled || !activeReliefGrid || typeof activeReliefGrid.sampleWorldHeight !== "function") {
+    return 0;
+  }
+  return activeReliefGrid.sampleWorldHeight(u, v);
 }
 
 function metricValue(hotspot) {
@@ -97,7 +144,7 @@ function hexToColor(hex) {
 
 function setObjectOpacity(object, opacity) {
   object.traverse((child) => {
-    if (child.material) {
+    if (child.material && child.userData?.preserveOpacity !== true) {
       child.material.opacity = opacity;
       child.material.needsUpdate = true;
     }
@@ -114,51 +161,70 @@ function createRenderer() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.06;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.localClippingEnabled = true;
   container.appendChild(renderer.domElement);
+  attachPointerInteractions();
 }
 
 function createScene() {
   scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0xf7f6f2, 12, 26);
+  // Clean editorial obsidian-stage fog matching entrada.html (#141413)
+  scene.fog = new THREE.Fog(0x161614, 15, 32);
 
-  camera = new THREE.PerspectiveCamera(39, 1, 0.1, 80);
-  camera.position.set(6.4, 3.25, 7.8);
+  camera = new THREE.PerspectiveCamera(38, 1, 0.1, 80);
+  camera.position.set(6.5, 3.65, 7.9);
 
   controls = new OrbitControls(camera, renderer.domElement);
-  controls.target.set(0.15, -1.55, 0.08);
+  controls.target.set(0.1, -1.2, 0.05);
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
   controls.autoRotate = true;
-  controls.autoRotateSpeed = 0.34;
-  controls.minDistance = 5.8;
-  controls.maxDistance = 14;
-  controls.minPolarAngle = 0.35;
-  controls.maxPolarAngle = 1.42;
+  controls.autoRotateSpeed = 0.28;
+  controls.minDistance = 5.4;
+  controls.maxDistance = 15.5;
+  controls.minPolarAngle = 0.28;
+  controls.maxPolarAngle = 1.44;
   controls.update();
 
-  const ambient = new THREE.HemisphereLight(0xffffff, 0xd7cdbd, 1.85);
+  const ambient = new THREE.HemisphereLight(0xfaf8f2, 0x3b352d, 1.55);
   scene.add(ambient);
 
-  const key = new THREE.DirectionalLight(0xffffff, 2.35);
-  key.position.set(-3.4, 6.5, 4.6);
+  const key = new THREE.DirectionalLight(0xfff7ec, 2.4);
+  key.position.set(-4.2, 7.2, 4.8);
   key.castShadow = true;
   scene.add(key);
 
-  const warm = new THREE.PointLight(0xff8b3d, 2.2, 9);
-  warm.position.set(2.4, -2.05, 1.1);
+  const rim = new THREE.DirectionalLight(0xd7e0ea, 0.72);
+  rim.position.set(5.4, 3.0, -5.2);
+  scene.add(rim);
+
+  const warm = new THREE.PointLight(0xcc785c, 2.0, 11);
+  warm.position.set(2.2, -1.9, 1.1);
   scene.add(warm);
 }
 
-function latLonToTileFloat(lat, lon, zoom) {
-  const n = 2 ** zoom;
-  const x = ((lon + 180) / 360) * n;
-  const latRad = (lat * Math.PI) / 180;
-  const y = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
-  return { x, y };
+function computeLocalReliefGrid() {
+  const bounds = getActiveGeoBounds();
+  if (terrainEngine && typeof terrainEngine.computeTerrainReliefGrid === "function") {
+    activeReliefGrid = terrainEngine.computeTerrainReliefGrid(
+      bounds,
+      { cols: RELIEF_COLS, rows: RELIEF_ROWS },
+      {
+        exaggeration: getEffectiveExaggeration(),
+        externalHeights: rawDemHeights,
+      },
+    );
+    return activeReliefGrid;
+  }
+  activeReliefGrid = null;
+  return null;
+}
+
+function buildFallbackEsriUrl(zoom, x, y) {
+  return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${zoom}/${y}/${x}`;
 }
 
 function requestSatelliteTextureForBounds() {
@@ -184,109 +250,103 @@ function requestSatelliteTextureForBounds() {
   satelliteCanvas = null;
 
   const token = ++satelliteLoadToken;
-  const spanDeg = Math.max(bounds.maxLat - bounds.minLat, bounds.maxLon - bounds.minLon, 0.02);
-  let zoom = 11;
-  if (spanDeg > 2.0) zoom = 8;
-  else if (spanDeg > 0.9) zoom = 9;
-  else if (spanDeg > 0.45) zoom = 10;
-  else if (spanDeg > 0.2) zoom = 11;
-  else if (spanDeg > 0.08) zoom = 12;
-  else zoom = 13;
-
-  const topLeft = latLonToTileFloat(bounds.maxLat, bounds.minLon, zoom);
-  const bottomRight = latLonToTileFloat(bounds.minLat, bounds.maxLon, zoom);
-  const minTx = Math.floor(topLeft.x);
-  const maxTx = Math.min(minTx + 4, Math.floor(bottomRight.x));
-  const minTy = Math.floor(topLeft.y);
-  const maxTy = Math.min(minTy + 4, Math.floor(bottomRight.y));
-
-  const cols = Math.max(1, maxTx - minTx + 1);
-  const rows = Math.max(1, maxTy - minTy + 1);
-  const mosaic = document.createElement("canvas");
-  mosaic.width = cols * 256;
-  mosaic.height = rows * 256;
-  const mctx = mosaic.getContext("2d");
-
-  const tileTasks = [];
-  for (let tx = minTx; tx <= maxTx; tx += 1) {
-    for (let ty = minTy; ty <= maxTy; ty += 1) {
-      tileTasks.push(
-        new Promise((resolve) => {
+  const loader =
+    terrainEngine && typeof terrainEngine.fetchEsriImageryCanvas === "function"
+      ? terrainEngine.fetchEsriImageryCanvas(bounds, { outWidth: 1024, outHeight: 656 })
+      : new Promise((resolve) => {
           const img = new Image();
           img.crossOrigin = "anonymous";
           img.onload = () => {
-            try {
-              mctx.drawImage(img, (tx - minTx) * 256, (ty - minTy) * 256, 256, 256);
-              resolve(true);
-            } catch (_) {
-              resolve(false);
-            }
+            const c = document.createElement("canvas");
+            c.width = 256;
+            c.height = 256;
+            c.getContext("2d").drawImage(img, 0, 0, 256, 256);
+            resolve({ canvas: c });
           };
-          img.onerror = () => resolve(false);
-          img.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${zoom}/${ty}/${tx}`;
-        }),
-      );
-    }
-  }
+          img.onerror = () => resolve(null);
+          img.src = buildFallbackEsriUrl(11, 739, 1107);
+        });
 
-  Promise.all(tileTasks).then((results) => {
+  loader.then((result) => {
     if (token !== satelliteLoadToken || !satelliteEnabled) return;
-    if (!results.some(Boolean)) return;
-
-    const cropX = (topLeft.x - minTx) * 256;
-    const cropY = (topLeft.y - minTy) * 256;
-    const cropW = Math.max(32, (bottomRight.x - topLeft.x) * 256);
-    const cropH = Math.max(32, (bottomRight.y - topLeft.y) * 256);
-
-    const out = document.createElement("canvas");
-    out.width = 1024;
-    out.height = 656;
-    const octx = out.getContext("2d");
-    try {
-      octx.drawImage(mosaic, cropX, cropY, cropW, cropH, 0, 0, out.width, out.height);
-      // Verify canvas is not tainted before committing to WebGL texture
-      octx.getImageData(0, 0, 1, 1);
-      satelliteCanvas = out;
-      if (isReady) {
-        updateHeatLayer();
-        renderer.render(scene, camera);
-      }
-    } catch (_) {
-      satelliteCanvas = null;
+    if (!result || !result.canvas) return;
+    satelliteCanvas = result.canvas;
+    if (isReady) {
+      updateHeatLayer();
+      renderer.render(scene, camera);
     }
   });
 }
 
-function createHeatTexture() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 1024;
-  canvas.height = 656;
-  const ctx = canvas.getContext("2d");
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  if (satelliteEnabled && satelliteCanvas) {
-    ctx.drawImage(satelliteCanvas, 0, 0, canvas.width, canvas.height);
-    // Subtle veil so markers and anomaly overlays remain readable over satellite imagery
-    ctx.fillStyle = "rgba(247, 246, 242, 0.22)";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+function requestDemReliefForBounds() {
+  const meta = data.meta || {};
+  const bounds = meta.geoBounds;
+  if (
+    !terrainEngine ||
+    typeof terrainEngine.fetchTerrariumDemGrid !== "function" ||
+    meta.coordinateMode !== "geographic" ||
+    !bounds ||
+    !Number.isFinite(bounds.minLat)
+  ) {
+    rawDemHeights = null;
+    demSignature = "";
+    computeLocalReliefGrid();
+    return;
   }
 
+  const sig = `${bounds.minLat.toFixed(4)}|${bounds.maxLat.toFixed(4)}|${bounds.minLon.toFixed(4)}|${bounds.maxLon.toFixed(4)}`;
+  if (sig === demSignature && rawDemHeights) {
+    computeLocalReliefGrid();
+    return;
+  }
+
+  demSignature = sig;
+  rawDemHeights = null;
+  computeLocalReliefGrid();
+
+  const token = ++demLoadToken;
+  terrainEngine
+    .fetchTerrariumDemGrid(bounds, { cols: RELIEF_COLS, rows: RELIEF_ROWS }, { exaggeration: getEffectiveExaggeration() })
+    .then((grid) => {
+      if (token !== demLoadToken || !grid || !grid.heightsMeters) return;
+      rawDemHeights = grid.heightsMeters;
+      computeLocalReliefGrid();
+      if (isReady) {
+        applyReliefToTerrainMesh();
+        rebuildTerrainSkirts();
+        createMarkers();
+        updateHeatLayer();
+        renderer.render(scene, camera);
+      }
+    });
+}
+
+function createHeatTexture() {
   const config = layerConfig[activeLayer] || layerConfig.prospectivity;
-  data.terrainHotspots.forEach((hotspot) => {
-    const intensity = metricIntensity(hotspot);
-    const x = hotspot.x * canvas.width;
-    const y = hotspot.y * canvas.height;
-    const radius = canvas.width * (0.13 + intensity * 0.08);
-    const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
-    gradient.addColorStop(0, `${config.heat[2]}d8`);
-    gradient.addColorStop(0.38, `${config.heat[1]}9a`);
-    gradient.addColorStop(0.74, `${config.heat[0]}4a`);
-    gradient.addColorStop(1, `${config.heat[0]}00`);
-    ctx.fillStyle = gradient;
-    ctx.beginPath();
-    ctx.ellipse(x, y, radius * 1.25, radius * 0.62, -0.24, 0, Math.PI * 2);
-    ctx.fill();
-  });
+  let canvas;
+  if (terrainEngine && typeof terrainEngine.composeTerrainSurfaceCanvas === "function") {
+    canvas = terrainEngine.composeTerrainSurfaceCanvas({
+      width: 1024,
+      height: 656,
+      satelliteEnabled,
+      satelliteCanvas,
+      reliefGrid: activeReliefGrid,
+      hotspots: data.terrainHotspots || [],
+      heatStops: config.heat,
+      metricIntensity,
+      showContours: true,
+    });
+  } else {
+    canvas = document.createElement("canvas");
+    canvas.width = 1024;
+    canvas.height = 656;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ece9df";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (satelliteEnabled && satelliteCanvas) {
+      ctx.drawImage(satelliteCanvas, 0, 0, canvas.width, canvas.height);
+    }
+  }
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -294,36 +354,194 @@ function createHeatTexture() {
   return texture;
 }
 
-function createSurface() {
-  heatTexture = createHeatTexture();
+function createStrataSkirtTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
 
-  const surfaceGeometry = new THREE.PlaneGeometry(world.width, world.depth, 96, 56);
+  // Layered geological bedrock / greenstone / saprolite strata bands
+  const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  grad.addColorStop(0, "#7c6753");
+  grad.addColorStop(0.18, "#645546");
+  grad.addColorStop(0.45, "#484239");
+  grad.addColorStop(0.74, "#35322d");
+  grad.addColorStop(1, "#242320");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Subtle folded foliation / strata lines
+  const bandColors = [
+    "rgba(204, 120, 92, 0.22)",
+    "rgba(235, 224, 206, 0.14)",
+    "rgba(168, 91, 63, 0.18)",
+    "rgba(250, 249, 245, 0.08)",
+  ];
+  for (let b = 0; b < 6; b += 1) {
+    ctx.strokeStyle = bandColors[b % bandColors.length];
+    ctx.lineWidth = b % 2 === 0 ? 2 : 1.2;
+    ctx.beginPath();
+    const baseY = 18 + b * 18;
+    for (let x = 0; x <= canvas.width; x += 16) {
+      const wave = Math.sin((x / canvas.width) * Math.PI * 4 + b * 0.9) * 5;
+      if (x === 0) ctx.moveTo(x, baseY + wave);
+      else ctx.lineTo(x, baseY + wave);
+    }
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  return tex;
+}
+
+function applyReliefToTerrainMesh() {
+  if (!surfaceGeometry) return;
   const positions = surfaceGeometry.attributes.position;
-  for (let index = 0; index < positions.count; index += 1) {
-    const x = positions.getX(index);
-    const y = positions.getY(index);
-    const lift = Math.sin(x * 1.25) * 0.035 + Math.cos(y * 1.45) * 0.025;
-    positions.setZ(index, lift);
+  const count = positions.count;
+  const heights = activeReliefGrid && activeReliefGrid.worldHeights ? activeReliefGrid.worldHeights : null;
+  const useHeights = reliefEnabled && heights && heights.length === count;
+
+  for (let idx = 0; idx < count; idx += 1) {
+    const y = useHeights ? heights[idx] : 0;
+    positions.setY(idx, y);
   }
   positions.needsUpdate = true;
   surfaceGeometry.computeVertexNormals();
-  surfaceGeometry.rotateX(-Math.PI / 2);
+}
 
-  surfaceMaterial = new THREE.MeshPhysicalMaterial({
-    color: 0xf7f2e7,
-    map: heatTexture,
-    roughness: 0.72,
-    clearcoat: 0.08,
+function buildSkirtStripGeometry(edgePoints, bottomY) {
+  const n = edgePoints.length;
+  const positions = new Float32Array(n * 2 * 3);
+  const uvs = new Float32Array(n * 2 * 2);
+  const indices = [];
+
+  for (let i = 0; i < n; i += 1) {
+    const pt = edgePoints[i];
+    const u = n > 1 ? i / (n - 1) : 0;
+    const topIdx = i * 2;
+    const botIdx = topIdx + 1;
+
+    positions[topIdx * 3] = pt.x;
+    positions[topIdx * 3 + 1] = pt.y;
+    positions[topIdx * 3 + 2] = pt.z;
+    uvs[topIdx * 2] = u;
+    uvs[topIdx * 2 + 1] = 1;
+
+    positions[botIdx * 3] = pt.x;
+    positions[botIdx * 3 + 1] = bottomY;
+    positions[botIdx * 3 + 2] = pt.z;
+    uvs[botIdx * 2] = u;
+    uvs[botIdx * 2 + 1] = 0;
+
+    if (i < n - 1) {
+      const a = topIdx;
+      const b = botIdx;
+      const c = topIdx + 2;
+      const d = botIdx + 2;
+      indices.push(a, b, c, c, b, d);
+    }
+  }
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geom.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+  geom.setIndex(indices);
+  geom.computeVertexNormals();
+  return geom;
+}
+
+function rebuildTerrainSkirts() {
+  if (terrainSkirtGroup) {
+    scene.remove(terrainSkirtGroup);
+    disposeGroup(terrainSkirtGroup);
+  }
+  terrainSkirtGroup = new THREE.Group();
+
+  if (!strataSkirtTexture) {
+    strataSkirtTexture = createStrataSkirtTexture();
+  }
+
+  const planes = activeClippingPlanes();
+  const bottomY = -world.skirtDepth;
+  const skirtMat = new THREE.MeshStandardMaterial({
+    map: strataSkirtTexture,
+    roughness: 0.86,
+    metalness: 0.04,
     transparent: true,
-    opacity: 0.46,
+    opacity: 0.92,
     side: THREE.DoubleSide,
-    depthWrite: false,
+    clippingPlanes: planes,
   });
 
-  const surface = new THREE.Mesh(surfaceGeometry, surfaceMaterial);
-  surface.position.y = 0;
-  surface.receiveShadow = true;
-  scene.add(surface);
+  const rimMat = new THREE.LineBasicMaterial({
+    color: 0xcc785c,
+    transparent: true,
+    opacity: 0.55,
+    clippingPlanes: planes,
+  });
+
+  const northEdge = [];
+  const southEdge = [];
+  for (let c = 0; c < RELIEF_COLS; c += 1) {
+    const u = c / (RELIEF_COLS - 1);
+    const x = (u - 0.5) * world.width;
+    northEdge.push(new THREE.Vector3(x, terrainYAt(u, 0), -world.depth / 2));
+    southEdge.push(new THREE.Vector3(x, terrainYAt(u, 1), world.depth / 2));
+  }
+
+  const westEdge = [];
+  const eastEdge = [];
+  for (let r = 0; r < RELIEF_ROWS; r += 1) {
+    const v = r / (RELIEF_ROWS - 1);
+    const z = (v - 0.5) * world.depth;
+    westEdge.push(new THREE.Vector3(-world.width / 2, terrainYAt(0, v), z));
+    eastEdge.push(new THREE.Vector3(world.width / 2, terrainYAt(1, v), z));
+  }
+
+  [northEdge, southEdge, westEdge, eastEdge].forEach((edgePts) => {
+    const geom = buildSkirtStripGeometry(edgePts, bottomY);
+    const mesh = new THREE.Mesh(geom, skirtMat);
+    mesh.receiveShadow = true;
+    terrainSkirtGroup.add(mesh);
+
+    const rimLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(edgePts), rimMat);
+    rimLine.position.y = 0.008;
+    terrainSkirtGroup.add(rimLine);
+  });
+
+  scene.add(terrainSkirtGroup);
+}
+
+function createSurface() {
+  computeLocalReliefGrid();
+  heatTexture = createHeatTexture();
+
+  surfaceGeometry = new THREE.PlaneGeometry(world.width, world.depth, RELIEF_COLS - 1, RELIEF_ROWS - 1);
+  // Rotate once into XZ plane so row 0 = North (-Z) and col 0 = West (-X)
+  surfaceGeometry.rotateX(-Math.PI / 2);
+  applyReliefToTerrainMesh();
+
+  surfaceMaterial = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: heatTexture,
+    roughness: 0.78,
+    metalness: 0.04,
+    transparent: true,
+    opacity: satelliteEnabled && satelliteCanvas ? 0.94 : 0.88,
+    side: THREE.DoubleSide,
+    clippingPlanes: activeClippingPlanes(),
+  });
+
+  surfaceMesh = new THREE.Mesh(surfaceGeometry, surfaceMaterial);
+  surfaceMesh.position.y = 0;
+  surfaceMesh.receiveShadow = true;
+  surfaceMesh.castShadow = true;
+  scene.add(surfaceMesh);
+
+  rebuildTerrainSkirts();
 }
 
 function createBoundingVolume() {
@@ -332,9 +550,9 @@ function createBoundingVolume() {
   const line = new THREE.LineSegments(
     edges,
     new THREE.LineBasicMaterial({
-      color: 0x9a9180,
+      color: 0xa69f91,
       transparent: true,
-      opacity: 0.28,
+      opacity: 0.24,
     }),
   );
   line.position.y = -world.height / 2;
@@ -343,9 +561,9 @@ function createBoundingVolume() {
   const bottom = new THREE.Mesh(
     new THREE.PlaneGeometry(world.width, world.depth),
     new THREE.MeshBasicMaterial({
-      color: 0xe8e2d7,
+      color: 0x22211e,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.56,
       side: THREE.DoubleSide,
       depthWrite: false,
     }),
@@ -364,17 +582,17 @@ function createDepthSlices() {
   const planes = activeClippingPlanes();
 
   const sliceMaterial = new THREE.MeshBasicMaterial({
-    color: 0xd8cab6,
+    color: 0x9c9281,
     transparent: true,
-    opacity: 0.065,
+    opacity: 0.055,
     side: THREE.DoubleSide,
     depthWrite: false,
     clippingPlanes: planes,
   });
   const lineMaterial = new THREE.LineBasicMaterial({
-    color: 0x9a8f80,
+    color: 0x9f9789,
     transparent: true,
-    opacity: 0.22,
+    opacity: 0.26,
     clippingPlanes: planes,
   });
 
@@ -400,17 +618,17 @@ function createCrossSectionTexture() {
   canvas.height = 256;
   const ctx = canvas.getContext("2d");
 
-  // Geological strata backdrop
+  // Geological strata cross-section backdrop for editorial dark stage
   const strata = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  strata.addColorStop(0, "rgba(247, 246, 242, 0.32)");
-  strata.addColorStop(0.32, "rgba(215, 206, 188, 0.26)");
-  strata.addColorStop(0.68, "rgba(182, 174, 158, 0.24)");
-  strata.addColorStop(1, "rgba(138, 132, 122, 0.28)");
+  strata.addColorStop(0, "rgba(124, 103, 83, 0.52)");
+  strata.addColorStop(0.28, "rgba(76, 68, 59, 0.44)");
+  strata.addColorStop(0.66, "rgba(48, 45, 41, 0.42)");
+  strata.addColorStop(1, "rgba(28, 27, 25, 0.48)");
   ctx.fillStyle = strata;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Subtle horizontal depth lines
-  ctx.strokeStyle = "rgba(17, 126, 127, 0.28)";
+  // Subtle horizontal depth guides
+  ctx.strokeStyle = "rgba(204, 120, 92, 0.34)";
   ctx.lineWidth = 1;
   ctx.setLineDash([6, 6]);
   [0.27, 0.52, 0.78].forEach((ratio) => {
@@ -441,8 +659,8 @@ function createCrossSectionTexture() {
     const ry = canvas.height * (0.16 + intensity * 0.18);
 
     const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, Math.max(rx, ry));
-    grad.addColorStop(0, `${config.heat[2]}cc`);
-    grad.addColorStop(0.45, `${config.heat[1]}88`);
+    grad.addColorStop(0, `${config.heat[2]}d8`);
+    grad.addColorStop(0.45, `${config.heat[1]}96`);
     grad.addColorStop(1, `${config.heat[0]}00`);
     ctx.fillStyle = grad;
     ctx.beginPath();
@@ -477,121 +695,78 @@ function updateCrossSectionVisuals() {
     clippingPlane.set(new THREE.Vector3(-1, 0, 0), worldX);
   }
 
+  if (surfaceMaterial) {
+    surfaceMaterial.clippingPlanes = activeClippingPlanes();
+    surfaceMaterial.needsUpdate = true;
+  }
+
   if (!crossSection.enabled) return;
 
   crossSectionGroup = new THREE.Group();
   const isZ = crossSection.axis === "z";
-  const planeW = isZ ? world.width : world.depth;
-  const planeH = world.height;
-  const geom = new THREE.PlaneGeometry(planeW, planeH);
+  const samples = isZ ? RELIEF_COLS : RELIEF_ROWS;
+  const topProfile = [];
+  for (let i = 0; i < samples; i += 1) {
+    const t = i / (samples - 1);
+    if (isZ) {
+      const worldX = (t - 0.5) * world.width;
+      const worldZ = (posNorm - 0.5) * world.depth;
+      topProfile.push(new THREE.Vector3(worldX, terrainYAt(t, posNorm), worldZ));
+    } else {
+      const worldX = (posNorm - 0.5) * world.width;
+      const worldZ = (t - 0.5) * world.depth;
+      topProfile.push(new THREE.Vector3(worldX, terrainYAt(posNorm, t), worldZ));
+    }
+  }
+
+  // Build terrain-conforming cross-section curtain down to -world.height
+  const geom = buildSkirtStripGeometry(topProfile, -world.height);
   const tex = createCrossSectionTexture();
   const mat = new THREE.MeshBasicMaterial({
     map: tex,
     transparent: true,
-    opacity: 0.78,
+    opacity: 0.84,
     side: THREE.DoubleSide,
     depthWrite: false,
   });
   const wall = new THREE.Mesh(geom, mat);
+  crossSectionGroup.add(wall);
 
-  const frame = new THREE.LineSegments(
-    new THREE.EdgesGeometry(geom),
+  // Crisp terracotta clay topographic profile outline on the cut face
+  const outlinePoints = [
+    ...topProfile,
+    new THREE.Vector3(topProfile[topProfile.length - 1].x, -world.height, topProfile[topProfile.length - 1].z),
+    new THREE.Vector3(topProfile[0].x, -world.height, topProfile[0].z),
+    topProfile[0],
+  ];
+  const frame = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(outlinePoints),
     new THREE.LineBasicMaterial({
-      color: 0x117e7f,
+      color: 0xcc785c,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.92,
     }),
   );
-
-  if (isZ) {
-    const worldZ = (posNorm - 0.5) * world.depth;
-    wall.position.set(0, -world.height / 2, worldZ);
-    frame.position.copy(wall.position);
-  } else {
-    const worldX = (posNorm - 0.5) * world.width;
-    wall.rotation.y = Math.PI / 2;
-    wall.position.set(worldX, -world.height / 2, 0);
-    frame.rotation.y = Math.PI / 2;
-    frame.position.copy(wall.position);
-  }
-
-  crossSectionGroup.add(wall);
   crossSectionGroup.add(frame);
   scene.add(crossSectionGroup);
 }
 
-function createHexGrid() {
-  const vertices = [];
-  const radius = 0.28;
-  const rowStep = radius * 1.52;
-  const colStep = radius * Math.sqrt(3);
-  for (let row = 0; row < 16; row += 1) {
-    for (let col = 0; col < 24; col += 1) {
-      const x = -world.width / 2 + 0.42 + col * colStep + (row % 2) * colStep * 0.5;
-      const z = -world.depth / 2 + 0.34 + row * rowStep;
-      if (x > world.width / 2 - 0.25 || z > world.depth / 2 - 0.25) continue;
-      const points = [];
-      for (let side = 0; side < 6; side += 1) {
-        const angle = Math.PI / 6 + side * (Math.PI / 3);
-        points.push([x + Math.cos(angle) * radius, 0.065, z + Math.sin(angle) * radius]);
-      }
-      for (let side = 0; side < 6; side += 1) {
-        const a = points[side];
-        const b = points[(side + 1) % 6];
-        vertices.push(...a, ...b);
-      }
-    }
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
-  const grid = new THREE.LineSegments(
-    geometry,
-    new THREE.LineBasicMaterial({
-      color: 0x8f897c,
-      transparent: true,
-      opacity: 0.34,
-    }),
-  );
-  scene.add(grid);
-}
-
-function createContourLines() {
-  const material = new THREE.LineBasicMaterial({
-    color: 0xb1aa9a,
-    transparent: true,
-    opacity: 0.3,
-  });
-
-  for (let band = 0; band < 7; band += 1) {
-    const points = [];
-    for (let step = 0; step < 90; step += 1) {
-      const t = step / 89;
-      const x = -world.width / 2 + t * world.width;
-      const z = -world.depth / 2 + 0.48 + band * 0.82 + Math.sin(t * Math.PI * 3 + band) * 0.12;
-      points.push(new THREE.Vector3(x, 0.095 + band * 0.004, z));
-    }
-    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), material);
-    scene.add(line);
-  }
-}
-
-function createTextSprite(text, color = "#17191b", borderColor = "rgba(17, 126, 127, 0.45)") {
+function createTextSprite(text, color = "#141413", borderColor = "rgba(204, 120, 92, 0.58)") {
   const canvas = document.createElement("canvas");
   const measureCtx = canvas.getContext("2d");
-  const font = "700 24px Segoe UI, Arial, sans-serif";
+  const font = "700 24px Archivo, Inter, Segoe UI, Arial, sans-serif";
   measureCtx.font = font;
   const textWidth = Math.ceil(measureCtx.measureText(text).width);
-  canvas.width = Math.max(120, textWidth + 34);
-  canvas.height = 56;
+  canvas.width = Math.max(116, textWidth + 36);
+  canvas.height = 54;
 
   const ctx = canvas.getContext("2d");
   ctx.font = font;
-  ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+  ctx.fillStyle = "rgba(250, 249, 245, 0.95)";
   ctx.strokeStyle = borderColor;
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 2.6;
   ctx.beginPath();
-  ctx.roundRect(4, 6, canvas.width - 8, canvas.height - 12, 12);
+  ctx.roundRect(4, 5, canvas.width - 8, canvas.height - 10, 14);
   ctx.fill();
   ctx.stroke();
 
@@ -608,19 +783,20 @@ function createTextSprite(text, color = "#17191b", borderColor = "rgba(17, 126, 
     depthWrite: false,
   });
   const sprite = new THREE.Sprite(material);
-  sprite.scale.set(canvas.width / 175, 0.32, 1);
+  sprite.scale.set(canvas.width / 178, 0.31, 1);
   return sprite;
 }
 
 function createDepthScaleLabels() {
+  const edgeSurfaceY = terrainYAt(0.05, 0.96);
   const ticks = [
-    { y: 0.08, label: "0 m" },
+    { y: edgeSurfaceY + 0.14, label: "0 m" },
     { y: -0.92, label: "-150 m" },
     { y: -1.78, label: "-300 m" },
     { y: -2.64, label: "-450 m" },
   ];
   ticks.forEach((tick) => {
-    const sprite = createTextSprite(tick.label, "#5f6563", "rgba(154, 143, 128, 0.35)");
+    const sprite = createTextSprite(tick.label, "#55524b", "rgba(227, 224, 213, 0.72)");
     sprite.scale.multiplyScalar(0.72);
     sprite.position.set(-world.width / 2 + 0.45, tick.y, world.depth / 2 - 0.12);
     markerGroup.add(sprite);
@@ -639,18 +815,20 @@ function createMarkers() {
     });
   }
   markerGroup = new THREE.Group();
+  interactiveMarkers = [];
   targetPointsById.clear();
   createDepthScaleLabels();
 
-  // Subtle background surface points showing full dataset spatial distribution
+  // Background geochemical sample cloud draped directly onto elevated terrain
   const bgPoints = Array.isArray(data.samplePoints) ? data.samplePoints : [];
   if (bgPoints.length > 0) {
     const bgPositions = [];
     const bgColors = [];
     bgPoints.forEach((sp) => {
-      const pt = toWorld(sp.x, sp.y, 0.09);
+      const surfaceY = terrainYAt(sp.x, sp.y);
+      const pt = toWorld(sp.x, sp.y, surfaceY + 0.045);
       bgPositions.push(pt.x, pt.y, pt.z);
-      const col = new THREE.Color(sp.score >= 80 ? 0xbf241f : sp.score >= 65 ? 0xf07a32 : 0x117e7f);
+      const col = new THREE.Color(sp.score >= 80 ? 0xc93b2b : sp.score >= 65 ? 0xe08d4f : 0xcbc6ba);
       bgColors.push(col.r, col.g, col.b);
     });
     const bgGeom = new THREE.BufferGeometry();
@@ -659,42 +837,74 @@ function createMarkers() {
     const bgCloud = new THREE.Points(
       bgGeom,
       new THREE.PointsMaterial({
-        size: 0.075,
+        size: 0.072,
         vertexColors: true,
         transparent: true,
-        opacity: 0.52,
+        opacity: 0.65,
         depthWrite: false,
       }),
     );
+    bgCloud.userData.preserveOpacity = true;
     markerGroup.add(bgCloud);
   }
 
-  const markerGeometry = new THREE.SphereGeometry(0.08, 24, 12);
+  const markerGeometry = new THREE.SphereGeometry(0.088, 24, 14);
+  const footRingGeometry = new THREE.RingGeometry(0.085, 0.125, 24);
   const placedLabels = [];
 
   data.targets.forEach((target, idx) => {
-    const point = toWorld(target.x, target.y, 0.16);
+    const surfaceY = terrainYAt(target.x, target.y);
+    const groundPt = toWorld(target.x, target.y, surfaceY + 0.015);
+    const point = toWorld(target.x, target.y, surfaceY + 0.14);
     const isRejected = target.status === "rejeitado";
     const isConfirmed = target.status === "confirmado";
-    const colorHex = isRejected ? 0xd94b37 : isConfirmed ? 0x2b9b60 : 0x117e7f;
-    const borderCss = isRejected ? "rgba(217, 75, 55, 0.55)" : isConfirmed ? "rgba(43, 155, 96, 0.55)" : "rgba(17, 126, 127, 0.45)";
+    const colorHex = isRejected ? 0xd94b37 : isConfirmed ? 0x3b9c64 : 0xcc785c;
+    const borderCss = isRejected
+      ? "rgba(217, 75, 55, 0.65)"
+      : isConfirmed
+        ? "rgba(59, 156, 100, 0.65)"
+        : "rgba(204, 120, 92, 0.65)";
+
+    // Surface anchor ring + pin stalk anchored directly to elevated DEM topography
+    const footRing = new THREE.Mesh(
+      footRingGeometry,
+      new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 0.85,
+        side: THREE.DoubleSide,
+      }),
+    );
+    footRing.rotation.x = -Math.PI / 2;
+    footRing.position.copy(groundPt);
+    markerGroup.add(footRing);
+
+    const anchorStem = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([groundPt, point]),
+      new THREE.LineBasicMaterial({ color: 0xfaf9f5, transparent: true, opacity: 0.72 }),
+    );
+    markerGroup.add(anchorStem);
 
     const marker = new THREE.Mesh(
       markerGeometry,
       new THREE.MeshStandardMaterial({
         color: colorHex,
-        roughness: 0.45,
-        metalness: 0.08,
+        emissive: colorHex,
+        emissiveIntensity: 0.22,
+        roughness: 0.38,
+        metalness: 0.1,
       }),
     );
     marker.position.copy(point);
     marker.castShadow = true;
+    marker.userData.targetId = target.id;
     markerGroup.add(marker);
+    interactiveMarkers.push(marker);
     targetPointsById.set(target.id, point.clone());
 
     // De-conflict label positions vertically and radially when markers cluster
     let labelY = point.y + 0.36;
-    let offsetX = 0.25;
+    let offsetX = 0.26;
     let offsetZ = 0.05;
     for (let attempt = 0; attempt < 12; attempt += 1) {
       const candidate = new THREE.Vector3(point.x + offsetX, labelY, point.z + offsetZ);
@@ -711,36 +921,39 @@ function createMarkers() {
     const labelPos = new THREE.Vector3(point.x + offsetX, labelY, point.z + offsetZ);
     placedLabels.push(labelPos);
 
-    // Thin leader stem connecting sphere to pill badge
-    const stemGeom = new THREE.BufferGeometry().setFromPoints([point, labelPos.clone().add(new THREE.Vector3(0, -0.14, 0))]);
+    const stemGeom = new THREE.BufferGeometry().setFromPoints([
+      point,
+      labelPos.clone().add(new THREE.Vector3(0, -0.14, 0)),
+    ]);
     const stem = new THREE.Line(
       stemGeom,
       new THREE.LineBasicMaterial({
         color: colorHex,
         transparent: true,
-        opacity: 0.55,
+        opacity: 0.65,
       }),
     );
+    stem.userData.preserveOpacity = true;
     markerGroup.add(stem);
 
     const shortLabel = target.id.replace("AM-", "A");
-    const label = createTextSprite(shortLabel, "#17191b", borderCss);
+    const label = createTextSprite(shortLabel, "#141413", borderCss);
     label.position.copy(labelPos);
     markerGroup.add(label);
   });
 
   if (selectedTargetId && targetPointsById.has(selectedTargetId)) {
     const focusPt = targetPointsById.get(selectedTargetId);
-    const ringGeom = new THREE.RingGeometry(0.14, 0.21, 32);
+    const ringGeom = new THREE.RingGeometry(0.15, 0.23, 32);
     const ringMat = new THREE.MeshBasicMaterial({
-      color: 0xf59e0b,
+      color: 0xf5c06b,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.96,
     });
     focusRing = new THREE.Mesh(ringGeom, ringMat);
     focusRing.rotation.x = -Math.PI / 2;
-    focusRing.position.set(focusPt.x, focusPt.y + 0.01, focusPt.z);
+    focusRing.position.set(focusPt.x, focusPt.y - 0.11, focusPt.z);
     markerGroup.add(focusRing);
   } else {
     focusRing = null;
@@ -750,16 +963,17 @@ function createMarkers() {
 }
 
 function createDropLine(hotspot, center) {
-  const surface = toWorld(hotspot.x, hotspot.y, 0.04);
+  const surfaceY = terrainYAt(hotspot.x, hotspot.y);
+  const surface = toWorld(hotspot.x, hotspot.y, surfaceY);
   const geometry = new THREE.BufferGeometry().setFromPoints([surface, center]);
   const line = new THREE.Line(
     geometry,
     new THREE.LineDashedMaterial({
-      color: 0x8a8172,
+      color: 0xc2b9a8,
       dashSize: 0.09,
       gapSize: 0.08,
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.48,
     }),
   );
   line.computeLineDistances();
@@ -788,7 +1002,10 @@ function createDensityCloud(hotspot, center, index, intensity, colorStops) {
       center.y + ny * (0.62 + intensity * 0.34) * taper,
       center.z + nz * (0.56 + intensity * 0.52),
     );
-    const mixed = colorA.clone().lerp(colorB, Math.min(1, intensity * 0.9)).lerp(colorC, i / count > 0.72 ? 0.5 : 0.12);
+    const mixed = colorA
+      .clone()
+      .lerp(colorB, Math.min(1, intensity * 0.9))
+      .lerp(colorC, i / count > 0.72 ? 0.5 : 0.12);
     colors.push(mixed.r, mixed.g, mixed.b);
   }
 
@@ -800,7 +1017,7 @@ function createDensityCloud(hotspot, center, index, intensity, colorStops) {
     new THREE.PointsMaterial({
       size: 0.068,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.82,
       vertexColors: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
@@ -814,7 +1031,7 @@ function createVolumeBlob(hotspot, index, config) {
   const center = toWorld(
     hotspot.x + Math.sin(index * 2.13) * 0.02,
     hotspot.y + Math.cos(index * 1.77) * 0.025,
-    -1.12 - intensity * 1.15 - index * 0.12,
+    -1.15 - intensity * 1.12 - index * 0.12,
   );
 
   const group = new THREE.Group();
@@ -823,18 +1040,19 @@ function createVolumeBlob(hotspot, index, config) {
   const baseRotation = new THREE.Euler(-0.16, -0.62 + index * 0.28, 0.1);
   const sphere = new THREE.SphereGeometry(1, 48, 24);
   const scales = [
-    [1.18 + intensity * 0.48, 0.36 + intensity * 0.14, 0.68 + intensity * 0.32, 0.16],
-    [0.78 + intensity * 0.38, 0.26 + intensity * 0.12, 0.46 + intensity * 0.24, 0.36],
-    [0.44 + intensity * 0.26, 0.16 + intensity * 0.08, 0.28 + intensity * 0.16, 0.74],
+    [1.18 + intensity * 0.48, 0.36 + intensity * 0.14, 0.68 + intensity * 0.32, 0.18],
+    [0.78 + intensity * 0.38, 0.26 + intensity * 0.12, 0.46 + intensity * 0.24, 0.38],
+    [0.44 + intensity * 0.26, 0.16 + intensity * 0.08, 0.28 + intensity * 0.16, 0.78],
   ];
 
-  // Surface footprint ring directly above subsurface anomaly
-  const surfaceCenter = toWorld(hotspot.x, hotspot.y, 0.085);
+  // Surface footprint ring anchored right on top of the elevated terrain
+  const surfaceY = terrainYAt(hotspot.x, hotspot.y);
+  const surfaceCenter = toWorld(hotspot.x, hotspot.y, surfaceY + 0.03);
   const ringGeom = new THREE.RingGeometry(0.32 + intensity * 0.18, 0.37 + intensity * 0.22, 48);
   const ringMat = new THREE.MeshBasicMaterial({
     color: config.heat[1],
     transparent: true,
-    opacity: 0.45,
+    opacity: 0.56,
     side: THREE.DoubleSide,
     depthWrite: false,
   });
@@ -847,10 +1065,10 @@ function createVolumeBlob(hotspot, index, config) {
     const color = layerIndex === 0 ? config.heat[0] : layerIndex === 1 ? config.heat[1] : config.heat[2];
     const material = new THREE.MeshPhysicalMaterial({
       color,
-      emissive: layerIndex === 2 ? 0x4c0c09 : 0x2d0806,
-      emissiveIntensity: activeLayer === "uncertainty" ? 0.06 : layerIndex === 2 ? 0.18 : 0.08,
-      roughness: 0.46,
-      clearcoat: 0.18,
+      emissive: layerIndex === 2 ? 0x5c1810 : 0x33120b,
+      emissiveIntensity: activeLayer === "uncertainty" ? 0.08 : layerIndex === 2 ? 0.24 : 0.1,
+      roughness: 0.44,
+      clearcoat: 0.14,
       transmission: layerIndex === 0 ? 0.08 : 0,
       transparent: true,
       opacity: scale[3],
@@ -908,11 +1126,54 @@ function updateHeatLayer() {
   if (heatTexture) heatTexture.dispose();
   heatTexture = createHeatTexture();
   surfaceMaterial.map = heatTexture;
-  surfaceMaterial.opacity = satelliteEnabled && satelliteCanvas ? 0.82 : 0.48;
+  surfaceMaterial.opacity = satelliteEnabled && satelliteCanvas ? 0.94 : 0.88;
+  surfaceMaterial.clippingPlanes = activeClippingPlanes();
   surfaceMaterial.needsUpdate = true;
+  rebuildTerrainSkirts();
   createDepthSlices();
   rebuildVolumes();
   updateCrossSectionVisuals();
+}
+
+function attachPointerInteractions() {
+  if (!renderer || !renderer.domElement) return;
+  const dom = renderer.domElement;
+
+  function hitTestTarget(clientX, clientY) {
+    if (!isReady || activeView !== "subsurface" || interactiveMarkers.length === 0) return null;
+    const rect = dom.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointerNdc, camera);
+    const hits = raycaster.intersectObjects(interactiveMarkers, false);
+    if (hits.length > 0 && hits[0].object?.userData?.targetId) {
+      return hits[0].object.userData.targetId;
+    }
+    return null;
+  }
+
+  dom.addEventListener("pointerdown", (event) => {
+    pointerDownPos = { x: event.clientX, y: event.clientY };
+  });
+
+  dom.addEventListener("pointermove", (event) => {
+    if (pointerDownPos) return;
+    const hitId = hitTestTarget(event.clientX, event.clientY);
+    dom.style.cursor = hitId ? "pointer" : "grab";
+  });
+
+  dom.addEventListener("pointerup", (event) => {
+    if (!pointerDownPos) return;
+    const dist = Math.hypot(event.clientX - pointerDownPos.x, event.clientY - pointerDownPos.y);
+    pointerDownPos = null;
+    if (dist > 6) return;
+    const hitId = hitTestTarget(event.clientX, event.clientY);
+    if (hitId) {
+      window.OrenAISubsurfaceScene.focusTarget(hitId);
+      window.dispatchEvent(new CustomEvent("orenai:subsurface-select-target", { detail: { targetId: hitId } }));
+    }
+  });
 }
 
 function setCameraForSize() {
@@ -920,11 +1181,11 @@ function setCameraForSize() {
   const height = Math.max(1, container.clientHeight);
   camera.aspect = width / height;
   if (width < 640) {
-    camera.position.set(7.2, 5.2, 9.6);
+    camera.position.set(7.4, 5.2, 9.6);
   } else {
-    camera.position.set(6.4, 3.25, 7.8);
+    camera.position.set(6.5, 3.65, 7.9);
   }
-  controls.target.set(0.15, -1.55, 0.08);
+  controls.target.set(0.1, -1.2, 0.05);
   camera.updateProjectionMatrix();
   controls.update();
 }
@@ -953,12 +1214,11 @@ function init() {
   createSurface();
   createBoundingVolume();
   createDepthSlices();
-  createHexGrid();
-  createContourLines();
   createMarkers();
   rebuildVolumes();
   updateCrossSectionVisuals();
   requestSatelliteTextureForBounds();
+  requestDemReliefForBounds();
   resize();
   animate();
   isReady = true;
@@ -983,6 +1243,8 @@ window.OrenAISubsurfaceScene = {
   refreshData() {
     if (!isReady) return;
     requestSatelliteTextureForBounds();
+    requestDemReliefForBounds();
+    applyReliefToTerrainMesh();
     createMarkers();
     updateHeatLayer();
     setObjectOpacity(markerGroup || scene, activeView === "subsurface" ? 1 : 0.72);
@@ -995,6 +1257,7 @@ window.OrenAISubsurfaceScene = {
       crossSection.position = THREE.MathUtils.clamp(Number(position), 0.04, 0.96);
     }
     if (!isReady) return;
+    rebuildTerrainSkirts();
     createDepthSlices();
     rebuildVolumes();
     updateCrossSectionVisuals();
@@ -1009,6 +1272,18 @@ window.OrenAISubsurfaceScene = {
     updateHeatLayer();
     renderer.render(scene, camera);
   },
+  setReliefConfig({ enabled, exaggeration } = {}) {
+    if (typeof enabled === "boolean") reliefEnabled = enabled;
+    if (Number.isFinite(Number(exaggeration))) {
+      reliefExaggeration = THREE.MathUtils.clamp(Number(exaggeration), 0, 4);
+    }
+    computeLocalReliefGrid();
+    if (!isReady) return;
+    applyReliefToTerrainMesh();
+    createMarkers();
+    updateHeatLayer();
+    renderer.render(scene, camera);
+  },
   setAutoRotate(enabled) {
     if (controls) controls.autoRotate = Boolean(enabled);
   },
@@ -1019,7 +1294,7 @@ window.OrenAISubsurfaceScene = {
     setObjectOpacity(markerGroup || scene, activeView === "subsurface" ? 1 : 0.72);
     const pt = targetId ? targetPointsById.get(targetId) : null;
     if (pt && controls) {
-      controls.target.set(pt.x, -0.55, pt.z);
+      controls.target.set(pt.x, Math.max(-0.55, pt.y - 0.65), pt.z);
       controls.autoRotate = false;
       controls.update();
     }
@@ -1043,6 +1318,9 @@ window.OrenAISubsurfaceScene = {
       animationFrame: Boolean(animationFrame),
       satelliteEnabled,
       satelliteLoaded: Boolean(satelliteCanvas),
+      reliefEnabled,
+      reliefExaggeration,
+      demSource: activeReliefGrid ? activeReliefGrid.source : "none",
       crossSection: { ...crossSection },
       width: container ? container.clientWidth : 0,
       height: container ? container.clientHeight : 0,

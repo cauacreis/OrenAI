@@ -10,6 +10,7 @@ from typing import Any, Optional, Tuple
 
 import numpy as np
 import pandas as pd
+from sklearn.base import BaseEstimator, TransformerMixin
 
 DEFAULT_SGB_REFERENCE_MAPS_DIR = (
     Path(__file__).resolve().parent.parent / "data" / "goias_sgb" / "reference_maps"
@@ -124,24 +125,42 @@ def standardize_geochem_columns(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+GREENSTONE_LITHOLOGY_KEYWORDS: tuple[str, ...] = (
+    "greenstone",
+    "metavulc",
+    "metabasalto",
+    "komati",
+    "anfibolito",
+    "xisto",
+    "ferríf",
+    "ferrif",
+)
+
+
 def _infer_litotype_flags_from_text(text: str) -> dict[str, int]:
-    """Infere flags geologicas basicas a partir do texto de unidade/classe litologica."""
+    """Infere flags geologicas estritamente a partir de terminologia litologica/cronoestratigrafica."""
     txt = (text or "").lower()
     return {
-        "is_arqueano": int("arqueano" in txt or "rio vermelho" in txt or "crixás" in txt or "crixas" in txt),
+        "is_arqueano": int("arquean" in txt),
         "is_paleoproterozoico": int("paleoproter" in txt),
         "is_proterozoico": int("proteroz" in txt),
-        "is_fanerozoico": int("faneroz" in txt),
-        "is_metamorfica": int("metamor" in txt or "metamór" in txt or "xisto" in txt or "gnaisse" in txt),
-        "is_ignea": int("ígnea" in txt or "ignea" in txt or "granit" in txt),
-        "is_sedimentar": int("sedimentar" in txt),
+        "is_fanerozoico": int(
+            any(k in txt for k in ("faneroz", "paleozóic", "paleozoic", "mesozóic", "mesozoic", "cenozóic", "cenozoic"))
+        ),
+        "is_metamorfica": int(
+            any(k in txt for k in ("metamor", "metamór", "xisto", "gnaisse", "filito", "anfibolito", "quartzito"))
+        ),
+        "is_ignea": int(any(k in txt for k in ("ígnea", "ignea", "granit", "gabro", "tonalit", "basalt", "diorit"))),
+        "is_sedimentar": int(any(k in txt for k in ("sediment", "arenit", "conglomerad", "pelit", "calcár", "calcar"))),
         "has_xisto": int("xisto" in txt or "filito" in txt or "micaxisto" in txt),
         "has_metavulc_greenstone": int(
-            any(k in txt for k in ("metavulc", "greenstone", "metabasalto", "komati", "anfibolito", "rio vermelho"))
+            any(k in txt for k in ("metavulc", "greenstone", "metabasalto", "komati", "anfibolito"))
         ),
-        "has_maf_ultramaf": int(any(k in txt for k in ("ultramáf", "ultramaf", "peridot", "serpentin", "gabro"))),
+        "has_maf_ultramaf": int(
+            any(k in txt for k in ("ultramáf", "ultramaf", "peridot", "serpentin", "gabro", "máf", "mafica", "máfica"))
+        ),
         "has_granito_gnaisse": int(any(k in txt for k in ("granit", "tonalit", "monzogran", "gnaisse"))),
-        "has_bif_ferro": int(any(k in txt for k in ("ferríf", "ferrif", "itabir", "formação ferr", "bif"))),
+        "has_bif_ferro": int(any(k in txt for k in ("ferríf", "ferrif", "itabir", "formação ferr", "formacao ferr", "bif"))),
     }
 
 
@@ -261,7 +280,7 @@ def _load_sgb_reference_trees(ref_dir_str: str) -> dict[str, Any]:
         lito_geoms.append(poly)
         lito_attrs.append(item)
         txt = f"{item.get('nome', '')} {item.get('litotipos', '')}".lower()
-        if any(k in txt for k in ("greenstone", "metavulc", "xisto", "komati", "ferríf", "ferrif", "crixás", "crixas", "pilar")):
+        if any(k in txt for k in GREENSTONE_LITHOLOGY_KEYWORDS):
             gs_geoms.append(poly)
 
     return {
@@ -437,7 +456,7 @@ def _build_spatial_features_from_shapefiles(df_pts: pd.DataFrame, base_gis: str)
                     lito_geoms.append(g)
                     lito_attrs.append(rec)
                     txt = f"{rec.get('NOME_UNIDA', '')} {rec.get('LITOTIPO1', '')} {rec.get('LITOTIPO2', '')}".lower()
-                    if any(k in txt for k in ["greenstone", "metavulc", "xisto", "komati", "ferríf", "crixás", "pilar"]):
+                    if any(k in txt for k in GREENSTONE_LITHOLOGY_KEYWORDS):
                         gs_geoms.append(g)
         except Exception:
             pass
@@ -581,3 +600,169 @@ def build_feature_matrix(
 
     X = df_feat[target_cols].apply(pd.to_numeric, errors="coerce").fillna(0.0)
     return df_feat, X
+
+
+class CampaignRankTransformer(BaseEstimator, TransformerMixin):
+    """Normalizador ECDF empírico por campanha/grupo sem vazamento entre treino e teste.
+
+    Durante `fit(train_df)`, armazena distribuições ordenadas apenas de valores finitos do
+    conjunto de treino por grupo e globalmente. Em `transform(df)`, projeta novos valores
+    usando `np.searchsorted` (percentil empírico mid-rank em `[0, 1]`), recorrendo à ECDF
+    global de treino para grupos inéditos e preservando `np.nan` para ensaios ausentes.
+    """
+
+    def __init__(
+        self,
+        group_col: str = "FONTE",
+        value_cols: list[str] | None = None,
+        suffix: str = "_pct_fonte",
+        secondary_group_col: str | None = "fonte_lito",
+        secondary_value_cols: list[str] | None = None,
+        secondary_suffix: str = "_pct_lito",
+    ) -> None:
+        self.group_col = group_col
+        self.value_cols = value_cols
+        self.suffix = suffix
+        self.secondary_group_col = secondary_group_col
+        self.secondary_value_cols = secondary_value_cols
+        self.secondary_suffix = secondary_suffix
+
+        self._fitted_primary_cols: list[str] = []
+        self._fitted_secondary_cols: list[str] = []
+        self._primary_group_ecdfs: dict[str, dict[str, np.ndarray]] = {}
+        self._primary_global_ecdfs: dict[str, np.ndarray] = {}
+        self._secondary_group_ecdfs: dict[str, dict[str, np.ndarray]] = {}
+        self._secondary_global_ecdfs: dict[str, np.ndarray] = {}
+        self._is_fitted: bool = False
+
+    @staticmethod
+    def _ecdf_lookup(values: np.ndarray, ref_sorted: np.ndarray) -> np.ndarray:
+        out = np.full(values.shape, np.nan, dtype=float)
+        if ref_sorted.size == 0:
+            return out
+        finite_mask = np.isfinite(values)
+        if not np.any(finite_mask):
+            return out
+        valid_vals = values[finite_mask]
+        left = np.searchsorted(ref_sorted, valid_vals, side="left")
+        right = np.searchsorted(ref_sorted, valid_vals, side="right")
+        out[finite_mask] = (left + right) / (2.0 * float(ref_sorted.size))
+        return out
+
+    @staticmethod
+    def _fit_group_table(
+        train_df: pd.DataFrame,
+        group_col: str,
+        cols: list[str],
+    ) -> tuple[dict[str, dict[str, np.ndarray]], dict[str, np.ndarray]]:
+        group_ecdfs: dict[str, dict[str, np.ndarray]] = {}
+        global_ecdfs: dict[str, np.ndarray] = {}
+        groups = train_df[group_col].fillna("__MISSING__").astype(str).to_numpy()
+
+        for col in cols:
+            arr = pd.to_numeric(train_df[col], errors="coerce").to_numpy(dtype=float)
+            finite_all = arr[np.isfinite(arr)]
+            global_ecdfs[col] = np.sort(finite_all).copy()
+
+            per_grp: dict[str, np.ndarray] = {}
+            for grp_val in np.unique(groups):
+                grp_arr = arr[groups == grp_val]
+                grp_finite = grp_arr[np.isfinite(grp_arr)]
+                if grp_finite.size > 0:
+                    per_grp[str(grp_val)] = np.sort(grp_finite).copy()
+            group_ecdfs[col] = per_grp
+
+        return group_ecdfs, global_ecdfs
+
+    def _transform_group_table(
+        self,
+        df: pd.DataFrame,
+        group_col: str,
+        cols: list[str],
+        suffix: str,
+        group_ecdfs: dict[str, dict[str, np.ndarray]],
+        global_ecdfs: dict[str, np.ndarray],
+        out: pd.DataFrame,
+    ) -> None:
+        groups = df[group_col].fillna("__MISSING__").astype(str).to_numpy()
+        unique_groups = np.unique(groups)
+
+        for col in cols:
+            arr = pd.to_numeric(df[col], errors="coerce").to_numpy(dtype=float)
+            pct = np.full(len(df), np.nan, dtype=float)
+            per_grp = group_ecdfs[col]
+            global_ref = global_ecdfs[col]
+
+            for grp_val in unique_groups:
+                mask = groups == grp_val
+                ref = per_grp.get(str(grp_val), global_ref)
+                pct[mask] = self._ecdf_lookup(arr[mask], ref)
+
+            out[f"{col}{suffix}"] = pct
+
+    def fit(self, train_df: pd.DataFrame, y: Any = None) -> CampaignRankTransformer:
+        if self.group_col not in train_df.columns:
+            raise KeyError(f"Coluna de grupo '{self.group_col}' ausente no DataFrame de treino.")
+
+        if self.value_cols is not None:
+            primary_cols = list(self.value_cols)
+        else:
+            primary_cols = [c for c in RAW_TO_NORM_COLS if c in train_df.columns]
+
+        self._fitted_primary_cols = primary_cols
+        self._primary_group_ecdfs, self._primary_global_ecdfs = self._fit_group_table(
+            train_df, self.group_col, primary_cols
+        )
+
+        use_secondary = (
+            self.secondary_group_col is not None
+            and self.secondary_group_col in train_df.columns
+            and (self.secondary_value_cols is not None or self.value_cols is None)
+        )
+        if use_secondary:
+            sec_cols = (
+                list(self.secondary_value_cols)
+                if self.secondary_value_cols is not None
+                else [c for c in LITO_PCT_COLS if c in train_df.columns]
+            )
+            self._fitted_secondary_cols = sec_cols
+            self._secondary_group_ecdfs, self._secondary_global_ecdfs = self._fit_group_table(
+                train_df, str(self.secondary_group_col), sec_cols
+            )
+        else:
+            self._fitted_secondary_cols = []
+            self._secondary_group_ecdfs = {}
+            self._secondary_global_ecdfs = {}
+
+        self._is_fitted = True
+        return self
+
+    def transform(self, df: pd.DataFrame) -> pd.DataFrame:
+        if not self._is_fitted:
+            raise RuntimeError("CampaignRankTransformer precisa ser ajustado via fit(train_df) antes de transform().")
+
+        out = df.copy()
+        self._transform_group_table(
+            out,
+            self.group_col,
+            self._fitted_primary_cols,
+            self.suffix,
+            self._primary_group_ecdfs,
+            self._primary_global_ecdfs,
+            out,
+        )
+        if self._fitted_secondary_cols and self.secondary_group_col is not None:
+            if self.secondary_group_col not in out.columns and "FONTE" in out.columns and "classe_litologica" in out.columns:
+                out[self.secondary_group_col] = (
+                    out["FONTE"].astype(str) + "|" + out["classe_litologica"].astype(str)
+                )
+            self._transform_group_table(
+                out,
+                self.secondary_group_col,
+                self._fitted_secondary_cols,
+                self.secondary_suffix,
+                self._secondary_group_ecdfs,
+                self._secondary_global_ecdfs,
+                out,
+            )
+        return out

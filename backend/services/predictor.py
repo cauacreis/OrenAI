@@ -19,6 +19,11 @@ from backend.config import get_settings
 
 logger = logging.getLogger(__name__)
 
+PRECOMPUTED_SHAP_WARNING = (
+    "Modo pré-computado (score do CSV): contribuições SHAP são aproximações ilustrativas, "
+    "não recalculadas via TreeSHAP."
+)
+
 _BASE_ELEMS = ["CU", "PB", "ZN", "NI", "CO", "CR", "FE", "MN", "AG", "BI", "MO", "V", "BA", "SR", "Y", "ZR"]
 _ELEM_ALIASES: dict[str, tuple[str, ...]] = {
     "CU": ("cu_mgkg", "cu_ppm", "cu"),
@@ -223,25 +228,38 @@ def _engineer_model_matrix(df: pd.DataFrame, feature_cols: list[str]) -> pd.Data
         work[f"{col}_pct_lito"] = work.groupby("fonte_lito")[col].rank(pct=True)
 
     lito_lower = work["unidade_litologica"].astype(str).str.lower()
-    work["dist_fault_km"] = pd.to_numeric(work["dist_falha_km"], errors="coerce").fillna(2.5)
+    work["dist_fault_km"] = pd.to_numeric(work["dist_falha_km"], errors="coerce").fillna(5.0)
     work["dist_shear_km"] = work["dist_fault_km"] * 1.15
-    work["dist_greenstone_km"] = np.where(lito_lower.str.contains("rio vermelho|crix|greenstone|pilar"), 0.5, 6.0)
+    work["dist_greenstone_km"] = np.where(
+        lito_lower.str.contains("greenstone|metavulc|metabasalto|komati|anfibolito", regex=True),
+        0.5,
+        6.0,
+    )
     work["fault_density_3km"] = np.where(work["dist_fault_km"] <= 1.5, 2.0, 1.0)
     work["fault_density_5km"] = work["fault_density_3km"] + 1.0
     work["fault_density_10km"] = work["fault_density_5km"] + 2.0
 
-    work["is_arqueano"] = lito_lower.str.contains("rio vermelho|crix|serra do cotovelo|arquean").astype(int)
-    work["is_paleoproterozoico"] = lito_lower.str.contains("pilar|proter").astype(int)
-    work["is_proterozoico"] = work["is_paleoproterozoico"]
-    work["is_fanerozoico"] = 0
-    work["is_metamorfica"] = 1
-    work["is_ignea"] = lito_lower.str.contains("granit|gabro|tonalit").astype(int)
-    work["is_sedimentar"] = lito_lower.str.contains("sediment|aluvi").astype(int)
-    work["has_xisto"] = lito_lower.str.contains("xisto|filito|cotovelo").astype(int)
-    work["has_metavulc_greenstone"] = lito_lower.str.contains("greenstone|rio vermelho|metavulc").astype(int)
-    work["has_maf_ultramaf"] = lito_lower.str.contains("ultramaf|peridot|máf|komati").astype(int)
-    work["has_granito_gnaisse"] = lito_lower.str.contains("granit|gnaisse|tonalit").astype(int)
-    work["has_bif_ferro"] = lito_lower.str.contains("bif|ferr|itabir|rio vermelho").astype(int)
+    work["is_arqueano"] = lito_lower.str.contains("arquean", regex=True).astype(int)
+    work["is_paleoproterozoico"] = lito_lower.str.contains("paleoproter", regex=True).astype(int)
+    work["is_proterozoico"] = lito_lower.str.contains("proteroz", regex=True).astype(int)
+    work["is_fanerozoico"] = lito_lower.str.contains("faneroz|paleoz|mesoz|cenoz", regex=True).astype(int)
+    work["is_metamorfica"] = lito_lower.str.contains(
+        "metamor|metamór|xisto|gnaisse|filito|anfibolito|quartzito", regex=True
+    ).astype(int)
+    work["is_ignea"] = lito_lower.str.contains("ígnea|ignea|granit|gabro|tonalit|basalt", regex=True).astype(int)
+    work["is_sedimentar"] = lito_lower.str.contains("sediment|aluvi|arenit|conglomerad", regex=True).astype(int)
+    work["has_xisto"] = lito_lower.str.contains("xisto|filito|micaxisto", regex=True).astype(int)
+    work["has_metavulc_greenstone"] = lito_lower.str.contains(
+        "greenstone|metavulc|metabasalto|komati|anfibolito",
+        regex=True,
+    ).astype(int)
+    work["has_maf_ultramaf"] = lito_lower.str.contains(
+        "ultramaf|ultramáf|peridot|serpentin|gabro|máf|komati", regex=True
+    ).astype(int)
+    work["has_granito_gnaisse"] = lito_lower.str.contains("granit|gnaisse|tonalit|monzogran", regex=True).astype(int)
+    work["has_bif_ferro"] = lito_lower.str.contains(
+        "bif|ferríf|ferrif|itabir|formação ferr|formacao ferr", regex=True
+    ).astype(int)
 
     for col in feature_cols:
         if col not in work.columns:
@@ -330,7 +348,8 @@ def run_prediction(rows: list[dict[str, Any]]) -> dict[str, Any]:
             parts = [p.strip() for p in str(raw_f).replace("|", "/").split("/") if p.strip()][:3]
             if not parts:
                 parts = ["Geoquímica", "Estrutura"]
-            shap_lists.append([{"feature": p, "contribution": round(0.42 - idx * 0.11, 3)} for idx, p in enumerate(parts)])
+            # Não fabricar pesos TreeSHAP sintéticos quando o score veio pré-computado no CSV
+            shap_lists.append([{"feature": p, "contribution": 0.0} for p in parts])
         engine_used = "mapda_precomputed"
         model_version = "orenai_mapda_goias_gold_v1"
     elif has_mapda_pkg and bundle is not None:
@@ -427,6 +446,9 @@ def run_prediction(rows: list[dict[str, Any]]) -> dict[str, Any]:
         breakdown = shap_lists[idx]
         factors = [item["feature"] for item in breakdown]
         confidence = "alta" if score >= 80 else "media" if score >= 65 else "baixa"
+        warnings_list = _collect_data_warnings(row, has_mapda_pkg)
+        if engine_used == "mapda_precomputed":
+            warnings_list.append(PRECOMPUTED_SHAP_WARNING)
         targets.append(
             {
                 "sample_id": str(row["sample_id"]),
@@ -437,7 +459,7 @@ def run_prediction(rows: list[dict[str, Any]]) -> dict[str, Any]:
                 "confidence": confidence,
                 "shap_factors": factors,
                 "shap_breakdown": breakdown,
-                "data_warnings": _collect_data_warnings(row, has_mapda_pkg),
+                "data_warnings": warnings_list,
                 "raw_features": _extract_raw_features(row),
                 "dist_gold_km": row.get("dist_gold_km"),
                 "status": "pendente",

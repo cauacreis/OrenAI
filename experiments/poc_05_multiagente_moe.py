@@ -1,8 +1,8 @@
 """
 OrenAI - Prova de Conceito 05 (PoC 05)
 Comprovação Experimental da Arquitetura Multiagente (MAS & Silos MoE)
-Referência: Seção 19.2.6 do Documento de Especificação (4º Período - Fase 02)
-Atende diretamente ao feedback docente: "comprovar o funcionamento dos componentes da arquitetura multiagente".
+Referência: Seção 19.2.6 do Documento de Especificação
+Comprova o funcionamento dos componentes da arquitetura multiagente.
 """
 
 import time
@@ -199,7 +199,7 @@ def run_mas_orchestrator_verification():
     print("[*] TESTE 1: Despacho de Requisição de Ouro (Au-As-Sb)...")
     req_gold = MineralExplorationRequest(
         request_id="REQ-AU-2026-001",
-        geologist_id="GEO-ROGER-01",
+        geologist_id="GEO-SEN-01",
         campaign_name="Campanha Crixás Sul (Greenstone Belt)",
         elements_present=["Au", "As", "Sb"],
         raw_prompt="Identificar halos hidrotermais de ouro orogênico com base em anomalias de arsênio e antimônio.",

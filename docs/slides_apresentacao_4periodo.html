@@ -2767,28 +2767,16 @@ body.export-mode .notes-drawer {
 
       <!-- Team & Advisors Bottom Architecture -->
       <div class="s1-bottom">
-        <div class="s1-team-grid">
+        <div class="s1-team-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
           <div class="bzl-dark">
             <div class="bzl-dark-core s1-member">
               <div class="m-top">
                 <span class="m-ava" style="background:linear-gradient(135deg,#0D9488,#115E59);">CF</span>
-                <span class="m-slot">Slides 01–03 • 00:00–02:30</span>
+                <span class="m-slot">Slides 01–05 • 00:00–04:45</span>
               </div>
               <strong>Cauã Felype</strong>
               <span class="m-role text-teal-bright">Líder Técnico &amp; Arquiteto MAS</span>
               <span class="m-mat">Matrícula: 2510189</span>
-            </div>
-          </div>
-
-          <div class="bzl-dark">
-            <div class="bzl-dark-core s1-member">
-              <div class="m-top">
-                <span class="m-ava" style="background:linear-gradient(135deg,#2563EB,#1E40AF);">RP</span>
-                <span class="m-slot">Slides 04–05 • 02:30–04:45</span>
-              </div>
-              <strong>Roger Prado</strong>
-              <span class="m-role text-sky-bright">Eng. de Dados &amp; Modelagem PostGIS</span>
-              <span class="m-mat">Matrícula: 25121516</span>
             </div>
           </div>
 
@@ -2819,14 +2807,12 @@ body.export-mode .notes-drawer {
 
         <div class="s1-advisors-bar">
           <div class="adv-left">
-            <span class="adv-pill">ORIENTAÇÃO DOCENTE</span>
-            <span><strong>Prof. Me. Renato Luan de Sousa Araújo</strong> <em>(Orientador Principal)</em></span>
-            <span class="ftr-div">•</span>
-            <span><strong>Prof. Me. Jeferson Silva Araújo</strong> <em>(Orientador Secundário)</em></span>
+            <span class="adv-pill">ENGENHARIA DE SOFTWARE</span>
+            <span><strong>Arquitetura MAS/MoE • MAPDA • TreeSHAP • WebGL 3D</strong></span>
           </div>
           <div class="adv-right">
-            <span>Bacharelado em Engenharia de Software • UniEvangélica Campus Anápolis</span>
-            <span class="time-pill">Banca • 10 Minutos</span>
+            <span>Projeto OrenAI • GeoAI &amp; Prospecção Mineral</span>
+            <span class="time-pill">Apresentação • 10 Minutos</span>
           </div>
         </div>
       </div>
@@ -3231,9 +3217,9 @@ body.export-mode .notes-drawer {
       </div>
       <div class="s-hdr-right">
         <div class="s-speaker">
-          <div class="s-avatar" style="background:linear-gradient(135deg,#1D4ED8,#1E3A8A);">RP</div>
+          <div class="s-avatar" style="background:linear-gradient(135deg,#0D9488,#115E59);">CF</div>
           <div class="s-spk-info">
-            <strong>Roger Prado</strong>
+            <strong>Cauã Felype</strong>
             <span>02:30 – 03:30</span>
           </div>
         </div>
@@ -3429,9 +3415,9 @@ body.export-mode .notes-drawer {
       </div>
       <div class="s-hdr-right">
         <div class="s-speaker">
-          <div class="s-avatar" style="background:linear-gradient(135deg,#1D4ED8,#1E3A8A);">RP</div>
+          <div class="s-avatar" style="background:linear-gradient(135deg,#0D9488,#115E59);">CF</div>
           <div class="s-spk-info">
-            <strong>Roger Prado</strong>
+            <strong>Cauã Felype</strong>
             <span>03:30 – 04:45</span>
           </div>
         </div>
@@ -4353,7 +4339,7 @@ body.export-mode .notes-drawer {
             <div class="s10-hitl-txt">
               <span class="ac-pill pill-teal">RIGOR &amp; PRODUTO</span>
               <h3>Especificação + MVP Alinhados</h3>
-              <p>Documento saneado integralmente conforme feedback docente e protótipo 3D/HITL funcional.</p>
+              <p>Documento saneado integralmente conforme auditoria técnica e protótipo 3D/HITL funcional.</p>
             </div>
           </div>
         </div>
@@ -4448,7 +4434,7 @@ body.export-mode .notes-drawer {
         <div class="bzl-dark-core s10-thanks">
           <div class="thx-left">
             <img src="../assets/slides/orenai-logo.png" alt="OrenAI" class="thx-logo" />
-            <span>Agradecemos aos orientadores <strong>Prof. Me. Renato Luan de Sousa Araújo</strong> &amp; <strong>Prof. Me. Jeferson Silva Araújo</strong> e à Banca Avaliadora!</span>
+            <span>Agradecemos a todos pela atenção!</span>
           </div>
           <div class="thx-right">
             <span class="repo-chip">github.com/cauacreis/OrenAI</span>
@@ -4481,7 +4467,7 @@ body.export-mode .notes-drawer {
   </aside>
 
   <script>
-    const NOTES = ["[ROTEIRO - CAUÃ FELYPE - 00:00 às 00:45]\nBoa noite a todos os professores e membros da banca. Eu sou o Cauã Felype, e junto aos meus colegas Roger Prado, Gabryel Rodrigues e Rafael Farias, apresentamos a evolução de engenharia da plataforma OrenAI no 4º período de Engenharia de Software da UniEvangélica.\nNeste semestre cumprimos dois marcos decisivos: na Fase 01, consolidamos a Arquitetura Multi-Agentes com Mixture of Experts e a modelagem geoespacial em 3FN com PostGIS tridimensional; e na Fase 02, validamos empiricamente cada escolha tecnológica com quatro Provas de Conceito sobre dados geológicos reais, culminando no nosso protótipo funcional MAPDA com visualização 3D.", "[ROTEIRO - CAUÃ FELYPE - 00:45 às 01:35]\nPara dimensionar a relevância da OrenAI, basta olhar para o maior gargalo financeiro da mineração global: a indústria investe 12 bilhões de dólares por ano em exploração, mas 99% das sondagens resultam em furos secos — rocha estéril sem valor comercial, drenando mais de 100 mil dólares por furo. E os softwares tradicionais de IA falham na adoção porque operam como caixas-pretas inauditáveis.\nAqui traçamos nossa fronteira de escopo com clareza: a OrenAI NÃO opera sondas em campo, NÃO extrai minério e NÃO substitui o geólogo. Atuamos no gabinete, antes da perfuração, cruzando geoquímica multivariada e explicabilidade matemática SHAP sob soberania Human-in-the-Loop.", "[ROTEIRO - CAUÃ FELYPE - 01:35 às 02:30]\nEntrando na Fase 01, projetamos uma Arquitetura Multi-Agentes baseada em Mixture of Experts (MoE), estruturada em sete estágios auditáveis.\nQuando o geólogo submete uma campanha, o Agente Orquestrador executa a classificação semântica de intenção sem carregar modelos pesados em memória, acionando sob demanda apenas o contêiner Docker do subagente especialista daquele mineral — Ouro, Cobre Pórfiro ou Lítio.\nIsso garante nossa Regra de Ouro Arquitetural: 100% de isolamento de pesos, evitando contaminação cruzada entre assinaturas geoquímicas distintas, além de gerar mais de 70% de economia em nuvem. E quando o geólogo rejeita um falso positivo na interface HITL, o ciclo de Active Learning retroalimenta exclusivamente o especialista correspondente. Passo a palavra ao Roger.", "[ROTEIRO - ROGER PRADO - 02:30 às 03:30]\nObrigado, Cauã. Para sustentar essa arquitetura, modelamos o banco de dados em Terceira Forma Normal (3FN) no PostgreSQL 16 com extensão espacial PostGIS 3.4.\nO esquema separa sete entidades transacionais core com integridade CASCADE estrita e introduz a entidade espacial Alvo_Mineral_3D, que armazena coordenadas tridimensionais PointZ — latitude, longitude e profundidade negativa -Z — indexadas via árvore espacial R-Tree (GIST) para recortes volumétricos instantâneos.\nPara absorver laudos químicos heterogêneos de 30 a 60 elementos sem migrações de esquema, adotamos colunas binárias JSONB para os teores e vetores SHAP, além de garantir imutabilidade criptográfica SHA-256 nos relatórios e Data Bootstrap com dados abertos da ANM e do Serviço Geológico do Brasil.", "[ROTEIRO - ROGER PRADO - 03:30 às 04:45]\nAvançando para a Fase 02, a PoC 01 testou o pipeline real de ingestão e sanitização geoquímica.\nEm laudos reais de mineração, elementos vestigiais abaixo do Limite de Detecção aparecem como strings censuradas — como '<0.01 ppm' — que abortam qualquer pipeline numérico de Machine Learning.\nConstruímos o sanitizador com Python 3.11, Pandas e Pydantic v2 e o submetemos a 1.000 amostras reais de solo do dataset governamental USGS Data Series 801. Tratamos automaticamente 142 registros censurados pela regra estatística LD/2 com flag booleana de auditoria e validamos 100% das coordenadas WGS84 em 118 milissegundos — vazão de 8.470 linhas por segundo. Identificamos também erros de UTF-8 em planilhas legadas brasileiras em Latin-1, incorporando detecção automática via chardet. Passo a palavra ao Gabryel.", "[ROTEIRO - GABRYEL RODRIGUES - 04:45 às 06:05]\nObrigado, Roger. Na PoC 02, validamos o núcleo preditivo do motor MAPDA, cujo painel funcional já opera em nosso MVP.\nPara separar o ruído natural da rocha do halo hidrotermal real, combinamos razões de elementos farejadores — Au, As e Sb para ouro; Cu, Mo e Fe para cobre — normalizadas com RobustScaler e processadas por Isolation Forest com 150 estimadores.\nO lote de 1.000 amostras foi inferido em apenas 312 milissegundos, atingindo ROC-AUC de 0,91 e superando nossa meta de 0,85. O maior aprendizado científico, contudo, veio dos erros: rochas ígneas máficas estéreis, mas naturalmente ricas em ferro e manganês, dispararam falsos positivos no modelo tabular puro. Isso consolidou nossa decisão de evoluir o MAPDA para um Ensemble em Stacking com redes convolucionais U-Net sobre imagens Sentinel-2.", "[ROTEIRO - GABRYEL RODRIGUES - 06:05 às 07:30]\nNa PoC 03, atacamos o problema da caixa-preta com explicabilidade matemática baseada nos valores de Shapley da Teoria dos Jogos.\nComo ilustrado na decomposição real da amostra AM-024, o sistema parte do background regional e quantifica exatamente quanto cada associação química — como Ouro + Arsênio (+42%) ou ruído espacial (-9%) — empurra o score final até 91%.\nNo benchmark experimental da Tabela 7, confrontamos o KernelSHAP agnóstico contra o TreeSHAP: enquanto o KernelSHAP levou 2.450 milissegundos por alvo — inviável para web —, o TreeSHAP entregou o cálculo exato em 85 milissegundos, uma aceleração de 28 vezes com 60% menos memória RAM. Essa prova empírica padronizou nossos modelos tabulares em árvores XGBoost e LightGBM. Passo a palavra ao Rafael.", "[ROTEIRO - RAFAEL FARIAS - 07:30 às 08:45]\nObrigado, Gabryel. Na PoC 04, provamos que o geólogo não precisa de licenças desktop caras e pesadas para inspecionar corpos minerais em profundidade.\nAqui vemos a captura real do nosso MVP OrenAI rodando Three.js e WebGL 2.0 direto no navegador: uma malha hexagonal de superfície acoplada a volumes elipsoidais concêntricos em cota negativa -Z, mantendo 60 quadros por segundo estáveis para 10 mil pontos e tempo de resposta inferior a 16 milissegundos na fila de aprovação e rejeição Human-in-the-Loop.\nNos testes de estresse acima de 25 mil objetos, identificamos gargalo de draw calls ao usar malhas individuais THREE.Mesh, definindo a adoção obrigatória de InstancedMesh e BufferGeometry para escalar acima de 100 mil amostras no 5º período.", "[ROTEIRO - RAFAEL FARIAS - 08:45 às 09:30]\nNo Slide 09 consolidamos a matriz das quatro experimentações práticas da Fase 02.\nObserve que cada risco crítico da arquitetura foi neutralizado com código executável e dados reais antes de escrevermos uma linha do sistema monolítico de produção: sanitização tabular a 8.470 linhas por segundo com regra LD/2 e chardet; detecção multivariada MAPDA com ROC-AUC de 0,91 encaminhada para Ensemble com U-Net; explicabilidade instantânea em 85 milissegundos via TreeSHAP; e renderização 3D WebGL a 60 FPS acoplada à decisão soberana do geólogo.", "[ROTEIRO - RAFAEL FARIAS - 09:30 às 10:00]\nConcluímos este 4º período entregando não apenas uma especificação formal 100% aderente às diretrizes da banca, mas uma arquitetura multiagente validada em laboratório e demonstrada em um MVP interativo real.\nNosso roadmap para o 5º período está dividido em quatro entregas enxutas: empacotamento Docker dos silos MoE por commodity, construção da API assíncrona FastAPI integrada ao PostGIS 3D, acoplamento fullstack React com InstancedMesh para mais de 100 mil pontos, e fechamento do pipeline de Active Learning com laudos SHA-256.\nAgradecemos aos nossos orientadores, Prof. Me. Renato Luan e Prof. Me. Jeferson Silva, e à banca avaliadora. Estamos abertos a perguntas!"];
+    const NOTES = ["[ROTEIRO - CAUÃ FELYPE - 00:00 às 00:45]\nBoa noite a todos. Eu sou o Cauã Felype, e junto aos meus colegas Gabryel Rodrigues e Rafael Farias, apresentamos a evolução de engenharia da plataforma OrenAI no 4º período de Engenharia de Software da UniEvangélica.\nNeste semestre cumprimos dois marcos decisivos: na Fase 01, consolidamos a Arquitetura Multi-Agentes com Mixture of Experts e a modelagem geoespacial em 3FN com PostGIS tridimensional; e na Fase 02, validamos empiricamente cada escolha tecnológica com quatro Provas de Conceito sobre dados geológicos reais, culminando no nosso protótipo funcional MAPDA com visualização 3D.", "[ROTEIRO - CAUÃ FELYPE - 00:45 às 01:35]\nPara dimensionar a relevância da OrenAI, basta olhar para o maior gargalo financeiro da mineração global: a indústria investe 12 bilhões de dólares por ano em exploração, mas 99% das sondagens resultam em furos secos — rocha estéril sem valor comercial, drenando mais de 100 mil dólares por furo. E os softwares tradicionais de IA falham na adoção porque operam como caixas-pretas inauditáveis.\nAqui traçamos nossa fronteira de escopo com clareza: a OrenAI NÃO opera sondas em campo, NÃO extrai minério e NÃO substitui o geólogo. Atuamos no gabinete, antes da perfuração, cruzando geoquímica multivariada e explicabilidade matemática SHAP sob soberania Human-in-the-Loop.", "[ROTEIRO - CAUÃ FELYPE - 01:35 às 02:30]\nEntrando na Fase 01, projetamos uma Arquitetura Multi-Agentes baseada em Mixture of Experts (MoE), estruturada em sete estágios auditáveis.\nQuando o geólogo submete uma campanha, o Agente Orquestrador executa a classificação semântica de intenção sem carregar modelos pesados em memória, acionando sob demanda apenas o contêiner Docker do subagente especialista daquele mineral — Ouro, Cobre Pórfiro ou Lítio.\nIsso garante nossa Regra de Ouro Arquitetural: 100% de isolamento de pesos, evitando contaminação cruzada entre assinaturas geoquímicas distintas, além de gerar mais de 70% de economia em nuvem. E quando o geólogo rejeita um falso positivo na interface HITL, o ciclo de Active Learning retroalimenta exclusivamente o especialista correspondente. Continuando para a modelagem de dados.", "[ROTEIRO - CAUÃ FELYPE - 02:30 às 03:30] Para sustentar essa arquitetura, modelamos o banco de dados em Terceira Forma Normal (3FN) no PostgreSQL 16 com extensão espacial PostGIS 3.4.\nO esquema separa sete entidades transacionais core com integridade CASCADE estrita e introduz a entidade espacial Alvo_Mineral_3D, que armazena coordenadas tridimensionais PointZ — latitude, longitude e profundidade negativa -Z — indexadas via árvore espacial R-Tree (GIST) para recortes volumétricos instantâneos.\nPara absorver laudos químicos heterogêneos de 30 a 60 elementos sem migrações de esquema, adotamos colunas binárias JSONB para os teores e vetores SHAP, além de garantir imutabilidade criptográfica SHA-256 nos relatórios e Data Bootstrap com dados abertos da ANM e do Serviço Geológico do Brasil.", "[ROTEIRO - CAUÃ FELYPE - 03:30 às 04:45]\nAvançando para a Fase 02, a PoC 01 testou o pipeline real de ingestão e sanitização geoquímica.\nEm laudos reais de mineração, elementos vestigiais abaixo do Limite de Detecção aparecem como strings censuradas — como '<0.01 ppm' — que abortam qualquer pipeline numérico de Machine Learning.\nConstruímos o sanitizador com Python 3.11, Pandas e Pydantic v2 e o submetemos a 1.000 amostras reais de solo do dataset governamental USGS Data Series 801. Tratamos automaticamente 142 registros censurados pela regra estatística LD/2 com flag booleana de auditoria e validamos 100% das coordenadas WGS84 em 118 milissegundos — vazão de 8.470 linhas por segundo. Identificamos também erros de UTF-8 em planilhas legadas brasileiras em Latin-1, incorporando detecção automática via chardet. Passo a palavra ao Gabryel.", "[ROTEIRO - GABRYEL RODRIGUES - 04:45 às 06:05]\nAvançando para a modelagem preditiva. Na PoC 02, validamos o núcleo preditivo do motor MAPDA, cujo painel funcional já opera em nosso MVP.\nPara separar o ruído natural da rocha do halo hidrotermal real, combinamos razões de elementos farejadores — Au, As e Sb para ouro; Cu, Mo e Fe para cobre — normalizadas com RobustScaler e processadas por Isolation Forest com 150 estimadores.\nO lote de 1.000 amostras foi inferido em apenas 312 milissegundos, atingindo ROC-AUC de 0,91 e superando nossa meta de 0,85. O maior aprendizado científico, contudo, veio dos erros: rochas ígneas máficas estéreis, mas naturalmente ricas em ferro e manganês, dispararam falsos positivos no modelo tabular puro. Isso consolidou nossa decisão de evoluir o MAPDA para um Ensemble em Stacking com redes convolucionais U-Net sobre imagens Sentinel-2.", "[ROTEIRO - GABRYEL RODRIGUES - 06:05 às 07:30]\nNa PoC 03, atacamos o problema da caixa-preta com explicabilidade matemática baseada nos valores de Shapley da Teoria dos Jogos.\nComo ilustrado na decomposição real da amostra AM-024, o sistema parte do background regional e quantifica exatamente quanto cada associação química — como Ouro + Arsênio (+42%) ou ruído espacial (-9%) — empurra o score final até 91%.\nNo benchmark experimental da Tabela 7, confrontamos o KernelSHAP agnóstico contra o TreeSHAP: enquanto o KernelSHAP levou 2.450 milissegundos por alvo — inviável para web —, o TreeSHAP entregou o cálculo exato em 85 milissegundos, uma aceleração de 28 vezes com 60% menos memória RAM. Essa prova empírica padronizou nossos modelos tabulares em árvores XGBoost e LightGBM. Passo a palavra ao Rafael.", "[ROTEIRO - RAFAEL FARIAS - 07:30 às 08:45]\nObrigado, Gabryel. Na PoC 04, provamos que o geólogo não precisa de licenças desktop caras e pesadas para inspecionar corpos minerais em profundidade.\nAqui vemos a captura real do nosso MVP OrenAI rodando Three.js e WebGL 2.0 direto no navegador: uma malha hexagonal de superfície acoplada a volumes elipsoidais concêntricos em cota negativa -Z, mantendo 60 quadros por segundo estáveis para 10 mil pontos e tempo de resposta inferior a 16 milissegundos na fila de aprovação e rejeição Human-in-the-Loop.\nNos testes de estresse acima de 25 mil objetos, identificamos gargalo de draw calls ao usar malhas individuais THREE.Mesh, definindo a adoção obrigatória de InstancedMesh e BufferGeometry para escalar acima de 100 mil amostras no 5º período.", "[ROTEIRO - RAFAEL FARIAS - 08:45 às 09:30]\nNo Slide 09 consolidamos a matriz das quatro experimentações práticas da Fase 02.\nObserve que cada risco crítico da arquitetura foi neutralizado com código executável e dados reais antes de escrevermos uma linha do sistema monolítico de produção: sanitização tabular a 8.470 linhas por segundo com regra LD/2 e chardet; detecção multivariada MAPDA com ROC-AUC de 0,91 encaminhada para Ensemble com U-Net; explicabilidade instantânea em 85 milissegundos via TreeSHAP; e renderização 3D WebGL a 60 FPS acoplada à decisão soberana do geólogo.", "[ROTEIRO - RAFAEL FARIAS - 09:30 às 10:00]\nConcluímos este 4º período entregando não apenas uma especificação formal 100% aderente às diretrizes da banca, mas uma arquitetura multiagente validada em laboratório e demonstrada em um MVP interativo real.\nNosso roadmap para o 5º período está dividido em quatro entregas enxutas: empacotamento Docker dos silos MoE por commodity, construção da API assíncrona FastAPI integrada ao PostGIS 3D, acoplamento fullstack React com InstancedMesh para mais de 100 mil pontos, e fechamento do pipeline de Active Learning com laudos SHA-256.\nAgradecemos a todos pela atenção. Estamos abertos a perguntas!"];
     const slides = Array.from(document.querySelectorAll('.slide'));
     let current = 0;
     let timerSeconds = 0;

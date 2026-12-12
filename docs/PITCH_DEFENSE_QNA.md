@@ -60,6 +60,6 @@
 > *"A equipe fundadora é formada majoritariamente por desenvolvedores de software. Como vocês garantem que a solução atende às reais necessidades práticas da geologia de campo?"*
 
 ### Resposta de Defesa:
-> "A gênese da OrenAI não ocorreu isolada em um laboratório de computação. Um dos fundadores possui **formação técnica em mineração**, tendo vivenciado em campo as rotinas e a dor crônica da ineficiência nas campanhas de sondagem, validando a lacuna de mercado com docentes e geólogos consultores experientes.
+> "A gênese da OrenAI não ocorreu isolada em um laboratório de computação. Um dos fundadores possui **formação técnica em mineração**, tendo vivenciado em campo as rotinas e a dor crônica da ineficiência nas campanhas de sondagem, validando a lacuna de mercado com geólogos consultores experientes.
 > 
 > Além disso, nossa arquitetura adota rigorosamente o princípio de **Human-in-the-Loop (HITL)**: a IA não tem o mandato de 'adivinhar' ou substituir o trabalho de campo; ela atua como uma ferramenta analítica de suporte que entrega transparência matemática total para que o geólogo sênior continue sendo o tomador de decisão soberano."

@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-orenai_dev_pass}
       POSTGRES_DB: ${POSTGRES_DB:-orenai_db}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -28,15 +28,26 @@ services:
       DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-orenai}:${POSTGRES_PASSWORD:-orenai_dev_pass}@db:5432/${POSTGRES_DB:-orenai_db}
       ORENAI_AUTH_REQUIRED: ${ORENAI_AUTH_REQUIRED:-true}
       ORENAI_JWT_SECRET: ${ORENAI_JWT_SECRET:-change-this-secret-in-production}
-      ORENAI_CORS_ORIGINS: http://localhost:8787,http://localhost:3000
+      ORENAI_API_KEYS_JSON: ${ORENAI_API_KEYS_JSON:-}
+      ORENAI_JWT_TTL_SECONDS: ${ORENAI_JWT_TTL_SECONDS:-3600}
+      ORENAI_RATE_LIMIT_PER_MIN: ${ORENAI_RATE_LIMIT_PER_MIN:-120}
+      ORENAI_MAX_UPLOAD_MB: ${ORENAI_MAX_UPLOAD_MB:-10}
+      ORENAI_CORS_ORIGINS: ${ORENAI_CORS_ORIGINS:-http://localhost:8787,http://127.0.0.1:8787,http://localhost:3000}
     ports:
       - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import json, sys, urllib.request; data = json.loads(urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).read()); sys.exit(0 if data.get('db_ok') is True else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
 
   frontend:
     image: nginx:alpine
     restart: unless-stopped
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     volumes:
       - ./mvp:/usr/share/nginx/html:ro
     ports:

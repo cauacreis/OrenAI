@@ -5,16 +5,18 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import re
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
 from backend.auth import AuthContext, get_current_auth
 from backend.db import PredictionRun, PredictionTarget, ReportArtifact, get_db
 from backend.schemas import ReportResponse, ReportSummaryStats, ReportVerifyResponse, TargetPrediction
+from backend.services.pdf_report import build_pdf_from_report_artifact
 
 router = APIRouter(prefix="/api/v1/reports", tags=["reports"])
 
@@ -185,4 +187,35 @@ def verify_report_integrity(
         valid=is_valid,
         sha256_hash=report.sha256_hash,
         expected_hash=expected,
+    )
+
+
+@router.get("/{report_id}/pdf")
+def download_report_pdf(
+    report_id: str,
+    auth: AuthContext = Depends(get_current_auth),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Renderiza e retorna o laudo técnico imutável em PDF A4 nativo (ReportLab)."""
+    report = db.scalar(
+        select(ReportArtifact).where(
+            ReportArtifact.id == report_id,
+            ReportArtifact.tenant_id == auth.tenant_id,
+        )
+    )
+    if report is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Laudo não encontrado para este tenant.",
+        )
+
+    pdf_bytes = build_pdf_from_report_artifact(report)
+    safe_id = re.sub(r"[^A-Za-z0-9_-]", "", report.id) or "report"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="orenai_laudo_{safe_id}.pdf"',
+            "X-Report-SHA256": report.sha256_hash,
+        },
     )

@@ -53,6 +53,10 @@ const exportGisButton = document.querySelector("#exportGisButton");
 const gisFormatSelect = document.querySelector("#gisFormatSelect");
 const subsurfaceControlsBar = document.querySelector("#subsurfaceControlsBar");
 const toggle3dSatelliteBtn = document.querySelector("#toggle3dSatelliteBtn");
+const toggle3dReliefBtn = document.querySelector("#toggle3dReliefBtn");
+const reliefExaggerationControls = document.querySelector("#reliefExaggerationControls");
+const reliefExaggerationSlider = document.querySelector("#reliefExaggerationSlider");
+const reliefExaggerationValue = document.querySelector("#reliefExaggerationValue");
 const toggleCrossSectionBtn = document.querySelector("#toggleCrossSectionBtn");
 const crossSectionControls = document.querySelector("#crossSectionControls");
 const crossSectionSlider = document.querySelector("#crossSectionSlider");
@@ -302,6 +306,10 @@ let auditLoading = false;
 let auditFallbackReason = null;
 let isPitchMode = false;
 let is3dSatelliteEnabled = true;
+const relief3dState = {
+  enabled: true,
+  exaggeration: 2.0,
+};
 let presetLoadToken = 0;
 let lastKnownPresetKey = "crixas-model";
 const crossSectionState = {
@@ -849,6 +857,9 @@ function syncSubsurfaceScene() {
     if (typeof window.OrenAISubsurfaceScene.setSatelliteEnabled === "function") {
       window.OrenAISubsurfaceScene.setSatelliteEnabled(is3dSatelliteEnabled);
     }
+    if (typeof window.OrenAISubsurfaceScene.setReliefConfig === "function") {
+      window.OrenAISubsurfaceScene.setReliefConfig(relief3dState);
+    }
     if (typeof window.OrenAISubsurfaceScene.setCrossSection === "function") {
       window.OrenAISubsurfaceScene.setCrossSection(crossSectionState);
     }
@@ -1074,16 +1085,16 @@ function drawTerrainHeatmap() {
 
   function drawInfoBox(title, subtitle) {
     const boxWidth = Math.min(310, Math.max(238, width * 0.3));
-    context.fillStyle = "rgba(255, 255, 255, 0.86)";
+    context.fillStyle = "rgba(255, 255, 255, 0.92)";
     context.fillRect(18, 18, boxWidth, 68);
-    context.strokeStyle = "rgba(17, 126, 127, 0.28)";
+    context.strokeStyle = "rgba(168, 91, 63, 0.28)";
     context.lineWidth = 1;
     context.strokeRect(18, 18, boxWidth, 68);
     context.fillStyle = teal;
-    context.font = "700 12px Segoe UI, sans-serif";
+    context.font = "700 12px Archivo, Inter, Segoe UI, sans-serif";
     context.fillText(title, 32, 42);
     context.fillStyle = muted;
-    context.font = "12px Segoe UI, sans-serif";
+    context.font = "12px Archivo, Inter, Segoe UI, sans-serif";
     context.fillText(subtitle, 32, 64);
   }
 
@@ -1212,10 +1223,10 @@ function drawTerrainHeatmap() {
         const pt = point(sp.x, sp.y);
         context.fillStyle =
           sp.score >= 80
-            ? "rgba(191, 36, 31, 0.42)"
+            ? "rgba(163, 46, 34, 0.48)"
             : sp.score >= 65
-              ? "rgba(240, 122, 50, 0.34)"
-              : "rgba(17, 126, 127, 0.22)";
+              ? "rgba(204, 120, 92, 0.38)"
+              : "rgba(110, 107, 99, 0.26)";
         context.beginPath();
         context.arc(pt.x, pt.y, sp.score >= 80 ? 3 : 2.1, 0, Math.PI * 2);
         context.fill();
@@ -1283,7 +1294,7 @@ function drawTerrainHeatmap() {
       placedLabelBoxes.push({ x: lx, y: ly, w: boxW, h: boxH });
 
       if (Math.hypot(lx + boxW / 2 - center.x, ly + boxH / 2 - center.y) > boxW / 2 + 14) {
-        context.strokeStyle = "rgba(17, 126, 127, 0.45)";
+        context.strokeStyle = "rgba(168, 91, 63, 0.45)";
         context.lineWidth = 1;
         context.beginPath();
         context.moveTo(center.x, center.y);
@@ -1291,8 +1302,8 @@ function drawTerrainHeatmap() {
         context.stroke();
       }
 
-      context.fillStyle = "rgba(255, 255, 255, 0.88)";
-      context.strokeStyle = "rgba(17, 126, 127, 0.35)";
+      context.fillStyle = "rgba(255, 255, 255, 0.92)";
+      context.strokeStyle = "rgba(168, 91, 63, 0.36)";
       context.lineWidth = 1;
       context.beginPath();
       context.roundRect(lx, ly, boxW, boxH, 6);
@@ -2796,6 +2807,36 @@ if (toggle3dSatelliteBtn) {
   });
 }
 
+if (toggle3dReliefBtn) {
+  toggle3dReliefBtn.addEventListener("click", () => {
+    relief3dState.enabled = !relief3dState.enabled;
+    toggle3dReliefBtn.classList.toggle("active", relief3dState.enabled);
+    toggle3dReliefBtn.setAttribute("aria-pressed", String(relief3dState.enabled));
+    if (reliefExaggerationControls) reliefExaggerationControls.hidden = !relief3dState.enabled;
+    if (window.OrenAISubsurfaceScene && typeof window.OrenAISubsurfaceScene.setReliefConfig === "function") {
+      window.OrenAISubsurfaceScene.setReliefConfig(relief3dState);
+    }
+    showToast(
+      relief3dState.enabled
+        ? `Relevo topográfico 3D ativo (${relief3dState.exaggeration.toFixed(1)}×).`
+        : "Relevo 3D achatado (superfície plana).",
+    );
+  });
+}
+
+if (reliefExaggerationSlider) {
+  reliefExaggerationSlider.addEventListener("input", () => {
+    const val = Number.parseFloat(reliefExaggerationSlider.value);
+    relief3dState.exaggeration = Number.isFinite(val) ? val : 2.0;
+    if (reliefExaggerationValue) {
+      reliefExaggerationValue.textContent = `${relief3dState.exaggeration.toFixed(1)}×`;
+    }
+    if (window.OrenAISubsurfaceScene && typeof window.OrenAISubsurfaceScene.setReliefConfig === "function") {
+      window.OrenAISubsurfaceScene.setReliefConfig(relief3dState);
+    }
+  });
+}
+
 if (toggleCrossSectionBtn) {
   toggleCrossSectionBtn.addEventListener("click", () => {
     crossSectionState.enabled = !crossSectionState.enabled;
@@ -2973,6 +3014,16 @@ window.addEventListener("resize", () => {
   }
 });
 window.addEventListener("orenai:subsurface-ready", syncSubsurfaceScene);
+window.addEventListener("orenai:subsurface-select-target", (event) => {
+  const id = event?.detail?.targetId;
+  if (id) {
+    selectedTargetId = id;
+    renderExecutiveInsights();
+    renderTargets();
+    refreshIcons();
+    showToast(`Alvo ${id} selecionado no bloco 3D.`);
+  }
+});
 
 populateLithologyFilter();
 updateDatasetUI();
@@ -2982,13 +3033,29 @@ refreshIcons();
 resizeCanvases();
 refreshApiConnectionStatus({ silent: true });
 
-selectRegionPreset("crixas-model", { silentToast: true });
+const initialPresetParam = new URLSearchParams(window.location.search).get("preset");
+if (initialPresetParam && Object.hasOwn(SGB_REGION_PRESETS, initialPresetParam)) {
+  const sgbCfg = SGB_REGION_PRESETS[initialPresetParam];
+  if (sgbRegionSelect) sgbRegionSelect.value = initialPresetParam;
+  loadPresetDataset(sgbCfg.path, sgbCfg.fileName, {
+    title: sgbCfg.title,
+    presetKey: initialPresetParam,
+    projectName: sgbCfg.projectName,
+    silentToast: true,
+  }).catch(() => {
+    selectRegionPreset("crixas-model", { silentToast: true });
+  });
+} else if (initialPresetParam && Object.hasOwn(PRESET_CATALOG, initialPresetParam)) {
+  selectRegionPreset(initialPresetParam, { silentToast: true });
+} else {
+  selectRegionPreset("crixas-model", { silentToast: true });
+}
 
 if (window.location.hash === "#report") {
   window.setTimeout(openReport, 0);
 } else if (window.location.hash === "#subsurface") {
   setActiveMapMode("subsurface", { silentToast: true });
-  document.querySelector("#heatmap").scrollIntoView({ block: "start" });
+  document.querySelector("#heatmap")?.scrollIntoView({ block: "start" });
 } else if (window.location.hash === "#heatmap") {
-  document.querySelector("#heatmap").scrollIntoView({ block: "start" });
+  document.querySelector("#heatmap")?.scrollIntoView({ block: "start" });
 }

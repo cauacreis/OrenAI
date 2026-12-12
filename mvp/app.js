@@ -1,5 +1,12 @@
 const prospectivityCanvas = document.querySelector("#prospectivityChart");
 const prospectivityContext = prospectivityCanvas.getContext("2d");
+const chartTooltip = document.querySelector("#chartTooltip");
+const chartSubtitle = document.querySelector("#chartSubtitle");
+const compactTargetRows = document.querySelector("#compactTargetRows");
+const compactTargetsMeta = document.querySelector("#compactTargetsMeta");
+const targetCountHint = document.querySelector("#targetCountHint");
+const strongCountHint = document.querySelector("#strongCountHint");
+const confidenceRangeHint = document.querySelector("#confidenceRangeHint");
 const terrainCanvas = document.querySelector("#terrainHeatmap");
 const terrainContext = terrainCanvas.getContext("2d");
 const heatmapWrap = document.querySelector(".heatmap-wrap");
@@ -40,6 +47,13 @@ const apiStatusBadge = document.querySelector("#apiStatusBadge");
 const apiStatusLabel = document.querySelector("#apiStatusLabel");
 const pendingNavHint = document.querySelector("#pendingNavHint");
 const sidebarDriversList = document.querySelector("#sidebarDriversList");
+const sidebarDriversTarget = document.querySelector("#sidebarDriversTarget");
+const sidebarExtentMeta = document.querySelector("#sidebarExtentMeta");
+const sidebarPendingAction = document.querySelector("#sidebarPendingAction");
+const sidebarReportAction = document.querySelector("#sidebarReportAction");
+const sidebarQuickPdfBtn = document.querySelector("#sidebarQuickPdfBtn");
+const jumpToReviewBtn = document.querySelector("#jumpToReviewBtn");
+const metricRowEl = document.querySelector(".metric-row");
 const filterMinScore = document.querySelector("#filterMinScore");
 const filterMinScoreValue = document.querySelector("#filterMinScoreValue");
 const filterLithology = document.querySelector("#filterLithology");
@@ -66,10 +80,16 @@ const pitchStrongCount = document.querySelector("#pitchStrongCount");
 const pitchConfirmedCount = document.querySelector("#pitchConfirmedCount");
 const exitPitchModeButton = document.querySelector("#exitPitchModeButton");
 
-const { escapeHtml, computeScaleBar } = window.OrenAIHelpers || {
-  escapeHtml: (value) => String(value ?? ""),
-  computeScaleBar: () => null,
-};
+const {
+  escapeHtml = (value) => String(value ?? ""),
+  computeScaleBar = () => null,
+  formatGeologicalFactor = (value) => String(value ?? ""),
+  formatValidationStatus = (status) => {
+    if (status === "confirmado") return "Validado";
+    if (status === "rejeitado") return "Descartado";
+    return "Aguardando";
+  },
+} = window.OrenAIHelpers || {};
 const dataParser = window.OrenAIDataParser;
 const leafletMap = window.OrenAILeafletMap;
 const apiClient = window.OrenAIApiClient;
@@ -77,29 +97,21 @@ const hitlStore = window.OrenAIHitlStore;
 const gisExporter = window.OrenAIGisExporter;
 const reportExporter = window.OrenAIReportExporter;
 
-const scenarios = {
-  base: {
-    targets: 24,
-    strong: 7,
-    confidence: "68% - 91%",
-    trend: [34, 38, 42, 48, 52, 59, 63, 69, 74, 82, 86],
-    baseline: [32, 35, 38, 41, 45, 49, 54, 58, 63, 67, 72],
-  },
-  upside: {
-    targets: 31,
-    strong: 11,
-    confidence: "61% - 88%",
-    trend: [36, 43, 49, 57, 62, 70, 74, 79, 83, 89, 92],
-    baseline: [32, 36, 40, 44, 49, 53, 58, 62, 67, 71, 75],
-  },
-  conservative: {
-    targets: 16,
-    strong: 4,
-    confidence: "74% - 93%",
-    trend: [31, 34, 39, 43, 47, 52, 57, 61, 66, 72, 77],
-    baseline: [30, 32, 35, 38, 42, 46, 51, 55, 59, 63, 67],
-  },
+const SCENARIO_CONFIG = {
+  base: { label: "Padrão", cutoff: 80, strongCutoff: 85 },
+  upside: { label: "Exploratório", cutoff: 70, strongCutoff: 80 },
+  conservative: { label: "Conservador", cutoff: 85, strongCutoff: 90 },
 };
+
+const scenarios = {
+  base: { targets: 0, strong: 0, confidence: "—", cutoff: 80 },
+  upside: { targets: 0, strong: 0, confidence: "—", cutoff: 70 },
+  conservative: { targets: 0, strong: 0, confidence: "—", cutoff: 85 },
+};
+
+let chartBarHitboxes = [];
+let hoveredChartTargetId = null;
+let chartDisplayLimit = 8;
 
 const targets = [
   {
@@ -389,20 +401,19 @@ function updateApiStatusBadge() {
   apiStatusBadge.classList.remove("is-checking", "is-online", "is-offline");
   if (apiState.checking) {
     apiStatusBadge.classList.add("is-checking");
-    apiStatusLabel.textContent = "Verificando motor...";
+    apiStatusLabel.textContent = "Verificando servidor...";
     apiStatusBadge.title = `Consultando ${apiState.baseUrl}/health`;
     return;
   }
   if (apiState.online) {
     apiStatusBadge.classList.add("is-online");
-    apiStatusLabel.textContent = apiState.modelLoaded ? "Motor Conectado · MAPDA" : "Motor Conectado";
-    const pkgHint = apiState.mapdaPackageAvailable ? "mapda ativo" : "joblib/fallback";
-    apiStatusBadge.title = `API conectada em ${apiState.baseUrl} (${pkgHint}). Clique para revalidar.`;
+    apiStatusLabel.textContent = apiState.modelLoaded ? "Servidor Conectado · MAPDA" : "Servidor Conectado";
+    apiStatusBadge.title = `Servidor de análise conectado em ${apiState.baseUrl}. Clique para revalidar.`;
     return;
   }
   apiStatusBadge.classList.add("is-offline");
-  apiStatusLabel.textContent = "Modo Offline";
-  apiStatusBadge.title = `API indisponível em ${apiState.baseUrl}. Operando com motor estático local. Clique para tentar reconectar.`;
+  apiStatusLabel.textContent = "Modo Local";
+  apiStatusBadge.title = `Servidor de análise indisponível em ${apiState.baseUrl}. Operando em modo local. Clique para tentar reconectar.`;
 }
 
 async function refreshApiConnectionStatus(options = {}) {
@@ -426,8 +437,8 @@ async function refreshApiConnectionStatus(options = {}) {
   if (!options.silent) {
     showToast(
       apiState.online
-        ? `Motor MAPDA conectado em ${apiState.baseUrl}.`
-        : `API local (${apiState.baseUrl}) offline — operando em Modo Offline.`,
+        ? `Servidor de análise conectado em ${apiState.baseUrl}.`
+        : `Servidor local (${apiState.baseUrl}) indisponível — operando em modo local.`,
     );
   }
   return apiState.online;
@@ -482,10 +493,10 @@ function hasActiveTableFilters() {
 
 function describeActiveFilters() {
   const parts = [];
-  if (tableFilters.minScore > 0) parts.push(`Score ≥ ${tableFilters.minScore}%`);
+  if (tableFilters.minScore > 0) parts.push(`Índice ≥ ${tableFilters.minScore}%`);
   if (tableFilters.lithology !== "all") parts.push(`Litologia: ${tableFilters.lithology}`);
   if (tableFilters.uncertainty !== "all") parts.push(`Incerteza: ${formatUncertaintyLabel(tableFilters.uncertainty)}`);
-  if (tableFilters.status !== "all") parts.push(`Status: ${formatStatus(tableFilters.status)}`);
+  if (tableFilters.status !== "all") parts.push(`Validação: ${formatStatus(tableFilters.status)}`);
   return parts.length > 0 ? parts.join(" · ") : "Sem filtros restritivos";
 }
 
@@ -511,10 +522,15 @@ function getUncertaintyBadgeClass(level) {
 
 function renderSidebarDrivers() {
   if (!sidebarDriversList) return;
-  const target =
-    allTargets.find((item) => item.id === selectedTargetId) ||
-    [...allTargets].sort((a, b) => (b.score || 0) - (a.score || 0))[0];
+  const selected = allTargets.find((item) => item.id === selectedTargetId);
+  const leader = [...allTargets].sort((a, b) => (b.score || 0) - (a.score || 0))[0];
+  const target = selected || leader;
   if (!target) return;
+
+  if (sidebarDriversTarget) {
+    const prefix = selected && leader && selected.id !== leader.id ? "Alvo selecionado" : "Alvo líder";
+    sidebarDriversTarget.textContent = `${prefix}: ${target.id} (${Math.round(Number(target.score) || 0)}%)`;
+  }
 
   const breakdown = Array.isArray(target.shapBreakdown) ? target.shapBreakdown : [];
   if (breakdown.length > 0) {
@@ -526,7 +542,7 @@ function renderSidebarDrivers() {
         const cls = val < 0 ? ' class="negative"' : "";
         return `
           <article>
-            <span>${escapeHtml(entry.feature)}</span>
+            <span>${escapeHtml(formatGeologicalFactor(entry.feature))}</span>
             <strong${cls}>${sign}${val.toFixed(2)}</strong>
           </article>
         `;
@@ -538,14 +554,14 @@ function renderSidebarDrivers() {
   const factors = Array.isArray(target.factors) ? target.factors.slice(0, 2) : [];
   const items = [
     ...factors.map((factor, idx) => ({
-      label: factor,
-      value: `+${Math.max(12, Math.round((target.score || 70) * (idx === 0 ? 0.44 : 0.22)))}%`,
+      label: formatGeologicalFactor(factor),
+      value: idx === 0 ? "1º critério" : "2º critério",
       negative: false,
     })),
     {
       label: "Risco espacial",
-      value: `-${Math.max(4, Math.round((target.risk || 20) * 0.35))}%`,
-      negative: true,
+      value: `${Math.round(Number(target.risk) || 0)}%`,
+      negative: (Number(target.risk) || 0) >= 35,
     },
   ];
   sidebarDriversList.innerHTML = items
@@ -595,14 +611,14 @@ function updateLegendControl() {
   if (legendHeatHeading) {
     legendHeatHeading.textContent = isSubsurface
       ? "Volumes de subsolo (0 m a -450 m)"
-      : "Círculos / zonas de calor";
+      : "Zonas de anomalia";
   }
   if (legendHeatBar) {
     legendHeatBar.classList.toggle("is-uncertainty", activeLayer === "uncertainty");
   }
   if (legendHeatHint) {
     const hints = {
-      prospectivity: isSubsurface ? "Concentração 3D de Score MAPDA" : "Concentração de Score MAPDA",
+      prospectivity: isSubsurface ? "Concentração 3D de Potencial Mineral" : "Concentração de Potencial Mineral",
       geochemistry: isSubsurface ? "Intensidade geoquímica em profundidade" : "Intensidade geoquímica da malha",
       risk: isSubsurface ? "Zonas 3D com maior risco / ruído" : "Zonas com maior risco / ruído",
       uncertainty: "Áreas de alta incerteza (prioridade de nova amostragem)",
@@ -808,7 +824,7 @@ function showMapEmptyState({ title, reason, missingColumns = [], detectedHeaders
           Escolher outro CSV
         </button>
         <button class="ghost-button small" type="button" data-empty-action="dismiss-empty">
-          Voltar ao dataset atual
+          Voltar à base atual
         </button>
       </div>
     </div>
@@ -862,130 +878,291 @@ function resizeCanvases() {
   syncSubsurfaceScene();
 }
 
+function getActiveScenarioConfig(scenarioKey = activeScenario) {
+  return SCENARIO_CONFIG[scenarioKey] || SCENARIO_CONFIG.base;
+}
+
+function getScoreDistributionPool() {
+  if (samplePoints.length >= allTargets.length && samplePoints.length > 0) {
+    return samplePoints;
+  }
+  return allTargets.length > 0 ? allTargets : targets;
+}
+
+function computeDashboardMetrics(scenarioKey = activeScenario) {
+  const cfg = getActiveScenarioConfig(scenarioKey);
+  const rankedPool = [...(allTargets.length > 0 ? allTargets : targets)].sort((a, b) => (b.score || 0) - (a.score || 0));
+  const fullPool = getScoreDistributionPool();
+  const totalCount = Math.max(fullPool.length, rankedPool.length, 1);
+
+  const aboveCutoffFull = fullPool.filter((item) => Number(item.score) >= cfg.cutoff);
+  const strongFull = fullPool.filter((item) => Number(item.score) >= cfg.strongCutoff);
+  const aboveCutoffRanked = rankedPool.filter((item) => Number(item.score) >= cfg.cutoff);
+  const focusSlice = aboveCutoffRanked.length > 0 ? aboveCutoffRanked : rankedPool.slice(0, Math.min(7, rankedPool.length));
+
+  const scoresAsc = focusSlice.map((t) => Math.round(Number(t.score) || 0)).sort((a, b) => a - b);
+  const confidence =
+    scoresAsc.length === 0
+      ? "—"
+      : scoresAsc[0] === scoresAsc.at(-1)
+        ? `${scoresAsc[0]}%`
+        : `${scoresAsc[0]}% – ${scoresAsc.at(-1)}%`;
+
+  const factorFreq = new Map();
+  focusSlice.forEach((item) => {
+    (item.factors || []).forEach((f) => {
+      const key = String(f || "").trim();
+      if (!key) return;
+      factorFreq.set(key, (factorFreq.get(key) || 0) + 1);
+    });
+  });
+  const topFactors = [...factorFreq.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([name]) => name);
+
+  const uncValues = focusSlice
+    .map((item) => Number(item.uncertaintyPct))
+    .filter((n) => Number.isFinite(n));
+  const avgUncertaintyPct = uncValues.length
+    ? Math.round(uncValues.reduce((sum, n) => sum + n, 0) / uncValues.length)
+    : null;
+  const uncTone =
+    avgUncertaintyPct === null
+      ? ""
+      : avgUncertaintyPct >= 45
+        ? "Alta"
+        : avgUncertaintyPct >= 28
+          ? "Média"
+          : "Baixa";
+
+  const pctAbove = Math.round((aboveCutoffFull.length / totalCount) * 100);
+
+  return {
+    cfg,
+    rankedPool,
+    fullPool,
+    totalCount,
+    aboveCutoffCount: aboveCutoffFull.length,
+    pctAbove,
+    strongCount: strongFull.length,
+    aboveCutoffRanked,
+    confidence,
+    topFactors,
+    avgUncertaintyPct,
+    uncTone,
+  };
+}
+
+function formatCompactSampleId(id) {
+  const str = String(id || "").trim();
+  if (str.length <= 9) return str;
+  if (str.includes("-")) {
+    const parts = str.split("-");
+    return parts.slice(-2).join("-").slice(0, 9);
+  }
+  return `…${str.slice(-7)}`;
+}
+
+function computeTargetConfidenceInterval(target) {
+  const score = Math.round(Number(target?.score) || 0);
+  const unc = Number(target?.uncertaintyPct);
+  const halfBand = Number.isFinite(unc) ? Math.max(3, Math.min(18, Math.round(unc * 0.25))) : 6;
+  const low = Math.max(0, score - halfBand);
+  const high = Math.min(100, score + halfBand);
+  return { low, high, label: `${low}% – ${high}%` };
+}
+
 function drawProspectivityChart() {
+  if (!prospectivityCanvas || !prospectivityContext) return;
+  const metrics = computeDashboardMetrics(activeScenario);
+  const { cfg, rankedPool } = metrics;
+  const items = rankedPool.slice(0, Math.min(chartDisplayLimit, rankedPool.length));
+
+  const rowStep = 30;
+  const padding = { top: 28, right: 56, bottom: 26, left: 108 };
+  const targetCssHeight = Math.max(196, padding.top + padding.bottom + Math.max(1, items.length) * rowStep);
+  if (prospectivityCanvas.style.height !== `${targetCssHeight}px`) {
+    prospectivityCanvas.style.height = `${targetCssHeight}px`;
+  }
+
   const { width, height } = prepareCanvas(prospectivityCanvas, prospectivityContext);
   const context = prospectivityContext;
-  const data = scenarios[activeScenario];
-  const padding = { top: 28, right: 42, bottom: 44, left: 56 };
-  const chartWidth = width - padding.left - padding.right;
-  const chartHeight = height - padding.top - padding.bottom;
-  const labels = ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10", "A11"];
-  const minValue = 20;
-  const maxValue = 100;
-  const chartBackground = colorToken("--chart-bg", "#0F1516");
-  const chartGrid = colorToken("--chart-grid", "#273234");
-  const chartLabel = colorToken("--chart-label", "#73817F");
-  const chartRange = colorToken("--chart-range", "rgba(72, 209, 206, 0.14)");
-  const chartAnnotation = colorToken("--chart-annotation", "#f1f6f4");
-  const chartAnnotationLine = colorToken("--chart-annotation-line", "#6f7d79");
-  const chartLine = colorToken("--chart-line", "#48D1CE");
-  const chartBaseline = colorToken("--chart-baseline", "#8BB8B5");
+
+  if (chartSubtitle) {
+    chartSubtitle.textContent = `Top ${items.length} amostras de ${datasetState.title || datasetState.name} · passe o mouse para ver os critérios da priorização.`;
+  }
+
+  const chartWidth = Math.max(80, width - padding.left - padding.right);
+  const chartHeight = Math.max(40, height - padding.top - padding.bottom);
+
+  const chartBackground = "#ffffff";
+  const gridLine = "#edf0ee";
+  const trackColor = "#eef2f1";
+  const labelMuted = "#6b7370";
+  const teal = colorToken("--teal", "#117e7f");
+  const tealDark = colorToken("--teal-dark", "#0b6d6f");
+  const neutralGray = "#9ca6a4";
+  const ink = colorToken("--ink", "#17191b");
 
   context.clearRect(0, 0, width, height);
   context.fillStyle = chartBackground;
   context.fillRect(0, 0, width, height);
 
-  function xAt(index) {
-    return padding.left + (chartWidth / (data.trend.length - 1)) * index;
+  chartBarHitboxes = [];
+  if (items.length === 0) {
+    context.fillStyle = labelMuted;
+    context.font = "13px Segoe UI, sans-serif";
+    context.fillText("Nenhuma amostra pontuada disponível.", padding.left, padding.top + 24);
+    return;
   }
 
-  function yAt(value) {
-    const normalized = (value - minValue) / (maxValue - minValue);
-    return padding.top + chartHeight - normalized * chartHeight;
+  function xAt(value) {
+    const clamped = Math.max(0, Math.min(100, value));
+    return padding.left + (clamped / 100) * chartWidth;
   }
 
-  context.strokeStyle = chartGrid;
+  // Subtle vertical scale lines (0, 25, 50, 75, 100%)
+  context.strokeStyle = gridLine;
   context.lineWidth = 1;
-  context.setLineDash([4, 5]);
-  context.fillStyle = chartLabel;
-  context.font = "12px Segoe UI, sans-serif";
+  context.fillStyle = labelMuted;
+  context.font = "11px Segoe UI, sans-serif";
+  context.textAlign = "center";
 
-  for (let value = 20; value <= 100; value += 20) {
-    const y = yAt(value);
+  for (let tick = 0; tick <= 100; tick += 25) {
+    const x = Math.round(xAt(tick)) + 0.5;
     context.beginPath();
-    context.moveTo(padding.left, y);
-    context.lineTo(width - padding.right, y);
+    context.moveTo(x, padding.top - 4);
+    context.lineTo(x, padding.top + chartHeight);
     context.stroke();
-    context.fillText(String(value), 14, y + 4);
+    context.fillText(`${tick}%`, x, height - 8);
   }
-  context.setLineDash([]);
 
-  context.fillStyle = chartRange;
+  // Single discreet vertical dashed line for Limiar MAPDA
+  const cutoffX = Math.round(xAt(cfg.cutoff)) + 0.5;
+  context.save();
+  context.strokeStyle = "rgba(11, 109, 111, 0.55)";
+  context.lineWidth = 1.5;
+  context.setLineDash([4, 4]);
   context.beginPath();
-  data.trend.forEach((value, index) => {
-    const x = xAt(index);
-    const y = yAt(Math.min(100, value + 10));
-    index === 0 ? context.moveTo(x, y) : context.lineTo(x, y);
-  });
-  [...data.trend].reverse().forEach((value, reverseIndex) => {
-    const index = data.trend.length - 1 - reverseIndex;
-    context.lineTo(xAt(index), yAt(Math.max(20, value - 11)));
-  });
-  context.closePath();
-  context.fill();
-
-  context.strokeStyle = chartLine;
-  context.lineWidth = 3;
-  context.beginPath();
-  data.trend.forEach((value, index) => {
-    const x = xAt(index);
-    const y = yAt(value);
-    index === 0 ? context.moveTo(x, y) : context.lineTo(x, y);
-  });
-  context.stroke();
-
-  context.strokeStyle = chartBaseline;
-  context.lineWidth = 2;
-  context.setLineDash([10, 10]);
-  context.beginPath();
-  data.baseline.forEach((value, index) => {
-    const x = xAt(index);
-    const y = yAt(value);
-    index === 0 ? context.moveTo(x, y) : context.lineTo(x, y);
-  });
+  context.moveTo(cutoffX, padding.top - 6);
+  context.lineTo(cutoffX, padding.top + chartHeight + 2);
   context.stroke();
   context.setLineDash([]);
+  context.fillStyle = tealDark;
+  context.font = "600 11px Segoe UI, sans-serif";
+  context.textAlign = cutoffX > width - 110 ? "right" : "center";
+  context.fillText(`Limiar de Corte ${cfg.cutoff}%`, cutoffX > width - 110 ? cutoffX - 4 : cutoffX, 15);
+  context.restore();
 
-  data.trend.forEach((value, index) => {
-    const x = xAt(index);
-    const y = yAt(value);
-    context.fillStyle = chartLine;
+  // Horizontal Lollipop rows (ordered highest score at top)
+  const actualStep = chartHeight / items.length;
+  items.forEach((target, idx) => {
+    const scoreVal = Math.max(0, Math.min(100, Number(target.score) || 0));
+    const cy = padding.top + actualStep * idx + actualStep / 2;
+    const xStart = xAt(0);
+    const xVal = xAt(scoreVal);
+    const isAbove = scoreVal >= cfg.cutoff;
+    const isSelected = target.id === selectedTargetId;
+    const isHovered = target.id === hoveredChartTargetId;
+
+    // Quiet row highlight on hover/select
+    if (isSelected || isHovered) {
+      context.fillStyle = isSelected ? "#eaf4f3" : "#f4f8f7";
+      context.beginPath();
+      context.roundRect(6, cy - actualStep / 2 + 2, width - 12, actualStep - 4, 6);
+      context.fill();
+    }
+
+    // Target ID on Y-axis
+    const shortId = formatCompactSampleId(target.id);
+    context.fillStyle = isSelected || isHovered ? ink : isAbove ? "#2d3332" : labelMuted;
+    context.font = `${isSelected || isHovered ? "700" : "600"} 12px Segoe UI, sans-serif`;
+    context.textAlign = "right";
+    context.fillText(shortId, padding.left - 14, cy + 4);
+
+    // Subtle full-span track
+    context.fillStyle = trackColor;
     context.beginPath();
-    context.arc(x, y, index === 5 ? 7 : 5, 0, Math.PI * 2);
+    context.roundRect(xStart, cy - 2, chartWidth, 4, 999);
     context.fill();
-  });
 
-  [
-    { index: 3, label: "Au + As\ncrescem juntos", offset: -48 },
-    { index: 6, label: "limiar MAPDA\natingido", offset: -58 },
-    { index: 9, label: "revisão HITL\nconfirmada", offset: -64 },
-  ].forEach((item) => {
-    const x = xAt(item.index);
-    const y = yAt(data.trend[item.index]);
-    context.strokeStyle = chartAnnotationLine;
-    context.lineWidth = 1;
+    // Lollipop thin stem (8px -> 5px sleek stem + 6px dot)
+    const accent = isAbove ? teal : neutralGray;
+    context.fillStyle = accent;
     context.beginPath();
-    context.moveTo(x, y - 8);
-    context.lineTo(x, y + item.offset + 22);
+    context.roundRect(xStart, cy - 3, Math.max(4, xVal - xStart), 6, 999);
+    context.fill();
+
+    // Lollipop dot at end
+    context.beginPath();
+    context.arc(xVal, cy, isHovered || isSelected ? 6.5 : 5.5, 0, Math.PI * 2);
+    context.fillStyle = accent;
+    context.fill();
+    context.lineWidth = 2;
+    context.strokeStyle = "#ffffff";
     context.stroke();
-    context.fillStyle = chartAnnotation;
-    context.beginPath();
-    context.arc(x, y + item.offset + 18, 4, 0, Math.PI * 2);
-    context.fill();
-    context.font = "12px Segoe UI, sans-serif";
-    item.label.split("\n").forEach((line, lineIndex) => {
-      context.fillText(line, x - 42, y + item.offset + lineIndex * 14);
+
+    // Score (%) right at end of dot
+    context.fillStyle = isAbove ? tealDark : labelMuted;
+    context.font = "700 12px Segoe UI, sans-serif";
+    context.textAlign = "left";
+    context.fillText(`${Math.round(scoreVal)}%`, xVal + 13, cy + 4);
+
+    chartBarHitboxes.push({
+      x: 6,
+      y: cy - actualStep / 2,
+      w: width - 12,
+      h: actualStep,
+      cx: xVal,
+      yTop: cy,
+      target,
     });
   });
+}
 
-  context.fillStyle = chartLabel;
-  labels.forEach((label, index) => {
-    context.fillText(label, xAt(index) - 8, height - 18);
+function renderDashboardBreakdowns() {
+  if (!compactTargetRows) return;
+  const metrics = computeDashboardMetrics(activeScenario);
+  const { cfg, rankedPool } = metrics;
+  const items = rankedPool.slice(0, Math.min(chartDisplayLimit, rankedPool.length));
+
+  if (compactTargetsMeta) {
+    compactTargetsMeta.textContent = `Top ${items.length} · limiar de corte ≥ ${cfg.cutoff}% · clique para focar no mapa`;
+  }
+
+  compactTargetRows.innerHTML = "";
+  if (items.length === 0) {
+    const emptyRow = document.createElement("tr");
+    emptyRow.innerHTML = `<td colspan="5" class="breakdown-empty">Nenhuma amostra carregada.</td>`;
+    compactTargetRows.appendChild(emptyRow);
+    return;
+  }
+
+  items.forEach((target) => {
+    const score = Math.round(Number(target.score) || 0);
+    const isAbove = score >= cfg.cutoff;
+    const ci = computeTargetConfidenceInterval(target);
+    const factorsText =
+      (target.factors || []).length > 0
+        ? (target.factors || []).slice(0, 3).map((f) => formatGeologicalFactor(f)).join(" · ")
+        : "—";
+    const safeStatus = escapeHtml(target.status || "pendente");
+    const statusLabel = formatStatus(target.status || "pendente");
+    const statusCapitalized = statusLabel.charAt(0).toUpperCase() + statusLabel.slice(1);
+
+    const row = document.createElement("tr");
+    row.dataset.compactTargetId = target.id;
+    row.className = target.id === selectedTargetId ? "is-selected" : "";
+    row.innerHTML = `
+      <td><strong>${escapeHtml(target.id)}</strong></td>
+      <td><span class="compact-score-val${isAbove ? "" : " is-below"}">${escapeHtml(score)}%</span></td>
+      <td><span class="compact-conf-val">${escapeHtml(ci.label)}</span></td>
+      <td><div class="compact-elements-val" title="${escapeHtml(factorsText)}">${escapeHtml(factorsText)}</div></td>
+      <td><span class="compact-status-dot ${safeStatus}">${escapeHtml(statusCapitalized)}</span></td>
+    `;
+    compactTargetRows.appendChild(row);
   });
-
-  context.fillStyle = chartLine;
-  context.font = "700 12px Segoe UI, sans-serif";
-  context.fillText(`Score final ${data.trend.at(-1)}%`, width - 138, yAt(data.trend.at(-1)) + 5);
 }
 
 function heatColor(value, layer) {
@@ -1016,8 +1193,8 @@ function drawTerrainHeatmap() {
       });
       if (!result.rendered && result.reason === "no_geographic_coords") {
         showGeoMapNotice(
-          "Dataset sem coordenadas geográficas (WGS84)",
-          `O dataset ativo (${datasetState.title}) usa projeção local/UTM sem latitude e longitude. Use o Tático 2D ou carregue um dos recortes reais de Crixás/Goiás.`,
+          "Base sem coordenadas geográficas (WGS84)",
+          `A base ativa (${datasetState.title}) usa projeção local/UTM sem latitude e longitude. Use o Tático 2D ou carregue um dos recortes reais de Crixás/Goiás.`,
         );
       } else {
         hideGeoMapNotice();
@@ -1069,7 +1246,7 @@ function drawTerrainHeatmap() {
     if (activeLayer === "risk") return "Camada: risco";
     if (activeLayer === "geochemistry") return "Camada: geoquímica";
     if (activeLayer === "uncertainty") return "Camada: incerteza";
-    return "Camada: score MAPDA";
+    return "Camada: índice de prospectividade";
   }
 
   function drawInfoBox(title, subtitle) {
@@ -1318,20 +1495,15 @@ function drawTerrainHeatmap() {
       }
     });
 
-    drawInfoBox(layerLabel(), `Dataset: ${datasetState.title}`);
-    drawScaleAndLegend(map, "calor / alvo");
+    drawInfoBox(layerLabel(), `Base: ${datasetState.title}`);
+    drawScaleAndLegend(map, "anomalia / alvo");
   }
 
   drawSurfaceView();
 }
 
 function formatStatus(status) {
-  const labels = {
-    confirmado: "confirmado",
-    rejeitado: "rejeitado",
-    pendente: "pendente",
-  };
-  return labels[status] || status;
+  return formatValidationStatus(status, { compact: true });
 }
 
 function renderExecutiveInsights() {
@@ -1364,17 +1536,17 @@ function renderExecutiveInsights() {
 
   const actionTitle =
     pendingTargets.length > 0
-      ? `Revisar ${pendingTargets.length} ${pendingTargets.length === 1 ? "amostra" : "amostras"}`
-      : `Revisão HITL concluída (${allTargets.length}/${allTargets.length})`;
+      ? `Validar ${pendingTargets.length} ${pendingTargets.length === 1 ? "amostra" : "amostras"}`
+      : `Validação concluída (${allTargets.length}/${allTargets.length})`;
 
   const actionBody =
     pendingTargets.length > 0
-      ? `Próxima prioridade pendente: ${nextActionTarget.id} (${nextActionTarget.lithology || nextActionTarget.region}, ${nextActionTarget.score}%). Confirme ou rejeite antes do relatório.`
-      : `Todos os alvos prioritários já passaram por revisão humana. Gere o relatório para exportação.`;
+      ? `Próxima prioridade aguardando validação: ${nextActionTarget.id} (${nextActionTarget.lithology || nextActionTarget.region}, ${nextActionTarget.score}%). Valide ou descarte antes de gerar o relatório.`
+      : `Todos os alvos prioritários já passaram pela validação do geólogo. Gere o relatório técnico para exportação.`;
 
   const leadBody =
     leadTarget.geologistRationale ||
-    `Fatores principais: ${(leadTarget.factors || []).join(" / ") || "Assinatura geoquímica"}.`;
+    `Fatores principais: ${(leadTarget.factors || []).map((f) => formatGeologicalFactor(f)).join(" / ") || "Assinatura geoquímica"}.`;
 
   const cards = [
     {
@@ -1437,7 +1609,7 @@ function renderTargets() {
     const emptyRow = document.createElement("tr");
     emptyRow.innerHTML = `
       <td colspan="8" class="filter-empty-cell">
-        Nenhum alvo corresponde aos filtros atuais (${escapeHtml(describeActiveFilters())}). Ajuste o score mínimo, a litologia, a incerteza ou o status HITL.
+        Nenhum alvo corresponde aos filtros atuais (${escapeHtml(describeActiveFilters())}). Ajuste o índice mínimo, a litologia, a incerteza ou o status de validação.
       </td>
     `;
     targetRows.appendChild(emptyRow);
@@ -1480,7 +1652,9 @@ function renderTargets() {
       const uncClass = getUncertaintyBadgeClass(uncLevel);
       const uncPctNum = Number(target.uncertaintyPct);
       const uncText = Number.isFinite(uncPctNum) ? `${uncLabel} · ${uncPctNum}%` : uncLabel;
-      const factorsHtml = (target.factors || []).map((factor) => `<span>${escapeHtml(factor)}</span>`).join("");
+      const factorsHtml = (target.factors || [])
+        .map((factor) => `<span>${escapeHtml(formatGeologicalFactor(factor))}</span>`)
+        .join("");
       const warningTitle =
         Array.isArray(target.dataWarnings) && target.dataWarnings.length > 0
           ? target.dataWarnings.join(" · ")
@@ -1509,18 +1683,18 @@ function renderTargets() {
         </td>
         <td><strong>${safeScore}%</strong></td>
         <td><span class="${pctClass}">${escapeHtml(pctLabel)}</span></td>
-        <td><span class="uncertainty-badge ${uncClass}" title="Incerteza do ensemble: ${escapeHtml(uncText)}">${escapeHtml(uncText)}</span></td>
+        <td><span class="uncertainty-badge ${uncClass}" title="Nível de incerteza da estimativa: ${escapeHtml(uncText)}">${escapeHtml(uncText)}</span></td>
         <td><div class="factor-list">${factorsHtml}</div></td>
         <td><span class="status-badge ${safeStatus}">${escapeHtml(formatStatus(target.status))}</span></td>
         <td>
           <div class="row-actions">
-            <button class="icon-action" type="button" aria-label="Confirmar ${safeId}" data-action="confirmar" data-target-id="${safeId}">
+            <button class="icon-action" type="button" aria-label="Validar ${safeId}" title="Validar alvo" data-action="confirmar" data-target-id="${safeId}">
               <i data-lucide="check"></i>
             </button>
-            <button class="icon-action" type="button" aria-label="Rejeitar ${safeId}" data-action="rejeitar" data-target-id="${safeId}">
+            <button class="icon-action" type="button" aria-label="Descartar ${safeId}" title="Descartar alvo" data-action="rejeitar" data-target-id="${safeId}">
               <i data-lucide="x"></i>
             </button>
-            <button class="icon-action" type="button" aria-label="Marcar ${safeId} como pendente" data-action="pendente" data-target-id="${safeId}">
+            <button class="icon-action" type="button" aria-label="Marcar ${safeId} como aguardando validação" title="Aguardando validação" data-action="pendente" data-target-id="${safeId}">
               <i data-lucide="clock-3"></i>
             </button>
           </div>
@@ -1535,6 +1709,8 @@ function renderTargets() {
   renderSidebarDrivers();
   updateReviewedCount();
   updatePitchHud();
+  drawProspectivityChart();
+  renderDashboardBreakdowns();
   drawTerrainHeatmap();
   refreshIcons();
 }
@@ -1545,12 +1721,13 @@ function updateReviewedCount() {
   reviewedCount.textContent = `${reviewed} / ${allTargets.length}`;
   if (pendingNavHint) {
     pendingNavHint.textContent =
-      pending === 0 ? "Revisão concluída" : `${pending} ${pending === 1 ? "pendente" : "pendentes"}`;
+      pending === 0 ? "Validação concluída" : `${pending} aguardando`;
   }
 }
 
 function updateDatasetUI() {
-  datasetName.textContent = `Dataset: ${datasetState.name}`;
+  datasetName.textContent = datasetState.name;
+  datasetName.title = datasetState.name;
   const coordHint =
     datasetState.coordinateMode === "geographic"
       ? "WGS84 (lat/lon)"
@@ -1558,20 +1735,23 @@ function updateDatasetUI() {
         ? "projeção local/UTM"
         : "coordenadas demo";
   datasetSummary.textContent = `${datasetState.samples} amostras · ${datasetState.variables} variáveis · ${coordHint}`;
-  document.querySelector("#integrityScore").textContent = `${datasetState.integrity}%`;
-  document.querySelector("#outlierCount").textContent = String(datasetState.outliers);
+  const integrityEl = document.querySelector("#integrityScore");
+  if (integrityEl) integrityEl.textContent = `${datasetState.integrity}%`;
+  const outlierEl = document.querySelector("#outlierCount");
+  if (outlierEl) outlierEl.textContent = String(datasetState.outliers);
 
   if (activeDatasetBadge) {
     activeDatasetBadge.textContent = datasetState.title || datasetState.name;
   }
+  const extentText =
+    mapMeta.geoBounds && mapMeta.geoBounds.widthKm > 0
+      ? `${Math.max(0.1, mapMeta.geoBounds.widthKm).toFixed(1)} × ${Math.max(0.1, mapMeta.geoBounds.heightKm).toFixed(1)} km`
+      : coordHint;
   if (activeDatasetExtent) {
-    if (mapMeta.geoBounds && mapMeta.geoBounds.widthKm > 0) {
-      const w = Math.max(0.1, mapMeta.geoBounds.widthKm).toFixed(1);
-      const h = Math.max(0.1, mapMeta.geoBounds.heightKm).toFixed(1);
-      activeDatasetExtent.textContent = `${w} × ${h} km`;
-    } else {
-      activeDatasetExtent.textContent = coordHint;
-    }
+    activeDatasetExtent.textContent = extentText;
+  }
+  if (sidebarExtentMeta) {
+    sidebarExtentMeta.textContent = extentText;
   }
 }
 
@@ -1602,12 +1782,37 @@ function updatePipelineState(state) {
 }
 
 function updateScenario(nextScenario) {
-  activeScenario = nextScenario;
-  const data = scenarios[nextScenario];
-  document.querySelector("#targetCount").textContent = String(data.targets);
-  document.querySelector("#strongCount").textContent = String(data.strong);
-  document.querySelector("#confidenceRange").textContent = data.confidence;
+  activeScenario = SCENARIO_CONFIG[nextScenario] ? nextScenario : "base";
+  const metrics = computeDashboardMetrics(activeScenario);
+  const data = scenarios[activeScenario];
+  data.targets = metrics.aboveCutoffCount;
+  data.strong = metrics.strongCount;
+  data.confidence = metrics.confidence;
+  data.cutoff = metrics.cfg.cutoff;
+
+  document.querySelector("#targetCount").textContent = String(metrics.aboveCutoffCount);
+  if (targetCountHint) {
+    targetCountHint.textContent = `Limiar de corte ≥ ${metrics.cfg.cutoff}% · ${metrics.pctAbove}% de ${metrics.totalCount} amostras`;
+  }
+
+  document.querySelector("#strongCount").textContent = String(metrics.strongCount);
+  if (strongCountHint) {
+    strongCountHint.textContent =
+      metrics.topFactors.length > 0
+        ? `Variáveis: ${metrics.topFactors.map((f) => formatGeologicalFactor(f)).join(", ")}`
+        : `Amostras com índice ≥ ${metrics.cfg.strongCutoff}%`;
+  }
+
+  document.querySelector("#confidenceRange").textContent = metrics.confidence;
+  if (confidenceRangeHint) {
+    confidenceRangeHint.textContent =
+      metrics.avgUncertaintyPct !== null
+        ? `Incerteza média: ${metrics.avgUncertaintyPct}% (${metrics.uncTone})`
+        : "Intervalo dos alvos priorizados";
+  }
+
   drawProspectivityChart();
+  renderDashboardBreakdowns();
 }
 
 function syncRegionPresetSelect(presetKey, title) {
@@ -1752,13 +1957,13 @@ function applyMappedDataset(name, mapped, options = {}) {
   }
 
   const engineNote = options.apiMeta
-    ? `via API (${options.apiMeta.engine})`
-    : "no modo estático local";
-  reportCard.textContent = `${title} processado ${engineNote}: ${allTargets[0]?.id} lidera com score ${allTargets[0]?.score}% (${(allTargets[0]?.factors || []).join(" / ")}).`;
+    ? "via servidor de análise"
+    : "em modo local";
+  reportCard.textContent = `${title} analisado ${engineNote}: ${allTargets[0]?.id} lidera com índice ${allTargets[0]?.score}% (${(allTargets[0]?.factors || []).map((f) => formatGeologicalFactor(f)).join(" / ")}).`;
   if (!options.silentToast) {
     showToast(
       options.toastMessage ||
-        `${title} ${options.apiMeta ? "processado pelo Motor MAPDA (API)" : "importado e projetado nos mapas 2D/3D"}.`,
+        `${title} ${options.apiMeta ? "processado pelo servidor de análise" : "carregado e projetado nos mapas 2D/3D"}.`,
     );
   }
 }
@@ -2072,7 +2277,7 @@ async function runAnalysis() {
     const isOnline = await refreshApiConnectionStatus({ silent: true, timeoutMs: 1800 });
 
     if (isOnline && activeSource.kind !== "none" && (activeSource.rawText || activeSource.rows.length > 0)) {
-      showToast("Executando motor MAPDA + TreeSHAP + agentes MAS na API...");
+      showToast("Processando alvos e fatores de influência no servidor...");
       const profile = {
         ok: true,
         samples: datasetState.samples,
@@ -2096,27 +2301,26 @@ async function runAnalysis() {
       }
 
       if (!apiResult.fallbackLocal) {
-        showToast(apiResult.detail || "API recusou a análise; mantendo resultado local.");
+        showToast(apiResult.detail || "Servidor recusou a análise; mantendo resultado local.");
         return;
       }
     }
 
     // Automatic offline fallback (deterministic local analysis)
-    showToast("API offline — executando motor estático local (Modo Offline).");
+    showToast("Servidor indisponível — executando análise em modo local.");
     await new Promise((resolve) => window.setTimeout(resolve, 450));
-    const data = scenarios[activeScenario];
-    data.trend = data.trend.map((value, index) => Math.min(96, value + (index > 4 ? 1 : 0)));
     allTargets.forEach((target, index) => {
       target.score = Math.min(96, Number((target.score + (index < 3 ? 0.5 : 0)).toFixed(1)));
     });
     updateScenario(activeScenario);
     renderTargets();
     updatePipelineState("report");
-    reportCard.textContent = `Rodada local ${analysisRuns} (Modo Offline): ${allTargets.length} alvos priorizados, ${data.strong} anomalias fortes e faixa ${data.confidence}.`;
-    showToast("Rodada concluída em Modo Offline. Relatório pronto para exportação.");
+    const data = scenarios[activeScenario];
+    reportCard.textContent = `Análise local ${analysisRuns}: ${data.targets} alvos acima do limiar de corte (≥ ${data.cutoff}%), ${data.strong} anomalias prioritárias e faixa ${data.confidence}.`;
+    showToast("Análise concluída em modo local. Relatório técnico pronto para exportação.");
   } finally {
     runAnalysisButton.disabled = false;
-    runAnalysisButton.innerHTML = '<i data-lucide="sparkles"></i> Rodar Motor MAPDA';
+    runAnalysisButton.innerHTML = '<i data-lucide="play"></i> Executar Análise';
     refreshIcons();
   }
 }
@@ -2124,12 +2328,12 @@ async function runAnalysis() {
 function captureActiveMapImage() {
   const extentLabel = activeDatasetExtent ? activeDatasetExtent.textContent : "";
   const layerNames = {
-    prospectivity: "Score MAPDA",
+    prospectivity: "Índice de Prospectividade",
     geochemistry: "Geoquímica",
     risk: "Risco",
     uncertainty: "Incerteza",
   };
-  const layerTitle = layerNames[activeLayer] || "Score MAPDA";
+  const layerTitle = layerNames[activeLayer] || "Índice de Prospectividade";
 
   if (
     activeMapView === "subsurface" &&
@@ -2178,9 +2382,9 @@ function captureActiveMapImage() {
 function buildCurrentReportPayload() {
   const data = scenarios[activeScenario];
   const scenarioLabels = {
-    base: "Base Case (Modelo calibrado)",
+    base: "Padrão (Modelo calibrado)",
     upside: "Exploratório (Mais sensível)",
-    conservative: "Conservador (Menos falso positivo)",
+    conservative: "Conservador (Mais restritivo)",
   };
   const mapCapture = captureActiveMapImage();
   return reportExporter.buildReportPayload({
@@ -2248,7 +2452,7 @@ async function ensureAuditReportForCurrentRun() {
 function openReport() {
   populateReportDialog();
   updatePipelineState("report");
-  reportCard.textContent = "Briefing técnico aberto com captura do mapa e explicabilidade TreeSHAP. Exporte em PDF ou HTML.";
+  reportCard.textContent = "Relatório técnico aberto com mapa de alvos e justificativa geoquímica. Exporte em PDF ou HTML.";
   if (typeof reportDialog.showModal === "function") {
     reportDialog.showModal();
   } else if (reportExporter) {
@@ -2286,10 +2490,19 @@ function printReportPdf() {
 
 document.querySelectorAll(".scenario-option").forEach((button) => {
   button.addEventListener("click", () => {
-    document.querySelectorAll(".scenario-option").forEach((item) => item.classList.remove("active"));
-    button.classList.add("active");
+    document.querySelectorAll(".scenario-option").forEach((item) => {
+      const isSelected = item === button;
+      item.classList.toggle("active", isSelected);
+      item.setAttribute("aria-pressed", String(isSelected));
+    });
     updateScenario(button.dataset.scenario);
-    showToast(`Cenário "${button.querySelector("span").textContent}" aplicado.`);
+    if (metricRowEl) {
+      metricRowEl.classList.remove("is-updating");
+      void metricRowEl.offsetWidth;
+      metricRowEl.classList.add("is-updating");
+    }
+    const labelEl = button.querySelector(".scenario-title") || button.querySelector("span");
+    showToast(`Abordagem "${labelEl ? labelEl.textContent.trim() : button.dataset.scenario}" aplicada.`);
   });
 });
 
@@ -2402,17 +2615,18 @@ targetRows.addEventListener("click", async (event) => {
         notes: "",
       });
 
+      const statusLabel = formatStatus(nextStatus);
       if (result.persistedTo === "api") {
-        showToast(`${target.id} salvo como ${nextStatus} no servidor (HITL).`);
+        showToast(`${target.id} salvo como ${statusLabel} no servidor.`);
       } else if (result.networkFallback) {
         apiState.online = false;
         updateApiStatusBadge();
-        showToast(`${target.id} marcado como ${nextStatus} (salvo localmente; API offline).`);
+        showToast(`${target.id} marcado como ${statusLabel} (salvo localmente).`);
       } else {
-        showToast(`${target.id} marcado como ${nextStatus} (salvo no navegador).`);
+        showToast(`${target.id} marcado como ${statusLabel} (salvo no navegador).`);
       }
     } else {
-      showToast(`${target.id} marcado como ${nextStatus}.`);
+      showToast(`${target.id} marcado como ${formatStatus(nextStatus)}.`);
     }
     return;
   }
@@ -2495,6 +2709,58 @@ fileInput.addEventListener("change", (event) => {
 document.querySelector("#dropZone").addEventListener("click", () => {
   fileInput.click();
 });
+
+document.querySelectorAll(".pipeline-step[data-step]").forEach((stepBtn) => {
+  stepBtn.addEventListener("click", () => {
+    const step = stepBtn.dataset.step;
+    if (step === "upload") {
+      fileInput.click();
+    } else if (step === "analysis") {
+      runAnalysis().catch(() => {
+        showToast("Erro inesperado ao executar análise.");
+      });
+    } else if (step === "report") {
+      openReport();
+    }
+  });
+});
+
+if (sidebarReportAction) {
+  sidebarReportAction.addEventListener("click", openReport);
+}
+
+if (sidebarQuickPdfBtn) {
+  sidebarQuickPdfBtn.addEventListener("click", printReportPdf);
+}
+
+if (sidebarPendingAction) {
+  sidebarPendingAction.addEventListener("click", () => {
+    tableFilters.status = "pendente";
+    document.querySelectorAll("[data-filter-status]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.filterStatus === "pendente");
+    });
+    renderTargets();
+    const reviewSection = document.querySelector("#review");
+    if (reviewSection) {
+      reviewSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    const pendingTotal = allTargets.filter((t) => t.status === "pendente").length;
+    showToast(
+      pendingTotal > 0
+        ? `Exibindo ${pendingTotal} ${pendingTotal === 1 ? "alvo aguardando" : "alvos aguardando"} validação.`
+        : "Todos os alvos já foram validados pelo geólogo.",
+    );
+  });
+}
+
+if (jumpToReviewBtn) {
+  jumpToReviewBtn.addEventListener("click", () => {
+    const reviewSection = document.querySelector("#review");
+    if (reviewSection) {
+      reviewSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  });
+}
 
 runAnalysisButton.addEventListener("click", () => {
   runAnalysis().catch(() => {
@@ -2600,17 +2866,17 @@ async function handleRetrainWithHitl() {
   if (resolved.length === 0) {
     showRetrainStatusBanner({
       mode: "error",
-      title: "Nenhum feedback HITL resolvido",
-      detail: "Confirme ou rejeite ao menos 1 alvo na tabela antes de recalibrar os pesos do ensemble.",
+      title: "Nenhuma validação registrada",
+      detail: "Valide ou descarte ao menos 1 alvo na tabela antes de ajustar os pesos do modelo.",
     });
-    showToast("Confirme ou rejeite ao menos 1 alvo antes de recalibrar.");
+    showToast("Valide ou descarte ao menos 1 alvo antes de ajustar o modelo.");
     return;
   }
 
   if (retrainHitlButton) {
     retrainHitlButton.disabled = true;
     retrainHitlButton.setAttribute("aria-busy", "true");
-    retrainHitlButton.innerHTML = '<i data-lucide="loader-circle"></i> Recalibrando';
+    retrainHitlButton.innerHTML = '<i data-lucide="loader-circle"></i> Ajustando';
     refreshIcons();
   }
 
@@ -2634,22 +2900,22 @@ async function handleRetrainWithHitl() {
 
         showRetrainStatusBanner({
           mode: "online",
-          title: `Ensemble recalibrado via API (${res.data.n_feedback_samples} amostras HITL)`,
-          detail: `Pesos [XGB / HGB / RF]: ${weightsStr} · Recall@Top20: ${beforePct}% → ${afterPct}%`,
-          meta: `Projeto: ${res.data.project_name} · Checksum: ${shortChecksum}`,
+          title: `Modelo ajustado com validações (${res.data.n_feedback_samples} amostras)`,
+          detail: `Aderência nos 20 primeiros alvos: ${beforePct}% → ${afterPct}% · Pesos: ${weightsStr}`,
+          meta: `Projeto: ${res.data.project_name} · Registro: ${shortChecksum}`,
         });
-        reportCard.textContent = `Active Learning concluído (${res.data.n_feedback_samples} feedbacks HITL): pesos ${weightsStr} e Recall@Top20 ${afterPct}%.`;
-        showToast("Pesos MAPDA recalibrados com sucesso no servidor.");
+        reportCard.textContent = `Ajuste com validações concluído (${res.data.n_feedback_samples} revisões do geólogo): aderência no Top 20 de ${afterPct}%.`;
+        showToast("Modelo ajustado com sucesso com as validações do geólogo.");
         return;
       }
 
       if (!res.isNetworkError) {
         showRetrainStatusBanner({
           mode: "error",
-          title: `Recalibração recusada pela API (${res.status})`,
-          detail: res.detail || "Execute 'Rodar Motor MAPDA' para registrar feedbacks no servidor antes de recalibrar.",
+          title: `Ajuste recusado pelo servidor (${res.status})`,
+          detail: res.detail || "Execute 'Executar Análise' para registrar as validações no servidor antes de ajustar o modelo.",
         });
-        showToast(res.detail || "Não foi possível recalibrar na API.");
+        showToast(res.detail || "Não foi possível ajustar o modelo no servidor.");
         return;
       }
 
@@ -2660,16 +2926,16 @@ async function handleRetrainWithHitl() {
     // Transparent offline fallback when API :8000 is not running
     showRetrainStatusBanner({
       mode: "offline",
-      title: "Modo Offline · Simulação Local",
-      detail: `${resolved.length} decisões HITL em fila (${confirmedCount} confirmados, ${rejectedCount} rejeitados). Conecte a API (:8000) e rode o Motor MAPDA para persistir e recalibrar os pesos reais.`,
+      title: "Modo Local · Simulação",
+      detail: `${resolved.length} validações em fila (${confirmedCount} validados, ${rejectedCount} descartados). Conecte o servidor de análise e clique em 'Executar Análise' para aplicar o ajuste.`,
       meta: `Projeto ativo: ${apiState.projectName || mapMeta.presetKey || "default"}`,
     });
-    showToast(`Modo Offline: ${resolved.length} decisões HITL prontas para recalibração quando a API (:8000) estiver online.`);
+    showToast(`Modo Local: ${resolved.length} validações prontas para ajuste quando o servidor estiver conectado.`);
   } finally {
     if (retrainHitlButton) {
       retrainHitlButton.disabled = false;
       retrainHitlButton.removeAttribute("aria-busy");
-      retrainHitlButton.innerHTML = '<i data-lucide="refresh-cw"></i> Recalibrar com HITL';
+      retrainHitlButton.innerHTML = '<i data-lucide="refresh-cw"></i> Ajustar com Validações';
       refreshIcons();
     }
   }
@@ -2678,7 +2944,7 @@ async function handleRetrainWithHitl() {
 if (retrainHitlButton) {
   retrainHitlButton.addEventListener("click", () => {
     handleRetrainWithHitl().catch(() => {
-      showToast("Erro inesperado ao recalibrar com HITL.");
+      showToast("Erro inesperado ao ajustar o modelo com as validações.");
     });
   });
 }
@@ -2807,8 +3073,8 @@ if (toggleCrossSectionBtn) {
     }
     showToast(
       crossSectionState.enabled
-        ? "Corte 3D (Cross-Section) ativo — arraste o controle para inspecionar o subsolo."
-        : "Corte 3D desativado.",
+        ? "Seção transversal 3D ativa — arraste o controle para inspecionar o subsolo."
+        : "Seção transversal 3D desativada.",
     );
   });
 }
@@ -2963,8 +3229,99 @@ document.querySelector("#resetButton").addEventListener("click", async () => {
       ),
     );
   }
-  showToast("Revisão HITL resetada para pendente.");
+  showToast("Validações redefinidas para aguardando.");
 });
+
+if (prospectivityCanvas) {
+  function findChartBarHit(event) {
+    const rect = prospectivityCanvas.getBoundingClientRect();
+    const mx = event.clientX - rect.left;
+    const my = event.clientY - rect.top;
+    return chartBarHitboxes.find((box) => mx >= box.x && mx <= box.x + box.w && my >= box.y && my <= box.y + box.h) || null;
+  }
+
+  prospectivityCanvas.addEventListener("mousemove", (event) => {
+    const hit = findChartBarHit(event);
+    const nextHoverId = hit ? hit.target.id : null;
+    prospectivityCanvas.style.cursor = hit ? "pointer" : "default";
+
+    if (nextHoverId !== hoveredChartTargetId) {
+      hoveredChartTargetId = nextHoverId;
+      drawProspectivityChart();
+    }
+
+    if (!chartTooltip) return;
+    if (!hit) {
+      chartTooltip.hidden = true;
+      return;
+    }
+
+    const t = hit.target;
+    const ci = computeTargetConfidenceInterval(t);
+    const factorsText =
+      (t.factors || []).length > 0
+        ? (t.factors || []).map((f) => formatGeologicalFactor(f)).join(" · ")
+        : "Sem variáveis adicionais";
+    chartTooltip.innerHTML = `
+      <div class="chart-tooltip-head">
+        <strong>${escapeHtml(t.id)}</strong>
+        <span class="chart-tooltip-score">${escapeHtml(Math.round(Number(t.score) || 0))}%</span>
+      </div>
+      <div class="chart-tooltip-meta">Confiança: ${escapeHtml(ci.label)} · ${escapeHtml(t.lithology || t.region || "Unidade")}</div>
+      <div class="chart-tooltip-meta">Validação: ${escapeHtml(formatValidationStatus(t.status, { compact: false }))}</div>
+      <div class="chart-tooltip-factors">Critérios: ${escapeHtml(factorsText)}</div>
+    `;
+    chartTooltip.hidden = false;
+
+    const wrapRect = prospectivityCanvas.parentElement.getBoundingClientRect();
+    const tipWidth = chartTooltip.offsetWidth || 224;
+    const tipHeight = chartTooltip.offsetHeight || 92;
+    const left = Math.max(8, Math.min(wrapRect.width - tipWidth - 8, hit.cx - tipWidth / 2));
+    const top = hit.yTop > tipHeight + 16 ? hit.yTop - tipHeight - 12 : Math.min(wrapRect.height - tipHeight - 8, hit.yTop + 14);
+    chartTooltip.style.left = `${Math.round(left)}px`;
+    chartTooltip.style.top = `${Math.round(top)}px`;
+  });
+
+  prospectivityCanvas.addEventListener("mouseleave", () => {
+    prospectivityCanvas.style.cursor = "default";
+    if (hoveredChartTargetId !== null) {
+      hoveredChartTargetId = null;
+      drawProspectivityChart();
+    }
+    if (chartTooltip) chartTooltip.hidden = true;
+  });
+
+  prospectivityCanvas.addEventListener("click", (event) => {
+    const hit = findChartBarHit(event);
+    if (!hit) return;
+    focusTargetOnMap(hit.target.id);
+  });
+}
+
+document.querySelectorAll("[data-chart-limit]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const nextLimit = Number(button.dataset.chartLimit);
+    if (!Number.isFinite(nextLimit) || nextLimit < 1) return;
+    chartDisplayLimit = nextLimit;
+    document.querySelectorAll("[data-chart-limit]").forEach((item) => {
+      const isCurrent = Number(item.dataset.chartLimit) === chartDisplayLimit;
+      item.classList.toggle("active", isCurrent);
+      item.setAttribute("aria-pressed", String(isCurrent));
+    });
+    drawProspectivityChart();
+    renderDashboardBreakdowns();
+  });
+});
+
+if (compactTargetRows) {
+  compactTargetRows.addEventListener("click", (event) => {
+    const row = event.target.closest("tr[data-compact-target-id]");
+    if (!row) return;
+    focusTargetOnMap(row.dataset.compactTargetId);
+  });
+}
+
+// Native <button id="dropZone"> handles Enter/Space activation automatically.
 
 window.addEventListener("resize", () => {
   resizeCanvases();

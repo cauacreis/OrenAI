@@ -8,7 +8,7 @@ const layerConfig = {
   prospectivity: {
     metric: "score",
     threshold: 55,
-    title: "Score MAPDA",
+    title: "Índice de Prospectividade",
     heat: ["#ffd37a", "#f07a32", "#bf241f"],
   },
   geochemistry: {

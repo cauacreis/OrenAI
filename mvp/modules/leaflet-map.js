@@ -14,6 +14,18 @@
       : function fallbackCoord(val) {
           return Number.isFinite(val) ? val.toFixed(4) : "—";
         };
+  const formatGeologicalFactor =
+    typeof helpers.formatGeologicalFactor === "function"
+      ? helpers.formatGeologicalFactor
+      : function fallbackFactor(val) {
+          return String(val ?? "");
+        };
+  const formatValidationStatus =
+    typeof helpers.formatValidationStatus === "function"
+      ? helpers.formatValidationStatus
+      : function fallbackStatus(val) {
+          return String(val ?? "Aguardando");
+        };
 
   const BASEMAPS = {
     osm: {
@@ -135,9 +147,9 @@
 
   function buildTargetPopupHtml(target) {
     const factorsHtml = (target.factors || [])
-      .map((f) => `<span class="geo-popup-chip">${escapeHtml(f)}</span>`)
+      .map((f) => `<span class="geo-popup-chip">${escapeHtml(formatGeologicalFactor(f))}</span>`)
       .join("");
-    const statusLabel = escapeHtml(target.status || "pendente");
+    const statusLabel = escapeHtml(formatValidationStatus(target.status || "pendente"));
     const pctBadge = Number.isFinite(Number(target.percentile))
       ? ` · P${Number(target.percentile).toFixed(1)}`
       : "";
@@ -154,7 +166,7 @@
         <div class="geo-popup-coords">${formatCoord(target.lat, 5)}, ${formatCoord(target.lon, 5)}</div>
         ${warningHtml}
         <div class="geo-popup-factors">${factorsHtml}</div>
-        <div class="geo-popup-status">HITL: <strong>${statusLabel}</strong></div>
+        <div class="geo-popup-status">Validação: <strong>${statusLabel}</strong></div>
       </div>
     `;
   }

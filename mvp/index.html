@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <title>OrenAI | MAPDA Preview</title>
+    <title>OrenAI | Análise de Prospectividade Mineral</title>
     <link rel="stylesheet" href="./assets/leaflet/leaflet.css" />
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./styles.css?v=ux3" />
   </head>
   <body>
     <div class="browser-frame" aria-label="Prévia web OrenAI">
@@ -20,51 +20,44 @@
           </div>
 
           <section class="sidebar-section">
-            <p class="eyebrow">Workflow</p>
+            <p class="eyebrow">Navegação</p>
             <button class="nav-item active" type="button" data-view="analysis">
               <i data-lucide="activity"></i>
               <span>
-                <strong>Análise MAPDA</strong>
-                <small>Rodada atual</small>
+                <strong>Análise de Alvos</strong>
+                <small>Campanha atual</small>
               </span>
             </button>
             <button class="nav-item" type="button" data-view="upload">
               <i data-lucide="upload-cloud"></i>
               <span>
-                <strong>Upload geoquímico</strong>
-                <small>CSV / JSON</small>
+                <strong>Carregar Base Geoquímica</strong>
+                <small>Planilha CSV / JSON</small>
               </span>
             </button>
             <button class="nav-item" type="button" data-view="review">
               <i data-lucide="check-circle-2"></i>
               <span>
-                <strong>Revisão HITL</strong>
-                <small id="pendingNavHint">7 pendentes</small>
+                <strong>Validação Geológica</strong>
+                <small id="pendingNavHint">7 aguardando</small>
               </span>
             </button>
             <button class="nav-item" type="button" data-view="report">
               <i data-lucide="file-check-2"></i>
               <span>
-                <strong>Relatório</strong>
-                <small>Demo comercial</small>
+                <strong>Relatório Técnico</strong>
+                <small>Exportar PDF / HTML</small>
               </span>
             </button>
           </section>
 
           <section class="sidebar-section drivers" id="sidebarDrivers">
-            <p class="eyebrow">Drivers do alvo</p>
+            <p class="eyebrow">Fatores de Influência</p>
+            <p class="drivers-target-hint" id="sidebarDriversTarget">Carregando alvo líder…</p>
             <div id="sidebarDriversList">
               <article>
-                <span>Au + As</span>
-                <strong>+42%</strong>
-              </article>
-              <article>
-                <span>Cu / Zn</span>
-                <strong>+18%</strong>
-              </article>
-              <article>
-                <span>Ruído espacial</span>
-                <strong class="negative">-9%</strong>
+                <span>Carregando fatores…</span>
+                <strong>—</strong>
               </article>
             </div>
           </section>
@@ -77,9 +70,9 @@
               <span class="dataset-pill" id="pitchDatasetBadge">Modelo Crixás (MAPDA)</span>
             </div>
             <div class="pitch-hud-kpis">
-              <span>Líder: <strong id="pitchTopScore">—</strong></span>
+              <span>Principal alvo: <strong id="pitchTopScore">—</strong></span>
               <span>Anomalias fortes: <strong id="pitchStrongCount">—</strong></span>
-              <span>HITL confirmados: <strong id="pitchConfirmedCount">—</strong></span>
+              <span>Validados pelo geólogo: <strong id="pitchConfirmedCount">—</strong></span>
             </div>
             <button class="ghost-button small" type="button" id="exitPitchModeButton">
               <i data-lucide="minimize-2"></i>
@@ -88,179 +81,253 @@
           </div>
 
           <header class="page-header">
-            <div>
-              <div class="header-kicker-row">
-                <p class="section-label">Prospecção mineral</p>
-                <button
-                  class="engine-status-badge is-checking"
-                  type="button"
-                  id="apiStatusBadge"
-                  title="Clique para verificar conexão com a API local (:8000)"
-                  aria-live="polite"
-                >
-                  <span class="engine-status-dot" aria-hidden="true"></span>
-                  <span id="apiStatusLabel">Verificando motor...</span>
+            <div class="header-top-row">
+              <div class="header-title-block">
+                <div class="header-kicker-row">
+                  <p class="section-label">Prospecção mineral</p>
+                  <button
+                    class="engine-status-badge is-checking"
+                    type="button"
+                    id="apiStatusBadge"
+                    title="Clique para verificar conexão com o servidor de processamento local"
+                    aria-live="polite"
+                  >
+                    <span class="engine-status-dot" aria-hidden="true"></span>
+                    <span id="apiStatusLabel">Verificando servidor...</span>
+                  </button>
+                </div>
+                <h1>Análise de Prospectividade Mineral</h1>
+              </div>
+              <div class="header-utility-actions" role="group" aria-label="Ações utilitárias">
+                <button class="ghost-button utility-button" type="button" id="uploadButton">
+                  <i data-lucide="file-up"></i>
+                  Importar CSV
+                </button>
+                <button class="ghost-button utility-button" type="button" id="reportButton">
+                  <i data-lucide="file-text"></i>
+                  Gerar relatório
+                </button>
+                <button class="ghost-button utility-button" type="button" id="pitchModeButton" title="Abrir tela cheia limpa para reuniões e apresentações">
+                  <i data-lucide="maximize-2"></i>
+                  Apresentação
                 </button>
               </div>
-              <h1>MAPDA Geological Analysis</h1>
             </div>
-            <div class="header-actions">
+
+            <div class="header-campaign-bar" role="group" aria-label="Seleção de base e execução da análise">
               <div class="region-select-group">
-                <label class="sr-only" for="regionPresetSelect">Região ou modelo ativo</label>
-                <select id="regionPresetSelect" name="regionPreset" class="region-preset-select" aria-label="Selecionar região ou modelo">
+                <label class="sr-only" for="regionPresetSelect">Região ou levantamento ativo</label>
+                <select id="regionPresetSelect" name="regionPreset" class="region-preset-select" aria-label="Selecionar região ou levantamento">
                   <option value="crixas-model" selected>Modelo Crixás (MAPDA)</option>
                   <option value="crixas-anm">Crixás ANM/SGB</option>
                   <option value="goias-belt">Faixa Goiás (SGB)</option>
                 </select>
               </div>
               <div class="sgb-preset-picker">
-                <select id="sgbRegionSelect" class="sgb-preset-select" aria-label="Datasets regionais validados SGB Goiás">
+                <select id="sgbRegionSelect" class="sgb-preset-select" aria-label="Levantamentos regionais validados SGB Goiás">
                   <option value="">Mais regiões SGB (GO)…</option>
                   <option value="ipora-oeste">Iporá Oeste · Solo (SGB)</option>
                   <option value="pontalina-bateia">Pontalina / Bambuí · Bateia (SGB)</option>
                 </select>
               </div>
-              <button class="ghost-button" type="button" id="uploadButton">
-                <i data-lucide="file-up"></i>
-                Importar CSV
-              </button>
-              <button class="primary-button" type="button" id="runAnalysisButton">
-                <i data-lucide="sparkles"></i>
-                Rodar Motor MAPDA
-              </button>
-              <button class="ghost-button" type="button" id="reportButton">
-                <i data-lucide="file-text"></i>
-                Gerar relatório
-              </button>
-              <button class="ghost-button" type="button" id="pitchModeButton" title="Abrir tela cheia limpa para reuniões e apresentações">
-                <i data-lucide="maximize-2"></i>
-                Apresentação
+              <button class="primary-button campaign-cta" type="button" id="runAnalysisButton">
+                <i data-lucide="play"></i>
+                Executar Análise
               </button>
               <input id="fileInput" type="file" accept=".csv,.json" hidden />
             </div>
           </header>
 
-          <section class="scenario-strip" aria-label="Cenários de análise">
-            <button class="scenario-option active" type="button" data-scenario="base">
-              <span>Base Case</span>
-              <strong>Modelo calibrado</strong>
+          <section class="scenario-strip" role="group" aria-label="Abordagem de limiar de corte">
+            <button class="scenario-option active" type="button" data-scenario="base" aria-pressed="true">
+              <span class="scenario-option-main">
+                <span class="scenario-radio" aria-hidden="true"></span>
+                <span class="scenario-copy">
+                  <span class="scenario-title">Padrão</span>
+                  <strong class="scenario-desc">Limiar calibrado</strong>
+                </span>
+              </span>
+              <span class="scenario-cutoff-pill">≥ 80%</span>
             </button>
-            <button class="scenario-option" type="button" data-scenario="upside">
-              <span>Exploratório</span>
-              <strong>Mais sensível</strong>
+            <button class="scenario-option" type="button" data-scenario="upside" aria-pressed="false">
+              <span class="scenario-option-main">
+                <span class="scenario-radio" aria-hidden="true"></span>
+                <span class="scenario-copy">
+                  <span class="scenario-title">Exploratório</span>
+                  <strong class="scenario-desc">Maior abrangência</strong>
+                </span>
+              </span>
+              <span class="scenario-cutoff-pill">≥ 70%</span>
             </button>
-            <button class="scenario-option" type="button" data-scenario="conservative">
-              <span>Conservador</span>
-              <strong>Menos falso positivo</strong>
+            <button class="scenario-option" type="button" data-scenario="conservative" aria-pressed="false">
+              <span class="scenario-option-main">
+                <span class="scenario-radio" aria-hidden="true"></span>
+                <span class="scenario-copy">
+                  <span class="scenario-title">Conservador</span>
+                  <strong class="scenario-desc">Menor falso positivo</strong>
+                </span>
+              </span>
+              <span class="scenario-cutoff-pill">≥ 85%</span>
             </button>
           </section>
 
           <section class="metric-row" aria-label="Indicadores principais">
-            <article>
+            <article class="kpi-card">
               <span>Alvos priorizados</span>
-              <strong id="targetCount">24</strong>
-              <small>+6 vs rodada anterior</small>
+              <strong id="targetCount">—</strong>
+              <small id="targetCountHint">Calculando…</small>
             </article>
-            <article>
+            <article class="kpi-card">
               <span>Anomalias fortes</span>
-              <strong id="strongCount">7</strong>
-              <small>Au, As e Cu dominantes</small>
+              <strong id="strongCount">—</strong>
+              <small id="strongCountHint">Variáveis dominantes</small>
             </article>
-            <article>
-              <span>Confiança MAPDA</span>
-              <strong id="confidenceRange">68% - 91%</strong>
-              <small>intervalo estimado</small>
+            <article class="kpi-card">
+              <span>Potencial Mineral</span>
+              <strong id="confidenceRange">—</strong>
+              <small id="confidenceRangeHint">Faixa estimada</small>
             </article>
           </section>
 
-          <section class="dashboard-grid">
-            <article class="chart-panel">
-              <div class="panel-header">
-                <div>
-                  <h2>Prospectivity Score</h2>
-                  <p>Ranking espacial com faixa de confiança e pontos revisados pelo geólogo.</p>
+          <section class="dashboard-grid" aria-label="Ranking de alvos e resumo da campanha">
+            <div class="dashboard-main-col">
+              <article class="chart-panel section-card">
+                <div class="panel-header chart-card-header">
+                  <div>
+                    <span class="block-kicker">Ranking</span>
+                    <h2>Índice de Prospectividade</h2>
+                    <p id="chartSubtitle">Top 8 amostras ordenadas por potencial mineral · passe o mouse para ver os critérios da priorização.</p>
+                  </div>
+                  <div class="chart-limit-switch" role="group" aria-label="Quantidade de alvos no ranking">
+                    <button class="limit-chip" type="button" data-chart-limit="5" aria-pressed="false">Top 5</button>
+                    <button class="limit-chip active" type="button" data-chart-limit="8" aria-pressed="true">Top 8</button>
+                    <button class="limit-chip" type="button" data-chart-limit="10" aria-pressed="false">Top 10</button>
+                  </div>
                 </div>
-                <div class="legend" aria-label="Legenda do gráfico">
-                  <span><b class="line-dot"></b> Score MAPDA</span>
-                  <span><b class="dash-dot"></b> Baseline</span>
-                  <span><b class="range-dot"></b> Confiança</span>
+                <div class="chart-wrap">
+                  <canvas id="prospectivityChart" width="920" height="270" aria-label="Gráfico horizontal dos alvos ordenados por Índice de Prospectividade"></canvas>
+                  <div id="chartTooltip" class="chart-tooltip" role="tooltip" hidden></div>
                 </div>
-              </div>
-              <div class="chart-wrap">
-                <canvas id="prospectivityChart" width="980" height="380" aria-label="Gráfico de prospectividade"></canvas>
-              </div>
-            </article>
+              </article>
 
-            <article class="summary-panel">
-              <div class="panel-header compact">
+              <article class="compact-targets-card section-card" id="compactTopTargetsCard">
+                <div class="panel-header compact">
+                  <div>
+                    <span class="block-kicker">Detalhamento</span>
+                    <h2>Alvos Priorizados</h2>
+                  </div>
+                  <div class="compact-header-right">
+                    <span class="compact-table-meta" id="compactTargetsMeta">Top 8 · clique para focar no mapa</span>
+                    <button class="compact-jump-link" type="button" id="jumpToReviewBtn">
+                      Ver todos e validar
+                      <i data-lucide="arrow-down-right"></i>
+                    </button>
+                  </div>
+                </div>
+                <div class="compact-table-scroll">
+                  <table class="compact-targets-table" aria-label="Tabela compacta de alvos priorizados">
+                    <thead>
+                      <tr>
+                        <th>Alvo</th>
+                        <th>Índice</th>
+                        <th>Confiança</th>
+                        <th>Fatores de Influência</th>
+                        <th>Validação Geológica</th>
+                      </tr>
+                    </thead>
+                    <tbody id="compactTargetRows"></tbody>
+                  </table>
+                </div>
+              </article>
+            </div>
+
+            <aside class="summary-panel section-card" aria-label="Centro de ações e status da rodada atual">
+              <div class="panel-header compact summary-panel-head">
                 <div>
+                  <span class="block-kicker">Centro da Rodada</span>
                   <h2>Análise atual</h2>
-                  <p id="datasetName">Dataset: geoquímica_demo.csv</p>
+                  <p id="datasetName" class="dataset-filename">malha_geoquimica.csv</p>
                 </div>
               </div>
 
-              <div class="upload-drop" id="dropZone">
+              <button class="upload-drop" id="dropZone" type="button" aria-label="Trocar planilha CSV ou JSON geoquímica">
                 <i data-lucide="database"></i>
-                <strong>CSV geoquímico pronto</strong>
-                <span id="datasetSummary">128 amostras · 11 variáveis · coordenadas válidas</span>
-              </div>
+                <span class="upload-drop-copy">
+                  <strong>Malha Geoquímica Validada</strong>
+                  <span id="datasetSummary">Carregando amostras…</span>
+                </span>
+                <span class="upload-drop-action">
+                  Trocar CSV
+                  <i data-lucide="upload"></i>
+                </span>
+              </button>
 
-              <div class="pipeline-list" aria-label="Pipeline da análise">
-                <div class="pipeline-step done" data-step="upload">
+              <div class="pipeline-list" role="group" aria-label="Ações rápidas da rodada">
+                <button class="pipeline-step done" type="button" data-step="upload" title="Carregar outra planilha CSV ou JSON">
                   <i data-lucide="check"></i>
-                  <span>
-                    <strong>Ingestão</strong>
-                    <small>dataset validado</small>
-                  </span>
-                </div>
-                <div class="pipeline-step active" data-step="analysis">
+                  <strong>Base</strong>
+                </button>
+                <button class="pipeline-step active" type="button" data-step="analysis" title="Reprocessar a análise na base atual">
                   <i data-lucide="activity"></i>
-                  <span>
-                    <strong>MAPDA</strong>
-                    <small>modelo calibrado</small>
-                  </span>
-                </div>
-                <div class="pipeline-step" data-step="report">
+                  <strong>Análise</strong>
+                </button>
+                <button class="pipeline-step" type="button" data-step="report" title="Abrir relatório técnico da rodada">
                   <i data-lucide="file-text"></i>
-                  <span>
-                    <strong>Relatório</strong>
-                    <small>aguardando revisão</small>
-                  </span>
-                </div>
+                  <strong>Relatório</strong>
+                </button>
               </div>
 
               <div class="quality-list">
-                <div>
-                  <span>Integridade</span>
-                  <strong id="integrityScore">96%</strong>
+                <div class="quality-row">
+                  <span>Qualidade dos Dados</span>
+                  <strong id="integrityScore">—</strong>
                 </div>
-                <div>
-                  <span>Outliers brutos</span>
-                  <strong id="outlierCount">14</strong>
+                <div class="quality-row">
+                  <span>Área da Malha</span>
+                  <strong id="sidebarExtentMeta">—</strong>
                 </div>
-                <div>
-                  <span>Feedback HITL</span>
-                  <strong id="reviewedCount">3 / 7</strong>
-                </div>
+                <button
+                  class="quality-action-row"
+                  type="button"
+                  id="sidebarPendingAction"
+                  title="Ir para a tabela de validação filtrando alvos aguardando revisão"
+                >
+                  <span class="quality-action-label">
+                    <span>Validação Geológica</span>
+                    <small>Filtrar aguardando →</small>
+                  </span>
+                  <strong id="reviewedCount">0 / 50</strong>
+                </button>
+              </div>
+
+              <div class="sidebar-report-actions" role="group" aria-label="Ações de relatório técnico">
+                <button class="primary-button small sidebar-report-main" type="button" id="sidebarReportAction">
+                  <i data-lucide="file-check-2"></i>
+                  Gerar / Abrir Relatório
+                </button>
+                <button class="ghost-button small sidebar-report-pdf" type="button" id="sidebarQuickPdfBtn" title="Abrir janela de impressão / Salvar em PDF">
+                  <i data-lucide="printer"></i>
+                  PDF
+                </button>
               </div>
 
               <div class="report-card" id="reportCard">
                 <span>Último evento</span>
-                <p>MAPDA detectou concentração anômala em amostras com Au, As e Cu acima do background regional.</p>
+                <p>Carregando recorte geológico e fatores de influência.</p>
               </div>
-            </article>
+            </aside>
           </section>
 
           <section class="terrain-grid" id="heatmap" aria-label="Mapa de calor e interpretação espacial">
-            <article class="heatmap-panel">
+            <article class="heatmap-panel section-card">
               <div class="panel-header map-panel-header">
                 <div>
+                  <span class="block-kicker">Mapa</span>
                   <div class="map-title-row">
-                    <h2>Mapa de calor do terreno</h2>
+                    <h2>Mapa espacial e subsolo</h2>
                     <span class="dataset-pill" id="activeDatasetBadge">Modelo Crixás (MAPDA)</span>
                     <span class="dataset-scale-meta" id="activeDatasetExtent">Crixás / Goiás</span>
                   </div>
-                  <p>Alterne entre Tático 2D, Mapa Geográfico real e Subsolo 3D mantendo as mesmas camadas de análise.</p>
                 </div>
               </div>
 
@@ -287,7 +354,7 @@
                   <div class="map-control-group">
                     <span class="map-group-label">Camada <small>(todos os modos)</small></span>
                     <div class="map-controls" role="group" aria-label="Camadas globais do mapa">
-                      <button class="map-chip active" type="button" data-layer="prospectivity" aria-pressed="true">Score</button>
+                      <button class="map-chip active" type="button" data-layer="prospectivity" aria-pressed="true">Potencial</button>
                       <button class="map-chip" type="button" data-layer="geochemistry" aria-pressed="false">Geoquímica</button>
                       <button class="map-chip" type="button" data-layer="risk" aria-pressed="false">Risco</button>
                       <button class="map-chip" type="button" data-layer="uncertainty" aria-pressed="false">Incerteza</button>
@@ -297,8 +364,8 @@
 
                 <div class="map-control-row map-mode-options" id="mapModeOptionsBar">
                   <div class="mode-options-group" id="tacticalModeControls" role="status">
-                    <span class="mode-badge">Opções · Tático 2D</span>
-                    <span class="mode-option-note">Grade analítica 2D com isolinhas e escala métrica. Use as camadas acima ou troque de modo para mapa real e 3D.</span>
+                    <span class="mode-badge">Tático 2D</span>
+                    <span class="mode-option-note">Grade analítica com isolinhas e escala em km.</span>
                   </div>
 
                   <div class="mode-options-group" id="geoModeControls" role="group" aria-label="Opções exclusivas do Mapa Geográfico" hidden>
@@ -308,7 +375,7 @@
                       <button class="map-chip active" type="button" data-basemap="osm" aria-pressed="true">OSM</button>
                       <button class="map-chip" type="button" data-basemap="satellite" aria-pressed="false">Satélite</button>
                     </div>
-                    <span class="mode-option-note" id="geoBasemapHint" hidden>Requer lat/lon WGS84 neste dataset.</span>
+                    <span class="mode-option-note" id="geoBasemapHint" hidden>Requer coordenadas lat/lon (WGS84) nesta base.</span>
                   </div>
 
                   <div class="mode-options-group subsurface-controls" id="subsurfaceControlsBar" role="group" aria-label="Opções exclusivas do Subsolo 3D" hidden>
@@ -317,7 +384,7 @@
                       Satélite no Topo
                     </button>
                     <button class="map-chip" type="button" id="toggleCrossSectionBtn" aria-pressed="false">
-                      Corte 3D (Cross-Section)
+                      Seção Transversal 3D
                     </button>
                     <div class="slice-slider-wrap" id="crossSectionControls" hidden>
                       <button class="map-chip active" type="button" data-slice-axis="x">Leste–Oeste</button>
@@ -358,15 +425,15 @@
                       <span class="legend-heading" id="legendTargetsHeading">Alvos prioritários (borda branca)</span>
                       <div class="legend-item">
                         <span class="legend-dot target-confirmed"></span>
-                        <span>Confirmado pelo geólogo</span>
+                        <span>Validado pelo geólogo</span>
                       </div>
                       <div class="legend-item">
                         <span class="legend-dot target-pending"></span>
-                        <span>Pendente de revisão</span>
+                        <span>Aguardando validação</span>
                       </div>
                       <div class="legend-item">
                         <span class="legend-dot target-rejected"></span>
-                        <span>Rejeitado na revisão</span>
+                        <span>Descartado na revisão</span>
                       </div>
                     </div>
                     <div class="legend-section">
@@ -381,14 +448,14 @@
                       </div>
                       <div class="legend-item">
                         <span class="legend-dot sample-low"></span>
-                        <span>Fundo regional (&lt; 65%)</span>
+                        <span>Background regional (&lt; 65%)</span>
                       </div>
                     </div>
                     <div class="legend-section">
-                      <span class="legend-heading" id="legendHeatHeading">Círculos / zonas de calor</span>
+                      <span class="legend-heading" id="legendHeatHeading">Zonas de anomalia</span>
                       <div class="legend-item">
                         <span class="legend-heat-bar" id="legendHeatBar"></span>
-                        <span id="legendHeatHint">Concentração de Score MAPDA</span>
+                        <span id="legendHeatHint">Concentração de Potencial Mineral</span>
                       </div>
                     </div>
                   </div>
@@ -397,54 +464,46 @@
                 <div id="mapEmptyState" class="map-empty-state" role="status" hidden></div>
                 <div id="subsurfaceViewport" class="subsurface-viewport" aria-label="Visualização 3D do subsolo" hidden></div>
                 <div id="subsurfaceDisclaimer" class="subsurface-disclaimer" role="note" hidden>
-                  Projeção visual de score/incerteza em profundidade — indicativo até integração de geofísica ou sondagem.
+                  Projeção visual de potencial e incerteza em profundidade — indicativa até integração de geofísica ou sondagem.
                 </div>
               </div>
             </article>
 
-            <article class="insight-panel">
+            <article class="insight-panel section-card">
               <div class="panel-header compact">
                 <div>
+                  <span class="block-kicker">Síntese</span>
                   <h2>Leitura executiva</h2>
-                  <p>Resumo dinâmico do dataset ativo. Clique em um cartão para ir direto ao ponto no mapa.</p>
+                  <p>Clique em um cartão para focar o ponto correspondente no mapa.</p>
                 </div>
               </div>
 
               <div class="insight-list" id="insightList">
                 <article>
-                  <span class="insight-kicker">Zona A</span>
-                  <strong>Hotspot norte-leste</strong>
-                  <p>Score alto por coocorrência Au + As, baixa penalização de ruído e boa continuidade espacial.</p>
-                </article>
-                <article>
-                  <span class="insight-kicker warning">Atenção</span>
-                  <strong>Falso positivo provável</strong>
-                  <p>Faixa sudoeste tem resposta química forte, mas baixa consistência entre amostras vizinhas.</p>
-                </article>
-                <article>
-                  <span class="insight-kicker success">Próxima ação</span>
-                  <strong>Revisar 7 amostras</strong>
-                  <p>O geólogo confirma ou rejeita os alvos antes do relatório comercial.</p>
+                  <span class="insight-kicker">Síntese</span>
+                  <strong>Carregando leitura da malha…</strong>
+                  <p>Aguardando consolidação dos alvos prioritários e alertas geoquímicos.</p>
                 </article>
               </div>
             </article>
           </section>
 
-          <section class="table-panel" id="review">
+          <section class="table-panel section-card" id="review">
             <div class="panel-header">
               <div>
-                <h2>Alvos prioritários por amostra</h2>
-                <p>Fila de revisão humana antes do relatório final. Filtre por score, litologia, incerteza ou status HITL.</p>
+                <span class="block-kicker">Validação Geológica</span>
+                <h2>Alvos prioritários</h2>
+                <p>Filtre por potencial, litologia, incerteza ou validação antes de gerar o relatório técnico.</p>
               </div>
               <div class="table-header-actions">
                 <button
                   class="ghost-button small retrain-button"
                   type="button"
                   id="retrainHitlButton"
-                  title="Recalibrar pesos do ensemble MAPDA usando decisões HITL confirmadas/rejeitadas"
+                  title="Ajustar pesos da priorização usando as validações feitas pelo geólogo"
                 >
                   <i data-lucide="refresh-cw"></i>
-                  Recalibrar com HITL
+                  Ajustar com Validações
                 </button>
                 <button class="ghost-button small" type="button" id="exportKmlButton" title="Exportar alvos ativos em .kml para Google Earth">
                   <i data-lucide="globe-2"></i>
@@ -472,7 +531,7 @@
 
             <div class="table-filters" role="region" aria-label="Filtros da tabela de alvos">
               <label class="filter-field filter-score">
-                <span>Score mínimo</span>
+                <span>Índice mínimo</span>
                 <div class="filter-range-wrap">
                   <input
                     id="filterMinScore"
@@ -481,7 +540,7 @@
                     max="95"
                     step="5"
                     value="0"
-                    aria-label="Filtrar por score mínimo"
+                    aria-label="Filtrar por índice mínimo de prospectividade"
                   />
                   <output id="filterMinScoreValue" for="filterMinScore">0%</output>
                 </div>
@@ -505,12 +564,12 @@
               </div>
 
               <div class="filter-field filter-status">
-                <span>Status HITL</span>
-                <div class="filter-chip-group" role="group" aria-label="Filtrar por status HITL">
+                <span>Validação Geológica</span>
+                <div class="filter-chip-group" role="group" aria-label="Filtrar por status de validação geológica">
                   <button class="map-chip active" type="button" data-filter-status="all">Todos</button>
-                  <button class="map-chip" type="button" data-filter-status="pendente">Pendentes</button>
-                  <button class="map-chip" type="button" data-filter-status="confirmado">Confirmados</button>
-                  <button class="map-chip" type="button" data-filter-status="rejeitado">Rejeitados</button>
+                  <button class="map-chip" type="button" data-filter-status="pendente">Aguardando</button>
+                  <button class="map-chip" type="button" data-filter-status="confirmado">Validados</button>
+                  <button class="map-chip" type="button" data-filter-status="rejeitado">Descartados</button>
                 </div>
               </div>
 
@@ -528,11 +587,11 @@
                   <tr>
                     <th>Amostra</th>
                     <th>Litologia / Coordenadas</th>
-                    <th>Score</th>
+                    <th>Índice</th>
                     <th>Percentil</th>
                     <th>Incerteza</th>
-                    <th>Fatores SHAP</th>
-                    <th>Status</th>
+                    <th>Fatores de Influência</th>
+                    <th>Validação</th>
                     <th>Ação</th>
                   </tr>
                 </thead>
@@ -548,8 +607,8 @@
       <form method="dialog">
         <div class="dialog-header">
           <div>
-            <span class="section-label">Briefing técnico MAPDA &amp; TreeSHAP</span>
-            <h2 id="reportTitle">OrenAI MAPDA Report</h2>
+            <span class="section-label">Relatório Técnico de Prospecção</span>
+            <h2 id="reportTitle">Relatório de Alvos Prioritários</h2>
           </div>
           <button class="icon-action" type="submit" aria-label="Fechar relatório">
             <i data-lucide="x"></i>
@@ -591,14 +650,14 @@
     </script>
     <script src="./assets/lucide.min.js"></script>
     <script src="./assets/leaflet/leaflet.js"></script>
-    <script src="./modules/ui-helpers.js"></script>
+    <script src="./modules/ui-helpers.js?v=ux2"></script>
     <script src="./modules/data-parser.js"></script>
-    <script src="./modules/leaflet-map.js"></script>
+    <script src="./modules/leaflet-map.js?v=ux2"></script>
     <script src="./modules/api-client.js"></script>
     <script src="./modules/hitl-store.js"></script>
     <script src="./modules/gis-exporter.js"></script>
-    <script src="./modules/report-exporter.js"></script>
-    <script src="./app.js"></script>
-    <script type="module" src="./subsurface-three.js"></script>
+    <script src="./modules/report-exporter.js?v=ux2"></script>
+    <script src="./app.js?v=ux3"></script>
+    <script type="module" src="./subsurface-three.js?v=ux2"></script>
   </body>
 </html>
